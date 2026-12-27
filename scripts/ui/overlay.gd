@@ -217,6 +217,16 @@ func trigger(action: String, step := 1) -> void:
 		Sfx.play("ui_open",-5)
 	else:
 		Sfx.play("ui_click",-3)
+	# Settings rows can share names with live commands (recall, pause, book, slots).
+	if screen=="settings":
+		if prefs.key_capture and action not in ["cancel_capture","back"]:
+			return
+		if action in SettingsManager.KEY_DEFAULTS:
+			prefs.step(self,action,step)
+			return
+		if action.begins_with("keypage"):
+			prefs.change_page(self,action.right(1).to_int())
+			return
 	match action:
 		"inspect": open("book")
 		"start": game.play()
@@ -252,7 +262,7 @@ func trigger(action: String, step := 1) -> void:
 				expedition.trigger(self,action)
 			elif action.begins_with("slot"):
 				game.roster.switch_to(action.right(1).to_int())
-			elif action in SettingsManager.DEFAULTS or action in SettingsManager.KEY_DEFAULTS:
+			elif action in SettingsManager.DEFAULTS:
 				prefs.step(self,action,step)
 
 ## Offline playback tools can run in the background without consuming the next
@@ -370,7 +380,7 @@ func joystick(e: InputEventJoypadMotion) -> void:
 func button_source(e: InputEvent) -> String:
 	if e is InputEventJoypadButton:
 		return "pad"+str(e.device)+"."+str(e.button_index)
-	return "key"+str(e.keycode if e.keycode else e.physical_keycode)
+	return "key"+str(e.physical_keycode if e.physical_keycode else e.keycode)
 
 func _input(e: InputEvent) -> void:
 	if not game:
@@ -471,7 +481,8 @@ func _input(e: InputEvent) -> void:
 		return
 	if blocked_keys.has(source):
 		return
-	if key in [KEY_ESCAPE,KEY_P,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_B]:
+	var action := "" if using_pad else game.settings.mapped_key(e.physical_keycode if e.physical_keycode else key)
+	if prefs.key_capture or key in [KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or action in ["book","pause","toggle_fullscreen","hint_bridge","hint_echo"] or (using_pad and key==KEY_B):
 		blocked_keys[source] = true
 	pad = using_pad
 	hot = ""
@@ -486,42 +497,43 @@ func _input(e: InputEvent) -> void:
 			prefs.capture(self,KEY_ESCAPE)
 		return
 	if screen=="leave":
-		if key==KEY_ESCAPE or key==KEY_P:
+		if key==KEY_ESCAPE:
 			back()
 		else:
 			navigate(key)
 		return
-	if key == KEY_F11 and OS.has_feature("pc"):
+	# Remaps govern gameplay. Menu navigation retains an independent fallback
+	# when a shortcut is assigned to Enter, a direction or a page key.
+	var shortcut := screen=="play" or key not in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S,KEY_Q,KEY_E,KEY_TAB,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_R,KEY_O,KEY_K]
+	if action=="toggle_fullscreen" and OS.has_feature("pc") and shortcut and screen!="expedition":
 		trigger("fullscreen")
 		return
-	if key == KEY_ESCAPE or (key==KEY_P and game.running):
+	if key==KEY_ESCAPE or (action=="pause" and shortcut and screen in ["play","pause"]):
 		back()
 		return
 	if screen=="expedition":
 		navigate(key)
 		return
-	if key == KEY_B and screen in ["title","play","pause","book"]:
+	if ((using_pad and key==KEY_B) or (action=="book" and shortcut)) and screen in ["title","play","pause","book"]:
 		if screen == "book":
 			back()
 		else:
 			open("book")
 		return
 	if screen == "play":
-		var action := "default" if using_pad else game.settings.mapped_key(e.physical_keycode if e.physical_keycode else key)
-		if action=="default":
-			action = ""
+		if using_pad:
 			for binding in ["left","right","jump","skill","sprint","next","prev","slot0","slot1","slot2","slot3","slot4","slot5","recall"]:
 				if e.is_action(binding):
 					action = binding
 					break
 		if using_pad and game.settings.option("swap_buttons") and e.button_index in [JOY_BUTTON_A,JOY_BUTTON_X]:
 			action = "skill" if e.button_index==JOY_BUTTON_A else "jump"
-		if action:
-			game.controls.press(source,action)
-		elif key == KEY_H:
+		if action=="hint_bridge":
 			trigger("reveal")
-		elif key == KEY_G:
+		elif action=="hint_echo":
 			trigger("echo")
+		elif action and action!="toggle_fullscreen":
+			game.controls.press(source,action)
 		return
 	navigate(key)
 
@@ -571,7 +583,9 @@ func navigate(key: int) -> void:
 	elif key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_TAB]:
 		aim(posmod(focus+(-1 if key in [KEY_UP,KEY_W] else 1),menu.size()))
 	elif key in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] and screen == "settings":
-		if menu[focus] in SettingsManager.DEFAULTS:
+		if prefs.group==5:
+			prefs.change_page(self,prefs.key_page+(1 if key in [KEY_RIGHT,KEY_D] else -1))
+		elif menu[focus] in SettingsManager.DEFAULTS:
 			trigger(menu[focus],1 if key in [KEY_RIGHT,KEY_D] else -1)
 	elif key == KEY_O and screen!="settings":
 		open("settings")
@@ -802,14 +816,16 @@ func preferences() -> void:
 
 func help() -> void:
 	paper_header("操作指南","CONTROLS")
-	var rows := [["移动","A / D   或   方向键","左摇杆","移动摇杆"],["跳跃 / 翻转","空格   或   W","A","跳跃主键"],["角色能力","F","X","跳跃旁的副键"],["切换同伴","Q / E   或   1 – 6","LB / RB","轻触同伴"],["召回全队","R","Y","回转箭头"],["图鉴 / 暂停","B   /   Esc","Back / Start","书页 / 暂停"]]
 	var bind := game.settings
-	rows[0][1] = bind.binding("left")+" / "+bind.binding("right")+"   或   方向键"
-	rows[1][1] = bind.binding("jump")+"   或   W"
-	rows[2][1] = bind.binding("skill")
-	rows[3][1] = bind.binding("prev")+" / "+bind.binding("next")+"   或   1 – 6"
-	rows[4][1] = bind.binding("recall")
-	rows.insert(3,["红块疾跑","按住 "+bind.binding("sprint"),"按住 RT","摇杆自动疾跑" if bind.option("touch_sprint") else "按住三箭头"])
+	var rows := [
+		["移动",bind.binding("left")+" / "+bind.binding("right")+"   或   "+bind.binding("alt_left")+" / "+bind.binding("alt_right"),"左摇杆","移动摇杆"],
+		["跳跃 / 翻转",bind.binding("jump")+" / "+bind.binding("alt_jump")+" / "+bind.binding("alt_up"),"A","跳跃主键"],
+		["角色能力",bind.binding("skill"),"X","跳跃旁的副键"],
+		["疾跑","按住 "+bind.binding("sprint"),"按住 RT","摇杆自动疾跑" if bind.option("touch_sprint") else "按住三箭头"],
+		["切换同伴",bind.binding("prev")+" / "+bind.binding("next")+"   或   "+bind.binding("alt_next"),"LB / RB","轻触同伴"],
+		["召回全队",bind.binding("recall"),"Y","回转箭头"],
+		["图鉴 / 暂停",bind.binding("book")+" / "+bind.binding("pause")+"   或   Esc","Back / Start","书页 / 暂停"]
+	]
 	if bind.option("swap_buttons"):
 		rows[1][2] = "X"
 		rows[2][2] = "A"
@@ -840,7 +856,7 @@ func play() -> void:
 			deck.Keys.tab(self,pos+Vector2(28,25),30,geo.color,p==mate,0.96 if not mate.dying else 0.57)
 			Ink.actor(self,geo.index,pos+Vector2(28,25),36,Color(Color.WHITE,0.5 if mate.dying else 1.0))
 			if not pad:
-				Ink.text(self,pos+Vector2(53,18),str(id+1),15)
+				Ink.text(self,pos+Vector2(49,18),game.settings.binding("slot"+str(id)),15,PAPER,false,26)
 			if p == mate:
 				draw_rect(Rect2(pos+Vector2(2,51),Vector2(46,3)),color)
 			if not mate.dying:
@@ -855,8 +871,7 @@ func play() -> void:
 			var jump := ("X" if s.option("swap_buttons") else "A") if pad else s.binding("jump")
 			var skill := ("A" if s.option("swap_buttons") else "X") if pad else s.binding("skill")
 			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else LABELS[p.index]]
-			if p.index==0:
-				label += "     "+("RT" if pad else s.binding("sprint"))+"   按住疾跑"
+			label += "     "+("RT" if pad else s.binding("sprint"))+"   按住疾跑"
 			if game.roster.slots.size()>1:
 				label += "     LB / RB   换人" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   换人"
 			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),label,17,Ink.MUTED,false,v.size.x-80)

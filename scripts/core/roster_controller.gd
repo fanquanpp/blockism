@@ -25,6 +25,7 @@ func switch_to(slot: int) -> void:
 	if not old.dying and not next.locked() and next.rider_of == null and absf(next.velocity.x) < 0.1:
 		next.velocity.x = old.velocity.x * MovementTuning.I.switch_momentum_ratio
 	old.is_active = false
+	old.sprinting = false
 	next.is_active = true
 	active_slot = players.find(next)
 	# Preserve simultaneous jump or ability presses for the incoming body.
@@ -51,9 +52,16 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool) -> void:
 	var old := players.duplicate()
 	var front := leader() if carry_lead else null
 	var x := clampf(front.position.x - base.x, 1.45, 3.6) if front else 1.45
+	# Keep the controlled body at the front on continuous runs. When a
+	# section introduces a new lead, honour its authored teaching formation.
+	var formation := ids.duplicate()
+	if front and front.index in ids and member(ids[0]) != null:
+		formation.remove_at(formation.find(front.index))
+		formation.insert(0,front.index)
+	var entry_speed := front.velocity.x if front else 0.0
 	players.clear()
 	active_slot = 0
-	for id in ids:
+	for id in formation:
 		var offset := x-players.size()*0.66 if players.size()<3 else x+(players.size()-2)*0.66
 		var spot := base + Vector3(offset, Geometries.get_def(id).height_units() * 0.5 + 0.018, Player.PLANE_Z)
 		var p: Player
@@ -65,7 +73,7 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool) -> void:
 		if not p:
 			p = CharacterManager.I.create_character(Geometries.get_def(id),id,spot)
 			add_child(p)
-		var speed := front.velocity.x if front and players.is_empty() else 0.0
+		var speed := entry_speed if players.is_empty() else 0.0
 		p.spawn_pos = spot
 		p.recall_to(spot)
 		p.velocity.x = speed

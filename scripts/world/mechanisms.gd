@@ -5,6 +5,8 @@ var game: Main
 # Temporary footholds are per body and per section. Never persist into a new cast.
 var footholds := {}
 var sequence := {}
+# Each bellows recharges independently for each companion.
+var launch_times := {}
 var lights := 0
 var caught := false
 var insight := false
@@ -13,6 +15,7 @@ var veiled := false
 func reset() -> void:
 	footholds.clear()
 	sequence.clear()
+	launch_times.clear()
 	caught = false
 	lights = 0
 
@@ -200,10 +203,14 @@ func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
 					item.sparked=game.city_time
 					Sfx.play_note(item.note,true,0.53)
 			"bellows":
-				if not item.lit or (before==0 and game.city_time-item.sparked>1.6):
+				if not launch_times.has(item):
+					launch_times[item] = {}
+				var last: Dictionary = launch_times[item]
+				if not (before & (1 << p.index)) and game.city_time-last.get(p.index,-2.0)>1.6:
+					last[p.index] = game.city_time
 					item.lit=true
 					item.sparked=game.city_time
-					p.velocity.y=GeometryDef.jump_v_for(item.travel.y if item.travel.y>0 else 5.0)/Geometries.UNIT_PX
+					p.velocity.y=GeometryDef.jump_v_for(item.travel.y if item.travel.y>0 else 5.0)*p.gravity_dir/Geometries.UNIT_PX
 					p.spring_jump = true
 					p.rider_of = null
 					game.section.seal(item.circuit)

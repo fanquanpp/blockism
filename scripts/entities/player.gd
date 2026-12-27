@@ -117,14 +117,15 @@ func _physics_process(delta: float) -> void:
 	else:
 		charging = 0
 	if locked():
+		sprinting = false
 		if is_active:
 			controls.take("jump")
 		velocity = Vector3.ZERO
 		return
 	var vel := _planar_velocity()
 	var move_input := Vector2(controls.move_axis() if is_active else 0.0, 0.0)
-	var auto_run: bool = is_active and index==0 and controls.touch_drives_movement() and Main.I.settings.option("touch_sprint")
-	sprinting = is_active and (index==2 or (index==0 and (auto_run or controls.held("sprint"))))
+	var auto_run: bool = is_active and controls.touch_drives_movement() and Main.I.settings.option("touch_sprint")
+	sprinting = is_active and def.can_sprint and (auto_run or controls.held("sprint"))
 	var jump_pressed := is_active and controls.take("jump")
 	var jump_held := is_active and controls.held("jump")
 	if index == 2 and is_active and controls.take("flip"):
@@ -340,12 +341,10 @@ func _perform_swap(vel: Vector2) -> Vector2:
 
 func _target_multiplier(sprinting: bool) -> float:
 	var cap := def.base_speed
-	if speed_buffed:
-		cap = maxf(cap, def.buff_sprint_speed)
 	if sprinting and def.can_sprint:
-		cap = maxf(cap, def.buff_sprint_speed if speed_buffed else def.sprint_speed)
+		cap = maxf(cap, def.sprint_speed)
 	if speed_buffed:
-		cap = minf(cap, MOD_SPEED_CAP)
+		cap = minf(maxf(cap, def.buff_sprint_speed), MOD_SPEED_CAP)
 	return cap
 
 

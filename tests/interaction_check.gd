@@ -320,6 +320,56 @@ func gifts() -> void:
 	g.to_title()
 	verify(g.abilities.brush()==4 and g.abilities.reach()==8 and g.settings.checkpoint()==before,"no run perks or checkpoints leak into story")
 
+func universal_motion() -> void:
+	await visit(1)
+	var rail := item("speed")
+	var origin := rail.position
+	rail.position = Vector3(4.7,0,0)
+	for id in 6:
+		g.controls.clear()
+		g.roster.assemble(PackedInt32Array([id]),g.section.position,false)
+		var p := g.roster.leader()
+		await frames(12)
+		g.controls.stick.x = 1
+		await frames(36)
+		var run := p.velocity.x
+		verify(p.sprinting and not p.speed_buffed and run>p.def.base_speed*3.0+0.3,"touch sprint "+str(id))
+		await frames(26)
+		print("TOUCH ",id," ",run," -> ",p.velocity.x)
+		verify(p.speed_buffed and p.velocity.x>run+0.45,"wind stacks above sprint "+str(id))
+		g.controls.clear()
+		place(p,2)
+		g.controls.press("run","right")
+		g.controls.press("fast","sprint")
+		await frames(36)
+		verify(p.sprinting and is_equal_approx(run,p.velocity.x),"manual sprint "+str(id))
+	rail.position = origin
+	g.controls.clear()
+	var cast := PackedInt32Array([0,1,2,3,4,5])
+	g.roster.assemble(cast,g.section.position,false)
+	g.roster.switch_to(5)
+	g.roster.assemble(cast,g.section.position,true)
+	verify(g.roster.leader().index==5 and g.roster.slots==cast,"retain lead and identity order")
+	var tile := CityPiece.new()
+	tile.kind = "ice"
+	tile.width = 5.6
+	g.section.add_child(tile)
+	g.section.pieces.append(tile)
+	g.section.zones.append(tile)
+	for p in g.players:
+		place(p,0.65+p.index*0.82)
+	await frames(18)
+	for p in g.players:
+		verify(p.skiing,"ice "+str(p.index))
+	g.section.zones.erase(tile)
+	tile.kind = "bellows"
+	tile.occupants = 0
+	await frames(3)
+	for p in g.players:
+		verify(not p.skiing and p.spring_jump and p.velocity.y>2,"shared bellows "+str(p.index))
+	g.section.pieces.erase(tile)
+	tile.queue_free()
+
 func wind_rail() -> void:
 	await visit(1)
 	var rail := item("speed")
@@ -410,6 +460,7 @@ func run() -> void:
 	await frames(3)
 	verify(g.roster.leader().index==0,"forward wrap")
 	await wall_contacts()
+	await universal_motion()
 	await wind_rail()
 	await input_and_respawn()
 	await twin()

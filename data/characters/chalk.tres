@@ -19,4 +19,4 @@ jump_units = 1.65
 weight = 0.9
 carry = 1.5
 bounce = 0.5
-can_sprint = false
+sprint_speed = 1.25

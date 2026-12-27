@@ -17,7 +17,19 @@ const RANGES := {
 	"size":[0.8,1.2,0.1],"alpha":[0.4,1.0,0.1],"deadzone":[0.05,0.40,0.05],
 	"text_scale":[0.9,1.3,0.1],"music":[0,1,0.05],"master":[0,1,0.05],"sfx":[0,1,0.05]
 }
-const KEY_DEFAULTS := {"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"skill":KEY_F,"sprint":KEY_SHIFT,"prev":KEY_Q,"next":KEY_E,"recall":KEY_R}
+const KEY_PAGES := [
+	["left","right","jump","skill","sprint","recall","pause","book"],
+	["prev","next","slot0","slot1","slot2","slot3","slot4","slot5"],
+	["alt_left","alt_right","alt_jump","alt_up","alt_next","hint_bridge","hint_echo","toggle_fullscreen"]
+]
+const KEY_DEFAULTS := {
+	"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"skill":KEY_F,"sprint":KEY_SHIFT,
+	"recall":KEY_R,"pause":KEY_P,"book":KEY_B,"prev":KEY_Q,"next":KEY_E,
+	"slot0":KEY_1,"slot1":KEY_2,"slot2":KEY_3,"slot3":KEY_4,"slot4":KEY_5,"slot5":KEY_6,
+	"alt_left":KEY_LEFT,"alt_right":KEY_RIGHT,"alt_jump":KEY_W,"alt_up":KEY_UP,"alt_next":KEY_TAB,
+	"hint_bridge":KEY_H,"hint_echo":KEY_G,"toggle_fullscreen":KEY_F11
+}
+const ALIASES := {"alt_left":"left","alt_right":"right","alt_jump":"jump","alt_up":"jump","alt_next":"next"}
 var unfocused := false
 static var reduced_motion := false
 var progress := Save.new()
@@ -144,21 +156,27 @@ func binding(action: String) -> String:
 	var code := physical(action)
 	return "空格" if code==KEY_SPACE else OS.get_keycode_string(code)
 
-func rebind(action: String, physical_code: int) -> bool:
-	if action not in KEY_DEFAULTS or physical_code in [0,KEY_ESCAPE,KEY_B,KEY_P,KEY_F11,KEY_H,KEY_G,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_META,KEY_ALT,KEY_CTRL,KEY_ENTER,KEY_KP_ENTER,KEY_DOWN,KEY_W,KEY_UP,KEY_TAB,KEY_LEFT,KEY_RIGHT]:
+func key_owner(code: int) -> String:
+	for action in KEY_DEFAULTS:
+		if physical(action)==code:
+			return action
+	return ""
+
+func rebind(action: String, physical_code: int, swap_with := "") -> bool:
+	if action not in KEY_DEFAULTS or physical_code in [0,KEY_ESCAPE,KEY_META,KEY_ALT,KEY_UNKNOWN]:
 		return false
-	for key in KEY_DEFAULTS:
-		if physical(key)==physical_code and key!=action:
+	var owner := key_owner(physical_code)
+	if owner and owner!=action:
+		if owner!=swap_with:
 			return false
+		cfg.set_value("bindings",owner,physical(action))
 	cfg.set_value("bindings",action,physical_code)
 	commit()
 	return true
 
 func mapped_key(code: int) -> String:
-	for action in KEY_DEFAULTS:
-		if physical(action)==code:
-			return action
-	return "" if code in KEY_DEFAULTS.values() else "default"
+	var owner := key_owner(code)
+	return ALIASES.get(owner,owner)
 
 func apply(key := "") -> void:
 	reduced_motion = option("reduce")

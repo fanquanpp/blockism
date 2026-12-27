@@ -274,7 +274,7 @@ func draw(g, edit: bool) -> void:
 	var axis := inputs.stick.x
 	Keys.slider(g,at,r,axis,alpha,finger!=-10)
 	var p: Player = null if edit else g.game.roster.leader()
-	show_sprint = edit or (p and p.index==0 and not prefs.option("touch_sprint"))
+	show_sprint = edit or (p and p.def.can_sprint and not prefs.option("touch_sprint"))
 	for key in ["jump","skill","recall","pause","book","sprint"]:
 		if key=="sprint" and not show_sprint:
 			continue

@@ -17,7 +17,7 @@ role = "弹性型"
 traits = ["弹性 2.0 固定:反弹率 100%(v′ = e·v),按住跳跃主动发力弹得更高", "二段跳:每次跳高 2.0 格,两连跳可达 4.0 格", "顶弹翻倍:同伴站在她头顶起跳,跳高 ×2(4.0 格)", "高 0.8 格:同伴可踩上头顶,是一级活的台阶"]
 size = Vector2(40, 80)
 jump_units = 2.0
-can_sprint = false
+sprint_speed = 1.25
 bounce = 2.0
 weight = 1.5
 carry = 1.5

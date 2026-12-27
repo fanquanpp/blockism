@@ -64,6 +64,10 @@ func _ready() -> void:
 	paper.game = self
 	$Interface.add_child(expedition)
 	expedition.setup(self)
+	var folds := preload("res://scripts/ui/page_folds.gd").new()
+	folds.name = "PageFolds"
+	folds.game = self
+	$Interface.add_child(folds)
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 func _exit_tree() -> void:

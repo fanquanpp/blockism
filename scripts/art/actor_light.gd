@@ -96,7 +96,7 @@ func draw(g, p: Player, pos: Vector2, half: Vector2, sun: Vector2) -> void:
 			g.draw_rect(Rect2(q-Vector2(half.x,h),Vector2(2*half.x,2*h)),Color(dye,0.05+0.16*k)*Color(1,1,1,alpha))
 			if i%3==0:
 				g.draw_line(q-Vector2(0,h),q+Vector2(0,h),Color(Ink.PAPER,k*alpha*0.66),1.5,true)
-	if p.speed_buffed or (p.index==0 and p.sprinting):
+	if p.speed_buffed or p.sprinting:
 		var tone := WIND if p.speed_buffed else Ink.GOLD
 		var dir := signf(p.velocity.x) if absf(p.velocity.x)>0.3 else p.facing
 		var tail := pos-Vector2(dir*(half.x+7*unit),0)
