@@ -65,6 +65,32 @@ func start() -> void:
 	for k in 45:
 		await process_frame
 	await shot("guide-touch")
+	var red := game.roster.leader()
+	verify(game.settings.option("touch_sprint") and not deck.show_sprint,"auto sprint default")
+	verify(deck.hit(deck.positions.sprint,3)!="sprint","hidden control has no target")
+	deck.press(o,7,deck.positions.stick+Vector2(deck.radii.stick*0.82,0),false)
+	await physics_frame
+	await physics_frame
+	verify(red.sprinting and red.dash==0 and red.dash_ready,"touch sprint preserves dash")
+	game.controls.press("test","left")
+	await physics_frame
+	verify(not red.sprinting,"keyboard overrides touch")
+	game.controls.release("test")
+	game.controls.axis = -1
+	await physics_frame
+	verify(not red.sprinting,"pad overrides touch")
+	game.controls.axis = 0
+	deck.release(7)
+	await physics_frame
+	verify(not red.sprinting and game.controls.move_axis()==0,"release clears touch sprint")
+	game.settings.change("touch_sprint",false)
+	await process_frame
+	await process_frame
+	deck.press(o,7,deck.positions.stick+Vector2(deck.radii.stick*0.82,0),false)
+	await physics_frame
+	await physics_frame
+	verify(not red.sprinting and deck.show_sprint,"manual touch mode")
+	deck.release(7)
 	deck.press(o,8,deck.positions.sprint,false)
 	verify(game.controls.held("sprint") and not game.controls.held("skill"),"sprint button isolated")
 	deck.press(o,9,deck.positions.skill,false)
@@ -87,6 +113,7 @@ func start() -> void:
 	verify(deck.scale_stops()==15 and deck.scale_index()==10,"120 percent mark")
 	var saved := ConfigFile.new()
 	verify(saved.load(game.save_path)==OK and is_equal_approx(saved.get_value("layout","scale_skill",0.0),1.2),"size saved")
+	verify(saved.get_value("access","touch_sprint",true)==false,"manual mode persisted")
 	o.trigger("reset")
 	deck.layout(o.bounds)
 	verify(is_equal_approx(deck.radii.skill,old_skill),"reset individual sizing")

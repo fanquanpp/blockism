@@ -146,7 +146,7 @@ func hit(at: Vector2, count: int, edit := false) -> String:
 	var nearest := ""
 	var best := 1.20
 	for key in ["jump","skill","sprint","pause","book","recall","stick"]:
-		if key=="sprint" and not edit and not show_sprint:
+		if key=="sprint" and not edit and (not show_sprint or prefs.option("touch_sprint")):
 			continue
 		var score: float = at.distance_to(positions[key])/radii[key]
 		if key=="stick":
@@ -274,7 +274,7 @@ func draw(g, edit: bool) -> void:
 	var axis := inputs.stick.x
 	Keys.slider(g,at,r,axis,alpha,finger!=-10)
 	var p: Player = null if edit else g.game.roster.leader()
-	show_sprint = edit or (p and p.index==0)
+	show_sprint = edit or (p and p.index==0 and not prefs.option("touch_sprint"))
 	for key in ["jump","skill","recall","pause","book","sprint"]:
 		if key=="sprint" and not show_sprint:
 			continue

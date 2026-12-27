@@ -6,7 +6,7 @@ const PATH := "user://city.cfg"
 const DEFAULTS := {
 	"music": 0.8, "sfx": 0.8, "reduce": false, "contrast": false, "reveal": false,
 	"echo": true, "notes": true, "touch": false, "lefty": false, "size": 1.0,
-	"alpha": 0.8, "fixed": false, "fullscreen": false, "muted": false,
+	"alpha": 0.8, "fixed": false, "touch_sprint": true, "fullscreen": false, "muted": false,
 	"window_mode": 0, "resolution": 1, "frames": 0, "vsync": true, "quality": 1,
 	"master": 1.0, "deadzone": 0.20, "swap_buttons": false, "auto_hide": true,
 	"text_scale": 1.0, "idle_mute": true, "stick_nav": true

@@ -809,7 +809,7 @@ func help() -> void:
 	rows[2][1] = bind.binding("skill")
 	rows[3][1] = bind.binding("prev")+" / "+bind.binding("next")+"   或   1 – 6"
 	rows[4][1] = bind.binding("recall")
-	rows.insert(3,["红块疾跑","按住 "+bind.binding("sprint"),"按住 RT","按住三箭头"])
+	rows.insert(3,["红块疾跑","按住 "+bind.binding("sprint"),"按住 RT","摇杆自动疾跑" if bind.option("touch_sprint") else "按住三箭头"])
 	if bind.option("swap_buttons"):
 		rows[1][2] = "X"
 		rows[2][2] = "A"

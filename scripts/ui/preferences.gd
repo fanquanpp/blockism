@@ -6,7 +6,7 @@ const GROUPS := [
 	["window_mode","resolution","quality","frames","vsync"],
 	["master","music","sfx","muted","idle_mute"],
 	["deadzone","swap_buttons","stick_nav","auto_hide"],
-	["touch","lefty","fixed","size","alpha","layout"],
+	["touch","lefty","fixed","touch_sprint","size","alpha","layout"],
 	["notes","text_scale","contrast","reveal","echo","reduce"],
 	["left","right","jump","skill","sprint","prev","next","recall"]
 ]
@@ -14,7 +14,7 @@ const LABEL := {
 	"window_mode":"窗口模式","resolution":"窗口分辨率","quality":"渲染品质","frames":"帧率上限","vsync":"垂直同步",
 	"master":"主音量","music":"音乐","sfx":"交互与环境音","muted":"静音","idle_mute":"切到后台时静音",
 	"deadzone":"手柄摇杆死区","swap_buttons":"互换手柄跳跃与能力","stick_nav":"左摇杆浏览菜单","auto_hide":"自动隐藏按键提示",
-	"touch":"用鼠标模拟触控","lefty":"左手操作","fixed":"固定摇杆","size":"按键大小","alpha":"按键不透明度","layout":"编辑位置和大小",
+	"touch":"用鼠标模拟触控","lefty":"左手操作","fixed":"固定摇杆","touch_sprint":"自动疾跑","size":"按键大小","alpha":"按键不透明度","layout":"编辑位置和大小",
 	"notes":"动作与机关提示","text_scale":"提示文字大小","contrast":"高对比","reveal":"常显隐桥","echo":"失足残影","reduce":"减弱动态",
 	"left":"向左","right":"向右","jump":"跳跃 / 翻转","skill":"角色能力","sprint":"红块疾跑","prev":"上一个同伴","next":"下一个同伴","recall":"召回全队"
 }
@@ -29,6 +29,7 @@ const NOTES := {
 	"deadzone":"摇杆松手后仍会移动时，请调高数值。","swap_buttons":"菜单确认键保持不变。","stick_nav":"关闭后，仍可用方向键在菜单中移动。",
 	"auto_hide":"移动后收起按键说明。使用手柄时隐藏鼠标按钮。",
 	"touch":"在电脑上显示触屏布局。使用手柄时自动收起。","lefty":"镜像摇杆、动作键与同伴位置。",
+	"touch_sprint":"红块使用触屏摇杆时自动疾跑，小幅移动可慢走。关闭后显示独立疾跑键。",
 	"fixed":"关闭后，在移动区域按下即可放置摇杆。","size":"摇杆、同伴与动作键将一起调整。","alpha":"调低数值可以让更多场景透过按钮。",
 	"layout":"点选按键调整大小，拖动改变位置，松手保存。",
 	"notes":"停步片刻会显示当前机关的线索。","text_scale":"调整游戏中字幕与解谜提示的字号。","contrast":"压暗场景背景，突出可站立的边缘。",

@@ -21,6 +21,9 @@ func held(action: String) -> bool:
 func take(action: String) -> bool:
 	return taps.erase(action)
 
+func touch_drives_movement() -> bool:
+	return absf(stick.x)>absf(axis) and held("left")==held("right")
+
 func move_axis() -> float:
 	var keys := int(held("right")) - int(held("left"))
 	if keys != 0:
