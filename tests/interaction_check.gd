@@ -288,11 +288,64 @@ func gifts() -> void:
 	g.to_title()
 	verify(g.abilities.brush()==4 and g.abilities.reach()==8 and g.settings.checkpoint()==before,"no run perks or checkpoints leak into story")
 
+func wind_rail() -> void:
+	await visit(1)
+	var rail := item("speed")
+	var origin := rail.position
+	rail.position=Vector3(4.7,0,0)
+	for id in 6:
+		g.controls.clear()
+		g.roster.assemble(PackedInt32Array([id]),g.section.position,false)
+		var actor := g.roster.leader()
+		await frames(12)
+		g.controls.press("run","right")
+		await frames(45)
+		var slow := actor.velocity.x
+		verify(not actor.speed_buffed,"no premature boost")
+		await frames(27)
+		print("RAIL ",id," ",slow," -> ",actor.velocity.x)
+		verify(actor.speed_buffed and actor.velocity.x>slow+0.5,"faster on rail "+str(id))
+		g.controls.clear()
+		place(actor,5.5)
+		await frames(12)
+		verify(actor.speed_buffed and absf(actor.velocity.x)<0.01,"rail respects neutral")
+		place(actor,2)
+		verify(not actor.speed_buffed,"clear after respawn")
+	rail.position=origin
+	await visit(1)
+	var red := g.roster.leader()
+	var e := InputEventKey.new()
+	e.keycode=KEY_SHIFT
+	e.physical_keycode=KEY_SHIFT
+	e.pressed=true
+	root.push_input(e,true)
+	await frames(3)
+	verify(red.dash>0 and red.velocity.x>9.0,"Shift triggers red dash")
+	e.pressed=false
+	root.push_input(e,true)
+	await frames(14)
+	verify(red.dash==0 and not red.sprinting,"release ends sprint")
+	await frames(7)
+	verify(absf(red.velocity.x)<1.2,"neutral catches the landing after a dash")
+	await visit(1)
+	red = g.roster.leader()
+	red.facing = -1
+	g.controls.axis = 1.0
+	tap("skill")
+	await frames(2)
+	g.controls.axis = -1.0
+	await frames(3)
+	verify(red.velocity.x>9.0,"same tick input wins, direction locked for burst")
+	await frames(17)
+	verify(red.velocity.x<0.0,"reverse steering brakes during recovery")
+	g.controls.axis = 0.0
+
 func run() -> void:
 	g = load("res://scenes/Main.tscn").instantiate()
 	g.save_path = path
 	root.add_child(g)
 	g.play()
+	await wind_rail()
 	await input_and_respawn()
 	await twin()
 	await outline()

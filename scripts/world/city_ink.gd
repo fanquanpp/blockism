@@ -1,6 +1,9 @@
 extends Node2D
 ## Canvas background is drawn behind the original orthographic MeshInstances.
 var game: Main
+var light := preload("res://scripts/art/actor_light.gd").new()
+var shade: ColorRect
+var sun_at := Vector2.ZERO
 var scale_px := 70.0
 var offset := Vector2.ZERO
 var extent := Vector2.ZERO
@@ -30,6 +33,15 @@ func refresh() -> void:
 	var record := game.index
 	sky.draw.connect(PrintArt.world.bind(sky,record,act))
 	add_child(sky)
+	if not shade:
+		shade = ColorRect.new()
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shade.show_behind_parent = true
+		shade.material = ShaderMaterial.new()
+		(shade.material as ShaderMaterial).shader = preload("res://shaders/cut_shadow.gdshader")
+		add_child(shade)
+	move_child(shade,-1)
+	(shade.material as ShaderMaterial).set_shader_parameter("tint",Color("060912").lerp(accent,0.035))
 	if old:
 		if not SettingsManager.reduced_motion:
 			sky.modulate.a = 0
@@ -57,6 +69,11 @@ func _process(dt: float) -> void:
 	depth_x = cx if quiet or absf(depth_x-cx)>8.0 else lerpf(depth_x,cx,1.0-exp(-dt*7.5))
 	if not quiet:
 		sky.position.x -= sin(depth_x/20)*52*z
+	sun_at = sky.position+Vector2(800-145*(current_act%3),284)*sky.scale
+	shade.visible = quality>0 and not high
+	if shade.visible:
+		shade.size = extent
+		(shade.material as ShaderMaterial).set_shader_parameter("sun",sun_at/extent.maxf(1.0))
 	scale_px = extent.y / game.camera.size
 	offset = extent/2 - Vector2(game.camera.position.x,-game.camera.position.y) * scale_px
 	queue_redraw()
@@ -157,22 +174,14 @@ func _draw() -> void:
 			Ink.actor(self,p.index,at,25)
 			Ink.stamp(self,"back" if left else "play",at+Vector2(0,-33),23,Ink.PAPER)
 			continue
-		if not p.hidden_body() and quality>0:
-			var shade := Rect2(pos-half+Vector2(4,5*p.gravity_dir),half*2)
-			draw_rect(shade,Color("05070c",0.48))
-			if p.is_on_floor() and not p.rider_of:
-				var foot := pos+Vector2(0,half.y*p.gravity_dir)
-				draw_line(foot-Vector2(half.x+2,0),foot+Vector2(half.x+3,0),Color(p.def.color,0.60),3,true)
+		light.draw(self,p,pos,half,sun_at)
 		if p.is_active:
 			var dot := pos - Vector2(0,(half.y + 15) * p.gravity_dir)
 			var h := 7 * p.gravity_dir
+			if p.index==0 and not p.dash_ready and not p.wind:
+				draw_polyline(PackedVector2Array([dot+Vector2(-7,-h),dot+Vector2(0,h*0.3),dot+Vector2(7,-h)]),Ink.MUTED,2,true)
+				continue
 			draw_colored_polygon(PackedVector2Array([dot + Vector2(-8,-h),dot+Vector2(8,-h),dot+Vector2(0,h*0.3)]),PAPER)
-		if p.hidden_body() or p.armed or p.outlined > 0:
-			var rect := Rect2(pos-half,half*2).grow(3)
-			draw_rect(rect, Ink.GOLD if p.armed else PAPER,false,2,true)
-		if p.charging > 0 or p.silence > 0:
-			var progress := p.silence / 3 if p.silence > 0 else p.charging
-			draw_arc(pos,maxf(half.y,half.x)+9,-PI/2,TAU*progress-PI/2,40,Ink.GOLD,3,true)
 
 func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 	var w := item.width * scale_px
@@ -207,6 +216,12 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			Ink.stamp(self,item.kind,glyph,radius*1.15,c.lightened(0.22))
 		"floor","mover":
 			if not game.devices.veiled or high:
+				if quality>0 and not high:
+					var dx := clampf((mid.x-sun_at.x)*0.024,-13,13)
+					var drift := Vector2(dx,scale_px*0.19)
+					for i in 3:
+						var extra := 2.0+i*1.8
+						draw_rect(Rect2(at+drift+Vector2(0,extra),r.size).grow(extra),Color("060913",0.09))
 				PrintArt.slab(self,r,accent)
 			else:
 				Ink.dash(self,at,at+Vector2(w,0),PAPER)

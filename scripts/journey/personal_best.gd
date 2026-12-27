@@ -1,6 +1,6 @@
 extends RefCounted
 ## Fixed 10 Hz shadow, four bytes per sample. Only the best of the day and last course are kept.
-const VERSION := 952
+const VERSION := 961
 
 func edition() -> int:
 	return (VERSION << 16) | Main.Chapters.data.size()

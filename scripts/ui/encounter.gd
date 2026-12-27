@@ -4,7 +4,7 @@ const TIPS := {
 	"floor":"沿白边落地，细环会记住安全落点",
 	"thin":"从下方穿过，落下时站稳",
 	"mark":"触碰金色菱形，解开手记第二行",
-	"speed":"踩箭头加速，带着速度起跳",
+	"speed":"谁踩谁加速，蓝色风纹持续到下一段",
 	"pad":"踩亮踏板，有色标记需要对应同伴",
 	"lift":"先接通回路，再踏上虚线桥",
 	"gravity":"让蓝倒转，沿顶面触碰圆环",
@@ -96,8 +96,6 @@ func draw(ui, bounds: Rect2) -> void:
 	var game: Main = ui.game
 	var head := bounds.get_center().x
 	var y := bounds.position.y + (107 if game.clock<4.6 or game.caption_time>0 else 47)
-	if game.expedition.active:
-		y=maxf(y,bounds.position.y+48)
 	var size := roundi(18.0*game.settings.option("text_scale"))
 	var info: String = FieldGuide.ITEMS[page][1]+"   /   "+TIPS[focus.kind]
 	var w := minf(bounds.size.x-412,Ui.BODY.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x+99)

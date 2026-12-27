@@ -30,7 +30,7 @@ const MAX_JUMPS := 2
 
 @export var base_speed: float = 1.0
 @export var sprint_speed: float = 1.0
-@export var buff_sprint_speed: float = 1.0
+@export var buff_sprint_speed: float = 1.5
 @export var can_sprint: bool = true
 @export var bounce: float = 1.0
 @export var weight: float = 1.0

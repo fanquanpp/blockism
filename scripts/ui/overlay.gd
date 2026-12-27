@@ -645,7 +645,9 @@ func play() -> void:
 			var move := "左摇杆" if pad else s.binding("left")+" "+s.binding("right")
 			var jump := ("X" if s.option("swap_buttons") else "A") if pad else s.binding("jump")
 			var skill := ("A" if s.option("swap_buttons") else "X") if pad else s.binding("skill")
-			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else LABELS[p.index]]
+			if p.index==0 and not pad:
+				skill+=" / Shift"
+			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else ("点按横冲 · 按住疾跑" if p.index==0 else LABELS[p.index])]
 			if game.players.size()>1:
 				label += "     LB / RB   换人" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   换人"
 			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),label,17,Ink.MUTED,false,v.size.x-80)
@@ -656,6 +658,11 @@ func play() -> void:
 		var newcomer := game.players[0].def
 		var title: String = newcomer.full_name + "   ·   " + LABELS[newcomer.index]
 		Ink.center(self,Vector2(x,v.end.y-62),title,20,newcomer.color.lightened(0.55),true,380)
+	if p.speed_buffed and game.city_time-p.wind_start<1.35 and game.settings.option("notes"):
+		var rail_at := Vector2(x,v.end.y-155)
+		draw_rect(Rect2(rail_at-Vector2(91,15),Vector2(182,30)),Color(DARK,0.89))
+		Ink.stamp(self,"speed",rail_at-Vector2(63,0),20,Ink.BLUE)
+		Ink.center(self,rail_at+Vector2(13,0),p.def.name+"  ·  风轨加速",16,Ink.MINT,true,132)
 	var line_top := game.caption if game.caption_time>0 else (game.section.landmark if game.clock<4.6 else "")
 	if line_top:
 		var font_px := roundi(23*text_size)

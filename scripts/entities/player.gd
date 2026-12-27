@@ -16,6 +16,13 @@ var dying := false
 var is_active := false
 var rider_of: Player = null
 var speed_buffed := false
+var wind_start := -100.0
+var last_touch := -100.0
+var contact_force := 0.0
+var rush_line := PackedVector3Array()
+var rush_time := 0.0
+var rush_direction := 1.0
+var sprinting := false
 var gravity_dir: int = 1
 
 
@@ -116,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var vel := _planar_velocity()
 	var move_input := Vector2(controls.move_axis() if is_active else 0.0, 0.0)
-	var sprinting := holding or (index == 2 and is_active)
+	sprinting = is_active and (index==2 or (index==0 and holding))
 	var jump_pressed := is_active and controls.take("jump")
 	var jump_held := is_active and controls.held("jump")
 	if index == 2 and is_active and controls.take("flip"):
@@ -132,6 +139,11 @@ func _physics_process(delta: float) -> void:
 	var target_mult := _target_multiplier(sprinting) * (0.5 if hidden_body() else 1.0)
 	vel.x = MovementCore.horizontal_step(vel, self, move_input, target_mult,
 		on_ground, dt)
+
+	# Keep the launch momentum while running forward, but allow a deliberate
+	# neutral or reverse input to catch a narrow landing during recovery.
+	if dash<=0 and rush_time>0 and move_input.x*rush_direction<=0 and vel.x*rush_direction>0:
+		vel.x = move_toward(vel.x,0,Geometries.UNIT_PX*48.0*dt)
 
 	if on_ground and move_input.x != 0.0 and absf(vel.x) > 200.0 \
 			and signf(move_input.x) != signf(vel.x) and not _skidding:
@@ -215,9 +227,13 @@ func _physics_process(delta: float) -> void:
 		if rider_of.is_on_floor() or rider_of.velocity.y * gravity_dir > 0.0:
 			vel.y = -rider_of.velocity.y * Geometries.UNIT_PX
 
+	rush_time = maxf(0,rush_time-dt)
 	if dash > 0:
+		if not SettingsManager.reduced_motion:
+			rush_line.append(position)
+		rush_time = 0.17
 		dash = maxf(0, dash - dt)
-		vel = Vector2(1020 * facing, 0)
+		vel = Vector2(1020 * rush_direction, 0)
 		Main.I.abilities.trail(self)
 	vel = Main.I.abilities.swing(self, vel, dt)
 	var impact := absf(vel.y)
@@ -235,6 +251,8 @@ func _physics_process(delta: float) -> void:
 
 	var landed := now_on_floor and not was_floor
 	if landed:
+		last_touch = Main.I.city_time
+		contact_force = clampf(impact/750.0,0.0,1.0)
 		Main.I.expedition.landed(self)
 		if now_on_floor:
 			_air_jumps_left = 0
@@ -372,9 +390,12 @@ func _has_riders() -> bool:
 func apply_speed_gate() -> void:
 	var was := speed_buffed
 	speed_buffed = true
+	wind_start = Main.I.city_time
 	var cap := _target_multiplier(true) * MovementTuning.I.run_speed / Geometries.UNIT_PX
-	var direction := signf(velocity.x) if absf(velocity.x) > 0.2 else facing
-	velocity.x = direction * maxf(absf(velocity.x), cap)
+	# The rail sets a faster cruising speed. Never push a parked partner off a switch.
+	var axis := Main.I.controls.move_axis() if is_active else 0.0
+	if absf(axis)>0.1:
+		velocity.x = signf(axis)*maxf(absf(velocity.x) if signf(axis)==signf(velocity.x) else 0.0, cap*absf(axis))
 	if not was:
 		Sfx.play("buff")
 
@@ -438,6 +459,11 @@ func recall_to(pos: Vector3) -> void:
 	dash_ready = true
 	wind = false
 	speed_buffed = false
+	wind_start = -100
+	last_touch = -100
+	rush_time = 0
+	rush_line.clear()
+	sprinting = false
 	rider_of = null
 	skiing = false
 	safe_point = position

@@ -4,7 +4,7 @@ var phone := false
 var pack := ""
 var seq := 0
 var turns := 0
-var keys := {"jump":KEY_SPACE,"skill":KEY_F,"slot0":KEY_1,"slot1":KEY_2,"slot2":KEY_3,"recall":KEY_R,"pause":KEY_ESCAPE,"book":KEY_B,"enter":KEY_ENTER,"left":KEY_A,"right":KEY_D,"next":KEY_E,"prev":KEY_Q}
+var keys := {"jump":KEY_SPACE,"skill":KEY_F,"shift":KEY_SHIFT,"slot0":KEY_1,"slot1":KEY_2,"slot2":KEY_3,"recall":KEY_R,"pause":KEY_ESCAPE,"book":KEY_B,"enter":KEY_ENTER,"left":KEY_A,"right":KEY_D,"next":KEY_E,"prev":KEY_Q}
 var down := {}
 var contact := false
 var stick_at := Vector2(166,558)
@@ -199,14 +199,14 @@ func step(token: String) -> void:
 			failed = true
 	else:
 		var dest := token.substr(1).to_float()
-		var leap := token[0] in ["j","d","b"]
+		var leap := token[0] in ["j","d","b","r"]
 		if leap:
 			input("jump",true)
 		var done := false
 		for k in 620:
-			if k==(30 if token[0] in ["d","b"] else 22):
+			if k==(30 if token[0] in ["d","b","r"] else 22):
 				input("jump",false)
-			if k==31 and token[0] in ["d","b"]:
+			if k==31 and token[0] in ["d","b","r"]:
 				input("jump",true)
 			if k==49 and token[0]=="b":
 				await button("skill")
@@ -215,6 +215,10 @@ func step(token: String) -> void:
 			var delta := start+dest-actor.position.x
 			var brake := actor.velocity.x * (0.095 if actor.is_on_floor() else 0.16)
 			axis(clampf((delta-brake)*4,-1,1))
+			# Chain the next jump on first contact with a moving platform.
+			if token[0]=="r" and k>50 and actor.is_on_floor() and absf(delta)<1.4:
+				done = true
+				break
 			if absf(delta)<0.104 and absf(actor.velocity.x)<0.61 and (k>20 or not leap) and actor.is_on_floor() and absf(actor.velocity.y)<0.05:
 				done = true
 				break

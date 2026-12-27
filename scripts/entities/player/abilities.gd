@@ -60,6 +60,8 @@ func activate(p: Player) -> void:
 				if absf(direction) > 0.1:
 					p.facing = signf(direction)
 				p.dash_ready = false
+				p.rush_direction = p.facing
+				p.rush_line.clear()
 				p.dash = 0.16
 				game.sound.play("rush",p.position.x,-12)
 				PlayerCosmetics.air_burst(p)

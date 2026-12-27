@@ -98,7 +98,7 @@ func step(dt: float) -> void:
 					game.trail.clear()
 					Sfx.play("arrive",-5)
 				"speed":
-					if not before & bit:
+					if not p.speed_buffed or not (before & bit):
 						p.apply_speed_gate()
 				"mark":
 					if game.expedition.active:

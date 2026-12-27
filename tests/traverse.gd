@@ -39,7 +39,7 @@ const ROUTES := [
 	"5 m6.7 a 4 m5 j8 m16.65 a m24 0 m5 j8 m22 j26.6 end",
 	"5 m7.2 a swing m17.6 j20.7 end",
 	"5 m5.4 a wait145 0 m3.2 j6.4 d11 d15.8 m17.6 m20.6 wait80 d23.6 d27 end",
-	"0 m6.7 b13 5 m6.82 j9.45 d14.8 d16.9 m18.7 d22.6 d28 end",
+	"0 m6.7 b13 5 m6.82 j9.45 d14.8 d16.9 m18.2 sync r24.55 d28 end",
 	"1 m9 0 m7 j9 d10.9 m11.9 d16.8 m18.65 j21.5 m23.6 j26.3 end",
 	"0 m7 1 m5 j9 m12.4 2 flip m28 flip end",
 	"1 j3.5 m8.65 0 m6.65 j8.65 d10.2 m15 3 m6.6 j10 m13.1 a m18.4 a m19.7 sync d22.5 d26 j29.8 end",
@@ -227,14 +227,14 @@ func step(token: String) -> void:
 			failed = true
 	else:
 		var dest := token.substr(1).to_float()
-		var leap := token[0] in ["j","d","b"]
+		var leap := token[0] in ["j","d","b","r"]
 		if leap:
 			g.controls.press("jump","jump")
 		var done := false
 		for k in 620:
-			if k==(30 if token[0] in ["d","b"] else 22):
+			if k==(30 if token[0] in ["d","b","r"] else 22):
 				g.controls.release("jump")
-			if k==31 and token[0] in ["d","b"]:
+			if k==31 and token[0] in ["d","b","r"]:
 				g.controls.press("jump","jump")
 			if k==49 and token[0]=="b":
 				await button("skill")
@@ -243,6 +243,10 @@ func step(token: String) -> void:
 			var delta := start+dest-actor.position.x
 			var brake := actor.velocity.x * (0.095 if actor.is_on_floor() else 0.16)
 			g.controls.axis=clampf((delta-brake)*4,-1,1)
+			# Chain the next jump on first contact with a moving platform.
+			if token[0]=="r" and k>50 and actor.is_on_floor() and absf(delta)<1.4:
+				done = true
+				break
 			if absf(delta)<0.104 and absf(actor.velocity.x)<0.61 and (k>20 or not leap) and actor.is_on_floor() and absf(actor.velocity.y)<0.05:
 				done = true
 				break
