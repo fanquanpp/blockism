@@ -54,6 +54,7 @@ func refresh() -> void:
 		add_child(shade)
 	move_child(shade,-1)
 	(shade.material as ShaderMaterial).set_shader_parameter("tint",Color("060912").lerp(accent,0.035))
+	(shade.material as ShaderMaterial).set_shader_parameter("light_color",accent.lerp(PAPER,0.32))
 	if old:
 		if not SettingsManager.reduced_motion:
 			sky.modulate.a = 0
@@ -126,7 +127,9 @@ func _draw() -> void:
 			var u := fposmod(a + game.city_time*0.005 - game.camera.position.x*0.011,1)
 			var v := fposmod(a*7.53 - game.city_time*0.013,1)
 			var q := Vector2(u*extent.x,v*extent.y)
-			draw_line(q,q + Vector2(2 + i%4, -2),Color(PAPER,0.24 + 0.16*sin(a + game.city_time)),1.5,true)
+			var drift := 1.1+0.55*sin(a+game.city_time*0.78)
+			q.x += 6*sin(a+game.city_time*0.36)
+			draw_colored_polygon(PackedVector2Array([q+Vector2(-drift,0),q+Vector2(0,-1.7),q+Vector2(drift,0),q+Vector2(0,1.7)]),Color(PAPER,0.20+0.14*sin(a+game.city_time)))
 	var goal := game.index==33 or (game.expedition.active and game.expedition.cursor==7)
 	var end := screen(game.section.position+Vector3(game.section.length+(-0.75 if goal else 1.45),0,0))
 	if end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
@@ -184,8 +187,8 @@ func _draw() -> void:
 			var left := pos.x < 0
 			var at := Vector2(32 if left else extent.x-32,clampf(pos.y,194,extent.y-238))
 			if game.overlay.touch() and left==bool(game.settings.option("lefty")):
-				at.x += 122 if left else -122
-			at.y = 249 + sides[int(left)]*82
+				at.x += 154 if left else -154
+			at.y = 206 + sides[int(left)]*minf(68,(extent.y-360)/4)
 			sides[int(left)] += 1
 			draw_circle(at,21,Color(DARK,0.88),true,-1,true)
 			Ink.actor(self,p.index,at,25)

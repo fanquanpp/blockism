@@ -4,7 +4,7 @@ var phone := false
 var pack := ""
 var seq := 0
 var turns := 0
-var keys := {"jump":KEY_SPACE,"skill":KEY_F,"shift":KEY_SHIFT,"slot0":KEY_1,"slot1":KEY_2,"slot2":KEY_3,"recall":KEY_R,"pause":KEY_ESCAPE,"book":KEY_B,"enter":KEY_ENTER,"left":KEY_A,"right":KEY_D,"next":KEY_E,"prev":KEY_Q}
+var keys := {"jump":KEY_SPACE,"skill":KEY_F,"shift":KEY_SHIFT,"slot0":KEY_1,"slot1":KEY_2,"slot2":KEY_3,"slot3":KEY_4,"slot4":KEY_5,"slot5":KEY_6,"recall":KEY_R,"pause":KEY_ESCAPE,"book":KEY_B,"enter":KEY_ENTER,"left":KEY_A,"right":KEY_D,"next":KEY_E,"prev":KEY_Q}
 var down := {}
 var contact := false
 var stick_at := Vector2(166,558)
@@ -122,9 +122,7 @@ func input(key: String, state: bool) -> void:
 	if phone and key not in ["enter","left","right","next","prev"] and g.overlay.screen=="play":
 		var at: Vector2
 		if key.begins_with("slot"):
-			if g.players.size()<2:
-				return
-			at = deck.team_pos(int(key.right(1)),g.players.size())
+			at = deck.team_pos(int(key.right(1)),g.roster.slots.size())
 		else:
 			at = deck.positions[key]
 		touch(keys.keys().find(key)+1,at,state)
@@ -159,7 +157,7 @@ func step(token: String) -> void:
 	if token.is_valid_int():
 		for i in g.players.size():
 			if g.players[i].index == token.to_int():
-				await button("slot"+str(i))
+				await button("slot"+token)
 				return
 		failed = true
 	elif token.begins_with("wait"):

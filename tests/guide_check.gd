@@ -90,8 +90,8 @@ func start() -> void:
 				game.settings.cfg.set_value("access","size",scale)
 				deck.layout(Rect2(Vector2(60,21),size-Vector2(117,40)))
 				verify(not deck.count_overlaps(),"non-intersecting controls")
-				for i in 3:
-					verify(deck.hit(deck.team_pos(i,3),3)=="slot"+str(i),"distinct slot")
+				for i in Geometries.PATHS.size():
+					verify(deck.hit(deck.team_pos(i,6),6)=="slot"+str(i),"distinct slot")
 				for side in [-1,1]:
 					deck.press(o,1,deck.positions.stick+Vector2(side*deck.radii.stick*0.82,0),false)
 					verify(game.controls.move_axis()*side>0.99,"direct arrow press")

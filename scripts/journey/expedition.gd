@@ -437,7 +437,7 @@ func _draw() -> void:
 	var area: Rect2 = game.overlay.bounds
 	# Keep the central caption and encounter tip clear. The cut corner is
 	# anchored below the roster on both touchscreen and desktop layouts.
-	var at := area.position+Vector2(26,109)
+	var at := area.position+Vector2(26,109 if game.overlay.touch() else 161)
 	var col := Ink.MINT if not in_race or link.connected else Ink.MUTED
 	var width := 211.0 if not in_race else 231.0
 	var edge := at+Vector2(width,67)

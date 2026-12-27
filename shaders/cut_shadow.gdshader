@@ -6,14 +6,20 @@ render_mode unshaded, blend_mix;
 uniform vec2 sun = vec2(0.6, 0.4);
 uniform float depth : hint_range(0.0, 0.6) = 0.30;
 uniform vec3 tint : source_color = vec3(0.035,0.042,0.074);
+uniform vec3 light_color : source_color = vec3(1.0,0.57,0.3);
 void fragment() {
 	vec2 d = UV - sun;
 	d.x *= SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
 	float soft = smoothstep(0.08, 0.86, length(d));
 	float base = smoothstep(0.46, 1.1, UV.y);
-	float slit = abs(d.x + 0.43*d.y);
-	float beam = smoothstep(0.025, 0.22, slit) * (1.0-smoothstep(0.25,0.62,slit));
 	float side = smoothstep(0.36,0.56,abs(UV.x-0.5));
-	float contact = max(0.0,0.75*base+0.26*soft+0.22*side-0.16*beam);
-	COLOR = vec4(tint, contact * depth);
+	float contact = max(0.0,0.75*base+0.26*soft+0.22*side);
+	// A warm, diffuse penumbra outside the printed solar disc.
+	float radius = length(d);
+	float outer = max(0.0,radius-0.188);
+	float halo = exp(-outer*outer*46.0)*smoothstep(0.174,0.20,radius);
+	float rim = 1.0-smoothstep(0.0,0.007,abs(radius-0.188));
+	float glow = (0.082*halo+0.050*rim)*(1.0-base);
+	float shade = contact*depth;
+	COLOR = vec4(mix(tint,light_color,glow/max(0.001,shade+glow)),shade+glow);
 }

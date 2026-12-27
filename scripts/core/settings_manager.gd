@@ -88,7 +88,7 @@ func binding(action: String) -> String:
 	return "空格" if code==KEY_SPACE else OS.get_keycode_string(code)
 
 func rebind(action: String, physical_code: int) -> bool:
-	if action not in KEY_DEFAULTS or physical_code in [0,KEY_ESCAPE,KEY_B,KEY_P,KEY_F11,KEY_H,KEY_G,KEY_1,KEY_2,KEY_3,KEY_META,KEY_ALT,KEY_CTRL,KEY_W,KEY_UP,KEY_SHIFT,KEY_TAB,KEY_LEFT,KEY_RIGHT]:
+	if action not in KEY_DEFAULTS or physical_code in [0,KEY_ESCAPE,KEY_B,KEY_P,KEY_F11,KEY_H,KEY_G,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_META,KEY_ALT,KEY_CTRL,KEY_W,KEY_UP,KEY_SHIFT,KEY_TAB,KEY_LEFT,KEY_RIGHT]:
 		return false
 	for key in KEY_DEFAULTS:
 		if physical(key)==physical_code and key!=action:

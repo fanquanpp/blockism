@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AmbienceMotif" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ambience_motif.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/act6.ogg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "act6"
+bpm = 78.0
+cycle = 159.9997
+stream = ExtResource("2")

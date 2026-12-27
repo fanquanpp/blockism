@@ -6,7 +6,7 @@ Guide six geometric companions through a paper city. Jump from a teammate, inver
 
 ![Paper city](docs/images/roof.jpg)
 
-Import [project.godot](project.godot) into the standard Godot 4.8 editor and press F5. Use A/D, Space, F and Q/E to move, jump, use an ability and switch companions. R regroups the team. B opens the illustrated field guide. The game also accepts gamepad and landscape touch input.
+Import [project.godot](project.godot) into the standard Godot 4.8 editor and press F5. Use A/D, Space, F and Q/E to move, jump, use an ability and switch companions. Keys 1–6 always select red, yellow, blue, purple, white and orange. Dim cards join from the entrance on first selection. R restores the scene's opening formation. B opens the illustrated field guide. The game also accepts gamepad and landscape touch input.
 
 The continuous campaign includes 108 connected sections. The guide covers six characters, 33 mechanisms and 108 journal entries. Old saves resume at the same named location.
 

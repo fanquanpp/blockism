@@ -43,7 +43,7 @@ func input_and_respawn() -> void:
 	var yellow := g.players[0]
 	var red := g.players[1]
 	# Both events arrive between the same two ticks, as on high refresh displays.
-	for key in [KEY_2,KEY_SPACE]:
+	for key in [KEY_1,KEY_SPACE]:
 		var e := InputEventKey.new()
 		e.keycode = key
 		e.physical_keycode = key
@@ -139,12 +139,12 @@ func outline() -> void:
 	tap("skill")
 	await frames(5)
 	verify(not box.lit and purple.outlined==0 and not purple.hidden_body(),"solid purple cannot be framed")
-	tap("slot1")
+	tap("slot3")
 	tap("skill")
 	await frames(6)
 	verify(purple.hidden_body() and box.occupants!=0 and not box.lit,"invisible silhouette alone leaves light on")
 	place(white,3)
-	tap("slot0")
+	tap("slot4")
 	tap("skill")
 	await frames(5)
 	verify(not box.lit and purple.outlined==0,"distant brush cannot tag purple")
@@ -179,7 +179,7 @@ func flame() -> void:
 	verify(line.enabled and not line.lit,"dash can rekindle")
 	place(red,5.4)
 	place(orange,9.25,0.84)
-	tap("slot1")
+	tap("slot5")
 	await frames(10)
 	verify(orange.is_on_floor() and line.lit and g.section.opened("embers"),"orange catches cinder")
 	place(orange,3.1)
@@ -251,7 +251,7 @@ func gifts() -> void:
 	g.controls.clear()
 	verify(yellow.armed,"warmth reduces charge to half second")
 	place(red,3.5)
-	tap("slot1")
+	tap("slot0")
 	await frames(10)
 	verify(red.wind and red.leaps_left()==3,"air dash and extra jump armed")
 	g.controls.press("hop","jump")
@@ -345,6 +345,27 @@ func run() -> void:
 	g.save_path = path
 	root.add_child(g)
 	g.play()
+	await visit(1)
+	for slot in [5,3,4,1,2,0]:
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_1+slot
+		key.keycode = key.physical_keycode
+		key.pressed = true
+		root.push_input(key,true)
+		await frames(2)
+		key.pressed = false
+		root.push_input(key,true)
+		verify(g.roster.leader().index==slot,"number selects correct geometry "+str(slot))
+	await frames(20)
+	verify(g.players.size()==6,"all six distinct bodies joined")
+	for mate in g.players:
+		verify(mate.is_on_floor() and not mate.dying,"six safe landings")
+	tap("prev")
+	await frames(3)
+	verify(g.roster.leader().index==5,"backward wrap")
+	tap("next")
+	await frames(3)
+	verify(g.roster.leader().index==0,"forward wrap")
 	await wind_rail()
 	await input_and_respawn()
 	await twin()

@@ -2,7 +2,7 @@ class_name Main
 extends Node3D
 
 const Chapters = preload("res://scripts/journey/chapters.json")
-const SCORE := ["prologue","act1","act2","act3","act4","prologue","act1"]
+const SCORE := ["prologue","act1","act2","act3","act4","act5","act6"]
 static var order: Array[int] = []
 
 static func itinerary() -> Array[int]:
@@ -110,7 +110,7 @@ func enter(n: int, seamless: bool) -> void:
 	still = 0
 	if expedition.active:
 		caption_time = 0
-		music.set_motif(SCORE[PrintArt.act(n)])
+		music.set_motif("relay")
 		paper.refresh()
 		return
 	var key := str(n)
@@ -166,7 +166,7 @@ func _physics_process(dt: float) -> void:
 	if controls.take("recall"):
 		recall()
 		return
-	for i in players.size():
+	for i in roster.slots.size():
 		if controls.take("slot" + str(i)):
 			roster.switch_to(i)
 	if controls.take("next"):

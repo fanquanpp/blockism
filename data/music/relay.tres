@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AmbienceMotif" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ambience_motif.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/relay.ogg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "relay"
+bpm = 128.0
+cycle = 312.0000
+stream = ExtResource("2")

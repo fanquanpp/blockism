@@ -61,7 +61,9 @@ static func world(g: Node2D, n: int, leaf: int) -> void:
 		g.draw_circle(p + Vector2(37, -12), 115, sky, true, -1, true)
 	for i in 5:
 		var q := Vector2(rng.randi_range(0, 1050), rng.randi_range(180, 410))
-		band(g, q, q + Vector2(144, -47), rng.randi_range(1, 6), Color(PAPER, 0.18))
+		var size := rng.randi_range(1,6)
+		# Paper flecks preserve the seed without drawing stray streaks across the sky.
+		face(g,[q.x-size,q.y,q.x,q.y-size*0.58,q.x+size,q.y+size*0.52],Color(PAPER,0.19))
 	for i in 14:
 		var pos := Vector2(rng.randf_range(50, 1210), rng.randf_range(166, 498))
 		pos.y += sin(leaf + i) * 6

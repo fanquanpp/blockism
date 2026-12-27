@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="AmbienceMotif" format=3 uid="uid://ds30463trmul"]
+[gd_resource type="Resource" script_class="AmbienceMotif" format=3]
 
-[ext_resource type="Script" uid="uid://cecme5atgs62t" path="res://scripts/data/ambience_motif.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/ambience_motif.gd" id="1"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/act1.ogg" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = "act1"
-bpm = 66.0
+bpm = 84.0
+cycle = 220.0002
 stream = ExtResource("2")

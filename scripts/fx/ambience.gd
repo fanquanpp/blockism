@@ -1,8 +1,8 @@
 class_name Ambience
 extends Node
 
-const BASE_DB := -11.0
-const FADE_SECONDS := 0.65
+const BASE_DB := -4.0
+const FADE_SECONDS := 2.35
 const MOTIFS := {
 	"title": "res://data/music/title.tres",
 	"prologue": "res://data/music/prologue.tres",
@@ -10,6 +10,9 @@ const MOTIFS := {
 	"act2": "res://data/music/act2.tres",
 	"act3": "res://data/music/act3.tres",
 	"act4": "res://data/music/act4.tres",
+	"act5": "res://data/music/act5.tres",
+	"act6": "res://data/music/act6.tres",
+	"relay": "res://data/music/relay.tres",
 }
 static var _motif_cache := {}
 
@@ -20,6 +23,8 @@ static func _load_motif(id: String) -> AmbienceMotif:
 	if not MOTIFS.has(id):
 		return null
 	var res: AmbienceMotif = load(MOTIFS[id])
+	# Keep only the requested resource. The outgoing player owns its fading stream.
+	_motif_cache.clear()
 	_motif_cache[id] = res
 	return res
 
@@ -75,6 +80,8 @@ func set_motif(motif_name: String) -> void:
 		return
 
 	# 快速往返同一对曲目时反向淡化，保留原播放位置。
+	if track.stream is AudioStreamOggVorbis:
+		track.stream.loop = true
 	var resume := _outgoing.playing and _outgoing.stream == track.stream
 	var previous := _player
 	_player = _outgoing

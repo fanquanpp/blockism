@@ -3,7 +3,7 @@ extends RefCounted
 const Keys = preload("res://scripts/ui/paper_keys.gd")
 var pressure := {"jump":0.0,"skill":0.0}
 const NAMES := ["stick","jump","skill","team","recall","pause","book"]
-const BASE := [77.0,61.0,48.0,36.0,30.0,30.0,30.0]
+const BASE := [77.0,61.0,48.0,30.0,30.0,30.0,30.0]
 var safe := Rect2(0,0,1280,720)
 var contacts := {}
 var grab := ""
@@ -55,7 +55,7 @@ func layout(bounds: Rect2) -> void:
 	saved_layout = custom
 	safe = bounds
 	var s := safe.size
-	var edge := [Vector2(163,s.y-119),s-Vector2(123,137),s-Vector2(255,94),Vector2(s.x-76,s.y*0.395),Vector2(144,56),Vector2(61,56),Vector2(s.x-61,56)]
+	var edge := [Vector2(163,s.y-119),s-Vector2(123,137),s-Vector2(255,94),Vector2(s.x-95,s.y*0.395),Vector2(144,56),Vector2(61,56),Vector2(s.x-61,56)]
 	var factor := minf(1.0,minf(s.y/720.0,s.x/1130.0))
 	for i in NAMES.size():
 		var key: String = NAMES[i]
@@ -106,9 +106,9 @@ func clear_space(key: String, pos: Vector2) -> bool:
 			if pos.distance_squared_to(positions[other]) < threshold*threshold:
 				return false
 			continue
-		for i in 3:
-			var a := pos + Vector2(0,(i-1)*radii.team*2.26 if key=="team" else 0.0)
-			var b: Vector2 = team_pos(i,3) if other=="team" else positions[other]
+		for i in Geometries.PATHS.size():
+			var a := pos + (team_offset(i,Geometries.PATHS.size()) if key=="team" else Vector2.ZERO)
+			var b: Vector2 = team_pos(i,Geometries.PATHS.size()) if other=="team" else positions[other]
 			if a.distance_squared_to(b) < threshold*threshold:
 				return false
 	return true
@@ -117,10 +117,16 @@ func bounded(key: String, at: Vector2) -> Vector2:
 	var margin: Vector2 = Vector2.ONE * (radii[key] + 10)
 	if key == "team":
 		margin.y += radii[key]*2.3
+		margin.x += radii[key]*1.13
 	return at.clamp(safe.position + margin, safe.end - margin)
 
+func team_offset(i: int, count: int) -> Vector2:
+	if count<=3:
+		return Vector2(0,(i-(count-1)*0.5)*radii.team*2.26)
+	return Vector2((i%2-0.5)*(-1 if mirrored else 1),floori(i/2.0)-1)*radii.team*2.26
+
 func team_pos(i: int, count: int) -> Vector2:
-	return positions.team + Vector2(0,(i-(count-1)*0.5)*radii.team*2.26)
+	return positions.team + team_offset(i,count)
 
 func hit(at: Vector2, count: int, edit := false) -> String:
 	for i in (count if count>1 else 0):
@@ -173,7 +179,7 @@ func move(id: int, at: Vector2) -> void:
 			contacts[id] = other
 
 func press(g, id: int, at: Vector2, editing: bool) -> void:
-	var target := hit(at,3 if editing else g.game.players.size(),editing)
+	var target := hit(at,Geometries.PATHS.size(),editing)
 	if target.is_empty():
 		return
 	if editing:
@@ -241,7 +247,7 @@ func draw(g, edit: bool) -> void:
 		alpha = maxf(alpha,0.92)
 	var c := Ink.PAPER
 	if edit:
-		var top: Vector2 = team_pos(0,3) if selected=="team" else positions[selected]
+		var top: Vector2 = team_pos(0,Geometries.PATHS.size()) if selected=="team" else positions[selected]
 		var y := maxf(safe.position.y+12,top.y-radii[selected]-10.0)
 		var tag := Vector2(top.x,y)
 		Keys.plate(g,tag,10,[-0.8,-0.5,0.8,-0.5,0,0.5],Ink.GOLD)
@@ -308,22 +314,23 @@ func draw(g, edit: bool) -> void:
 			var meter := Keys.INK if key=="jump" or depth>0.5 else color
 			var pip := at+Vector2((i-(charges-1)*0.5)*stride,r*0.51)
 			Keys.plate(g,pip,r,[0,-0.067,0.068,0,0,0.067,-0.068,0],Color(meter,alpha if left>i else alpha*0.22))
-	var count: int = 3 if edit else g.game.players.size()
+	var count: int = Geometries.PATHS.size()
 	if count < 2:
 		return
 	for i in count:
-		var geo: GeometryDef = Geometries.get_def(i) if edit else g.game.players[i].def
-		var active: bool = i == 0 if edit else g.game.players[i] == p
+		var geo := Geometries.get_def(i if edit else g.game.roster.slots[i])
+		var member: Player = null if edit else g.game.roster.member(i)
+		var active: bool = i == 0 if edit else member == p
+		var waiting := not edit and not member
 		at = team_pos(i,count)
 		r = radii.team
-		Keys.tab(g,at,r,geo.color.lightened(0.21),active,alpha)
-		Ink.actor(g,geo.index,at,r*1.06,Color(Color.WHITE,alpha))
+		Keys.tab(g,at,r,geo.color.lightened(0.21),active,alpha*0.62 if waiting else alpha)
+		Ink.actor(g,geo.index,at,r*(0.93 if waiting else 1.16),Color(Color.WHITE,alpha*(0.68 if waiting else 1.0)))
 		if active:
 			var sign_x := 1.0 if prefs.option("lefty") else -1.0
-			var point := at+Vector2(r*sign_x*1.17,0)
+			var point := at+Vector2(r*sign_x*1.06,0)
 			g.draw_colored_polygon(PackedVector2Array([point,point+Vector2(-sign_x*10,-8),point+Vector2(-sign_x*10,8)]),c)
-		if not edit:
-			var member: Player = g.game.players[i]
+		if member:
 			if member.silence>0 or member.armed or member.outlined>0:
 				var silence_time := 1.5 if g.game.expedition.has(3) else 3.0
 				var outline_time := 8.0 if g.game.expedition.has(7) else 4.0

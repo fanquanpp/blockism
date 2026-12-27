@@ -2,7 +2,7 @@ extends RefCounted
 ## Opt-in two-player LAN transport. Only fixed-size, bounded numeric samples.
 ## No SceneMultiplayer authority, user files, remote procedure calls or object decoding.
 const PORT := 36429
-const MAGIC := 0x424c9601
+const MAGIC := 0x424c9901
 const HELLO := 1
 const START := 2
 const STATE := 3

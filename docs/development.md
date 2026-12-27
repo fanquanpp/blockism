@@ -9,7 +9,7 @@
 | 交互 | `scripts/world` · `scripts/entities/player` | 梁从左上角量宽高，感应区从地面向上量。带有相同 circuit 的触点联动。order 大于零的踏板和顶触点需同时满足。 |
 | 角色 | `data/characters` · `assets/models` · `art_source` | 经典红、黄、蓝的资源独立保存。新增模型在 Blender 原稿编辑。运行时读取烘焙网格。 |
 | 画面 | `scripts/journey` · `scripts/art` · `shaders/pressed_fibre.gdshader` | 远景和机关分开绘制。Varnish 的 fibre_weight 控制纸纹强度。省电或高对比关闭纸纹。 |
-| 声音 | `data/music` · `assets/audio` · `scripts/fx` | 原配乐 Ogg 循环，城市底噪独立淡入。SFX 池里的纸声按横向位置声像定位。 |
+| 声音 | `data/music` · `assets/audio` · `scripts/fx` | 九首场景配乐 Ogg 循环，城市底噪独立淡入。SFX 池里的纸声按横向位置声像定位。 |
 | 菜单与触控 | `scripts/ui` | Overlay 分配输入和焦点，Preferences 管分类设置，TouchDeck 管多指。图鉴由 FieldGuide 和 Folio 绘制。 |
 | 跑酷和竞速 | `scripts/journey/expedition.gd` · `race_link.gd` | 临时重排同一批实体场景，结束后还原。切勿向主线存档写入临时序号。 |
 | 验收 | `tests` · `tools` | 录屏、测试和打包脚本均排除在运行包外。历史策划稿、备份、检查缓存与本机导出物单独留在本地。 |
@@ -38,7 +38,7 @@
 
 - `art_source/Blockism.blend` 和 `Companions.blend` 是模型原稿。使用 Blender 执行 `art_source/export.py` 后，先核对待烘焙名称，再用 Godot 执行 `tools/bake_models.gd`。只有明确要更新经典原稿时才重新烘焙前三位。角色图章由 `tools/print_cast.gd` 输出。
 - 用 `tools/bake_stock.gd` 重建纸纤维纹理。批量更新中文前，运行 `python tools/subset_font.py <NotoSansSC-VF.ttf原文件>` 和 `python tools/font_coverage_check.py`。保留 OFL 许可。
-- 已包含游戏所需的音乐和音效。重做环境声需 NumPy、SciPy 和 FFmpeg。执行 `python tools/paper_foley.py` 和 `python tools/audio_pack.py`。母带目录 `art_source/sound_masters` 只在本机保留。没有 WAV 母带时保留库中的 Ogg。导入后确认循环选项。
+- 已包含游戏所需的音乐和音效。重做环境声需 NumPy、SciPy 和 FFmpeg。本机母带在 `art_source/sound_masters/score99`，不进入版本库和发行包。`python tools/paper_foley.py` 从 foley.wav 生成交互、纸声、音符和环境层。`python tools/audio_pack.py` 从同名 WAV 生成九首循环和配套资源，可在命令后指定单首名字。没有 WAV 母带时保留库中的 Ogg。导入后确认循环选项。
 - Android 使用 ARM64 发布模板。导出未签名 APK 后，可用 `python tools/prepare_android.py input.apk icons.apk` 补齐模板资源表中的同名主题图标引用。随后使用 Android SDK 的 zipalign 按 16 KiB 对齐、apksigner 签名和验证。测试机沿用旧包名与测试证书，正式发布需单独安排应用标识、签名和迁移。不要把密钥放进项目。
 
 ## 检查命令

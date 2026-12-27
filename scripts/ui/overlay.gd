@@ -361,7 +361,7 @@ func _input(e: InputEvent) -> void:
 		var action := "default" if using_pad else game.settings.mapped_key(e.physical_keycode if e.physical_keycode else key)
 		if action=="default":
 			action = ""
-			for binding in ["left","right","jump","skill","next","prev","slot0","slot1","slot2","recall"]:
+			for binding in ["left","right","jump","skill","next","prev","slot0","slot1","slot2","slot3","slot4","slot5","recall"]:
 				if e.is_action(binding):
 					action = binding
 					break
@@ -533,8 +533,8 @@ func divider() -> void:
 	draw_line(Vector2(63,602),Vector2(1207,602),Color(PAPER,0.2))
 
 func title() -> void:
-	for i in 3:
-		draw_rect(Rect2(76+i*17,70,12,24),[PrintArt.RED,Ink.GOLD,BLUE][i])
+	for i in Geometries.PATHS.size():
+		draw_rect(Rect2(76+i*10,70,7,24),Geometries.get_def(i).color)
 	Ink.text(self,Vector2(144,90),"B L O C K I S M      /      存在与连接",20,PAPER)
 	draw_string(Ui.TITLE,Vector2(68,217),"方块主义",HORIZONTAL_ALIGNMENT_LEFT,-1,94,PAPER)
 	Ink.text(self,Vector2(78,266),"一群被画错的几何体，沿着彼此留下的路前行。",20,Ink.MUTED)
@@ -564,14 +564,14 @@ func title() -> void:
 		Ink.text(self,r.position+Vector2(69,36)+offset,labels[i],23,color,true)
 		Ink.text(self,r.position+Vector2(257,35)+offset,extra[i],16 if i>0 else 18,Color(color,0.72),false,196,HORIZONTAL_ALIGNMENT_RIGHT)
 		register(Rect2(r.position,Vector2(r.size.x+12,62)),list[i])
-	for i in 3:
-		var height := Geometries.get_def(i).height_units()*190
+	for i in Geometries.PATHS.size():
+		var height := Geometries.get_def(i).height_units()*144
 		var time := 1.0 if SettingsManager.reduced_motion else boot
 		var rise := pow(maxf(0,sin(elapsed*1.65-i*0.85)),5)*14+88*(1-smoothstep(0.08*i,0.46+0.08*i,time))
-		draw_set_transform(Cover.ORIGIN+Vector2([-95,6,93][i],-height*0.49-rise).rotated(Cover.ANGLE),Cover.ANGLE)
+		draw_set_transform(Cover.ORIGIN+Vector2([-198,-120,-54,7,83,177][i],-height*0.49-rise).rotated(Cover.ANGLE),Cover.ANGLE)
 		Ink.actor(self,i,Vector2.ZERO,height)
 		draw_set_transform(Vector2.ZERO)
-		draw_circle(Vector2(942,317)+Vector2.from_angle(elapsed*0.15+i*TAU/3)*266,6,[PrintArt.RED,Ink.GOLD,BLUE][i])
+		draw_circle(Vector2(942,317)+Vector2.from_angle(elapsed*0.15+i*TAU/Geometries.PATHS.size())*266,6,Geometries.get_def(i).color)
 
 	if boot<0.68 and not SettingsManager.reduced_motion:
 		# The press opens from the central crease, with no full-screen flash.
@@ -581,8 +581,8 @@ func title() -> void:
 		var fold := PackedVector2Array([Vector2(edge,-110),Vector2(3200,-110),Vector2(3200,940),Vector2(edge-340,940)])
 		draw_colored_polygon(fold,shade)
 		draw_line(fold[0],fold[3],Color(PAPER,0.5-0.5*reveal),3,true)
-		for j in 3:
-			var tint: Color = [PrintArt.RED,Ink.GOLD,BLUE][j]
+		for j in Geometries.PATHS.size():
+			var tint: Color = Geometries.get_def(j).color
 			var offset := Vector2(12+j*17,0)
 			draw_line(fold[0]+offset,fold[3]+offset,Color(tint,0.85*(1-reveal)),9,true)
 	if pad:
@@ -607,12 +607,12 @@ func preferences() -> void:
 
 func help() -> void:
 	paper_header("操作指南","CONTROLS")
-	var rows := [["移动","A / D   或   方向键","左摇杆","移动摇杆"],["跳跃 / 翻转","空格   或   W","A","跳跃主键"],["角色能力","F   或   Shift","X","跳跃旁的副键"],["切换同伴","Q / E   或   1 – 3","LB / RB","轻触同伴"],["召回全队","R","Y","回转箭头"],["图鉴 / 暂停","B   /   Esc","Back / Start","书页 / 暂停"]]
+	var rows := [["移动","A / D   或   方向键","左摇杆","移动摇杆"],["跳跃 / 翻转","空格   或   W","A","跳跃主键"],["角色能力","F   或   Shift","X","跳跃旁的副键"],["切换同伴","Q / E   或   1 – 6","LB / RB","轻触同伴"],["召回全队","R","Y","回转箭头"],["图鉴 / 暂停","B   /   Esc","Back / Start","书页 / 暂停"]]
 	var bind := game.settings
 	rows[0][1] = bind.binding("left")+" / "+bind.binding("right")+"   或   方向键"
 	rows[1][1] = bind.binding("jump")+"   或   W"
 	rows[2][1] = bind.binding("skill")+"   或   Shift"
-	rows[3][1] = bind.binding("prev")+" / "+bind.binding("next")+"   或   1 – 3"
+	rows[3][1] = bind.binding("prev")+" / "+bind.binding("next")+"   或   1 – 6"
 	rows[4][1] = bind.binding("recall")
 	if bind.option("swap_buttons"):
 		rows[1][2] = "X"
@@ -624,7 +624,7 @@ func help() -> void:
 		for i in 4:
 			Ink.text(self,Vector2([86,370,730,972][i],242+j*62),rows[j][i],21,PAPER,false,[260,345,214,225][i])
 	divider()
-	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。右拇指可从跳跃滑向能力。停步两秒显示线索，换人后同伴仍能承重。",21,Ink.MUTED)
+	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。浅色同伴从入口加入，换人后原同伴仍能承重。可从跳跃滑向能力。",21,Ink.MUTED)
 
 func play() -> void:
 	if game.players.is_empty():
@@ -636,16 +636,17 @@ func play() -> void:
 	if touch():
 		deck.draw(self,false)
 	else:
-		for i in game.players.size():
-			var mate: Player = game.players[i]
-			var pos := at + Vector2(i*81,0)
-			deck.Keys.tab(self,pos+Vector2(31,29),35,mate.def.color,p==mate,0.96)
-			Ink.actor(self,mate.index,pos+Vector2(31,29),40)
+		for i in game.roster.slots.size():
+			var mate := game.roster.member(i)
+			var geo := Geometries.get_def(game.roster.slots[i])
+			var pos := at + Vector2((i%3)*74,floori(i/3.0)*60)
+			deck.Keys.tab(self,pos+Vector2(28,25),30,geo.color,p==mate,0.96 if mate else 0.57)
+			Ink.actor(self,geo.index,pos+Vector2(28,25),36 if mate else 29,Color(Color.WHITE,1.0 if mate else 0.64))
 			if not pad:
-				Ink.text(self,pos+Vector2(63,18),str(i+1),15)
+				Ink.text(self,pos+Vector2(53,18),str(i+1),15)
 			if p == mate:
-				draw_rect(Rect2(pos+Vector2(2,59),Vector2(46,3)),color)
-			register(Rect2(pos,Vector2(75,62)),"slot"+str(i))
+				draw_rect(Rect2(pos+Vector2(2,51),Vector2(46,3)),color)
+			register(Rect2(pos,Vector2(70,56)),"slot"+str(i))
 		for i in (0 if pad else 2):
 			var pos := v.position+Vector2(v.size.x-53-i*62,59)
 			deck.Keys.utility(self,pos,29,["pause","book"][i],0.96)
@@ -658,7 +659,7 @@ func play() -> void:
 			if p.index==0 and not pad:
 				skill+=" / Shift"
 			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else ("点按横冲 · 按住疾跑" if p.index==0 else LABELS[p.index])]
-			if game.players.size()>1:
+			if game.roster.slots.size()>1:
 				label += "     LB / RB   换人" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   换人"
 			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),label,17,Ink.MUTED,false,v.size.x-80)
 	var text_size: float = game.settings.option("text_scale")

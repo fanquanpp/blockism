@@ -187,7 +187,7 @@ func step(token: String) -> void:
 	if token.is_valid_int():
 		for i in g.players.size():
 			if g.players[i].index == token.to_int():
-				await button("slot"+str(i))
+				await button("slot"+token)
 				return
 		failed = true
 	elif token.begins_with("wait"):

@@ -67,6 +67,6 @@ static func print_city(g: Node2D) -> void:
 		for y in [81, 581]:
 			g.draw_line(Vector2(x - 8, y), Vector2(x + 8, y), hair)
 			g.draw_line(Vector2(x, y - 8), Vector2(x, y + 8), hair)
-	for i in 5:
-		var start := Vector2(1026 + i * 12, 184 - i * 3)
-		g.draw_line(start, start + Vector2(126, -67), IVORY, 2.2, true)
+	for i in 3:
+		var at := Vector2(1038+i*31,156+sin(i*4.0)*22)
+		Art.face(g,[at.x-6,at.y,at.x+4,at.y-3,at.x,at.y+4],Color(IVORY,0.65))

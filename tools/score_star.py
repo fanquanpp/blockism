@@ -24,7 +24,7 @@ def suite(after, title, caption, margin, cast, length, hint):
     span = length
     entry = dict(after=after, file='star/t%02d.tscn' % (len(entries)+1),
                  title=title, caption=caption, margin=margin)
-    assert 29 <= after <= 31 and 60 <= span <= 100 and len(set(cast)) == len(cast) <= 3
+    assert 29 <= after <= 31 and 60 <= span <= 100 and len(set(cast)) == len(cast) <= 6
     parts = [f'''[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]

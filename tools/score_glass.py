@@ -14,7 +14,7 @@ STATIONS = []
 class Glass(Station):
     def finish(self, *route):
         assert 60 <= self.length <= 100 and 17 <= self.after <= 22
-        assert len(self.cast) == len(set(self.cast)) <= 3
+        assert len(self.cast) == len(set(self.cast)) <= 6
         assert max(self.cast) <= 4
         assert sum(p[0] == "mark" for p in self.pieces) == 1
         assert self.pieces[0][0:3] == ("floor",0,0) and self.pieces[0][3] >= 4
