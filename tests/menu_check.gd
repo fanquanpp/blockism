@@ -104,7 +104,9 @@ func suite() -> void:
 	await shot("volume")
 	if not visible:
 		ui.register(Rect2(396,151,812,66),"master")
+	ui.taps.clear()
 	click(Vector2(838,184),true)
+	check(ui.taps.size()==1,"single mouse press impression")
 	check(is_equal_approx(game.settings.option("master"),0.5),"absolute volume click")
 	motion(Vector2(741,184))
 	check(is_zero_approx(game.settings.option("master")),"drag to mute")

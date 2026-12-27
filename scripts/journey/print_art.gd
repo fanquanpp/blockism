@@ -100,7 +100,12 @@ static func slab(g: Node2D, r: Rect2, accent := BLUE) -> void:
 	var paper := PAPER.lerp(accent,0.08)
 	var shade := DARK.lerp(accent,0.19).lerp(PAPER,0.085)
 	var tuck := minf(w*0.19,h*0.85)
-	# One folded sheet, continuous at the collision edge, with a loose underside.
+	# Box sides are climbable. Keep the folds inside the solid silhouette.
+	g.draw_rect(r,shade.darkened(0.26))
+	face(g,[x,y,x+tuck,z,x,z],shade.lightened(0.16))
+	face(g,[end,y,end,z,end-tuck*0.62,z],shade.darkened(0.13))
+	band(g,Vector2(x,y),Vector2(x,z),1.5,Color(paper,0.65))
+	band(g,Vector2(end,y),Vector2(end,z),1.5,Color(paper,0.65))
 	face(g,[x,y, end,y, end-tuck*0.62,z, x+tuck,z],shade)
 	face(g,[x,y, x+w*0.61,y, x+tuck,z],shade.lightened(0.082))
 	face(g,[end-tuck*0.62,z, end,y, end-w*0.52,y],Color(DARK,0.29))

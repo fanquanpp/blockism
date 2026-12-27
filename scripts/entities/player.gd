@@ -169,7 +169,7 @@ func _physics_process(delta: float) -> void:
 		_jump_cut = false
 		_climb_budget = (1.0 if def.can_climb else 0.0) * MovementTuning.I.climb_units * Geometries.UNIT_PX
 
-	var wall_normal := MechanismSurface.world_wall_normal(self)
+	var wall_normal := MechanismSurface.world_wall_normal(self) if def.can_climb and not settling and not on_ground else Vector2.ZERO
 	var cling := def.can_climb and not on_ground and gravity_dir > 0 \
 		and move_input.dot(wall_normal) < -0.25 and vel.y >= -MovementTuning.I.climb_up
 	if cling:
@@ -483,6 +483,8 @@ func recall_to(pos: Vector3) -> void:
 	_jump_cut = false
 	_air_jumps_left = 0
 	_coyote = 0.0
+	_climbing = false
+	_climb_tick = 0.0
 	_climb_budget = MovementTuning.I.climb_units * Geometries.UNIT_PX
 	$Trail.emitting = false
 	_squash(1.15, 0.88)

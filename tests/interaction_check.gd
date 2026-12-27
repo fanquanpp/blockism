@@ -38,6 +38,32 @@ func item(kind: String, circuit := "") -> CityPiece:
 			return part
 	return null
 
+func wall_contacts() -> void:
+	await visit(1)
+	var p := g.roster.leader()
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(0.6,4,1.6)
+	wall.add_child(shape)
+	g.add_child(wall)
+	wall.position = g.section.position+Vector3(2.5,1.8,Player.PLANE_Z)
+	for angle in [0,9,-9]:
+		wall.rotation.z = deg_to_rad(angle)
+		place(p,1.77,1.4)
+		g.controls.press("walk","right")
+		var hit := false
+		var attached := false
+		for frame in 17:
+			await frames(1)
+			for j in p.get_slide_collision_count():
+				if p.get_slide_collision(j).get_collider()==wall:
+					hit = true
+					attached = attached or p._climbing
+		verify(hit and attached==(angle==0),"wall contact "+str(angle)+" hit "+str(hit)+" cling "+str(attached))
+		g.controls.clear()
+	wall.queue_free()
+
 func input_and_respawn() -> void:
 	await visit(3)
 	var yellow := g.players[0]
@@ -366,6 +392,7 @@ func run() -> void:
 	tap("next")
 	await frames(3)
 	verify(g.roster.leader().index==0,"forward wrap")
+	await wall_contacts()
 	await wind_rail()
 	await input_and_respawn()
 	await twin()

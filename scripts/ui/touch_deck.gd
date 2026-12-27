@@ -216,6 +216,7 @@ func press(g, id: int, at: Vector2, editing: bool) -> void:
 				origin.y = maxf(origin.y,positions.stick.y-radii.stick*0.48)
 			move(id,at)
 		"pause","book":
+			Sfx.play("ui_open",-5)
 			g.open(target)
 			return
 		_:

@@ -6,6 +6,8 @@ const NAVY := Ink.NIGHT
 var xp
 var focus := 0
 var controls: Array = []
+var removable: Array[int] = []
+var pending := -1
 var labels: Array[String] = []
 var address := ""
 var code := ""
@@ -19,6 +21,8 @@ func setup(expedition) -> void:
 
 func page(ui, name: String) -> void:
 	xp.phase = name
+	mode = name
+	ui.held.clear()
 	xp.message = ""
 	focus = 0
 	ui.hot = ""
@@ -26,6 +30,8 @@ func page(ui, name: String) -> void:
 	ui.age = 0
 	if name=="files":
 		labels.clear()
+		pending = -1
+		removable.clear()
 		for i in 3:
 			var c := ConfigFile.new()
 			var save := SettingsManager.Save.new()
@@ -33,9 +39,12 @@ func page(ui, name: String) -> void:
 			var title := "新旅程"
 			if save.protected:
 				title = "存档已保护"
-			elif c.has_section("seen"):
+			elif xp.has_journey(xp.game.settings.cfg if xp.slot==i else c,i):
+				removable.append(i)
+				if xp.slot==i:
+					c = xp.game.settings.cfg
 				title = Main.Chapters.data[int(c.get_value("story","next",0))].title+"   ·   刻印 %d"%SettingsManager.Save.count(c,"marks")
-			labels.append(("正在使用    " if i==xp.slot else "旅程 %d    "%(i+1))+title)
+			labels.append("旅程 %d    "%(i+1)+("正在使用    " if i==xp.slot else "")+title)
 	if name=="seed":
 		route_input = ""
 	if name=="connect":
@@ -51,7 +60,12 @@ func options() -> Array:
 				return ["resume","leave"]
 			return ["random","daily","seed","network","files"]
 		"draft": return ["gift0","gift1","gift2","skip"]
-		"files": return ["save0","save1","save2"]
+		"files":
+			var rows := ["save0","save1","save2"]
+			for i in removable:
+				rows.append("delete"+str(i))
+			return rows
+		"delete": return ["keep","destroy"]
 		"network": return ["host","join"]
 		"seed": return ["1","2","3","4","5","6","7","8","9","last","0","erase","run"]
 		"connect": return ["1","2","3","4","5","6","7","8","9",".","0","erase","field","submit"]
@@ -65,6 +79,10 @@ func back(ui) -> void:
 		"waiting":
 			xp.link.close()
 			page(ui,"network")
+		"delete":
+			var row := pending
+			page(ui,"files")
+			focus = maxi(row,0)
 		"confirm","network","files","seed": page(ui,"home")
 		"connect": page(ui,"network")
 		"draft":
@@ -105,6 +123,15 @@ func key(ui,k: int) -> void:
 		if k==KEY_ENTER or k==KEY_KP_ENTER:
 			trigger(ui,"xp_submit" if prompt==1 else "xp_field")
 			return
+	if xp.phase=="files" and k in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D,KEY_UP,KEY_DOWN,KEY_W,KEY_S,KEY_DELETE]:
+		var row := int(str(list[focus]).right(1))
+		if k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
+			row = posmod(row+(-1 if k in [KEY_UP,KEY_W] else 1),3)
+		var side := k in [KEY_RIGHT,KEY_D,KEY_DELETE] or (focus>=3 and k not in [KEY_LEFT,KEY_A])
+		focus = 3+removable.find(row) if side and row in removable else row
+		ui.hot = ""
+		Sfx.play("ui_hover",-6)
+		return
 	var step := 3 if xp.phase in ["connect","seed"] else 1
 	match k:
 		KEY_UP,KEY_W: focus -= step
@@ -127,7 +154,19 @@ func trigger(ui,action: String) -> void:
 	var game: Main = xp.game
 	if v not in options():
 		return
+	Sfx.play("ui_back" if v in ["keep","cancel"] else "ui_click",-4)
 	match v:
+		"delete0","delete1","delete2":
+			pending = int(v.right(1))
+			page(ui,"delete")
+		"keep": back(ui)
+		"destroy":
+			var row := pending
+			var ok: bool = xp.clear_slot(row)
+			page(ui,"files")
+			focus = maxi(row,0)
+			xp.message = "已删除旅程 %d，设置已保留"%(row+1) if ok else "无法删除，请检查存档"
+			Sfx.play("paper" if ok else "ui_error")
 		"resume": ui.open("play")
 		"leave": page(ui,"confirm")
 		"return":
@@ -138,17 +177,16 @@ func trigger(ui,action: String) -> void:
 			route_input = "%08d"%int(game.settings.cfg.get_value("relay95","last",xp.daily()))
 		"run":
 			if route_input.length()!=8 or route_input.to_int()<=0:
+				Sfx.play("ui_error")
 				xp.message = "需要八位非零路线码"
 				return
 			xp.launch(route_input.to_int())
 		"save0","save1","save2":
+			var row := int(v.right(1))
+			if not xp.use_slot(row):
+				Sfx.play("ui_error")
+				return
 			game.to_title()
-			xp.use_slot(v.right(1).to_int())
-			if game.settings.failed or xp.slot!=v.right(1).to_int():
-				ui.open("expedition")
-			else:
-				focus = 0
-				ui.open("title")
 		"daily": xp.launch(xp.daily())
 		"random": xp.launch(xp.random_code())
 		"retry":
@@ -166,6 +204,7 @@ func trigger(ui,action: String) -> void:
 		"field": prompt=1-prompt
 		"submit":
 			if code.length()!=4 or not Race.local(address):
+				Sfx.play("ui_error")
 				xp.message = "请检查地址和四位房间码"
 				return
 			xp.link.open(false,address,int(code),0)
@@ -215,6 +254,7 @@ func draw(ui) -> void:
 	match xp.phase:
 		"seed": top = "同路挑战"
 		"files": top = "旅程存档"
+		"delete": top = "删除旅程"
 		"draft": top = "挑选回响"
 		"network","connect","waiting": top = "双人竞速"
 		"result": top = "穿过纸城"
@@ -254,8 +294,20 @@ func draw(ui) -> void:
 			ui.draw_multiline_string(Ui.BODY,Vector2(518,382),note,HORIZONTAL_ALIGNMENT_LEFT,640,22,6,Ink.MUTED)
 		"files":
 			for i in 3:
-				button(ui,Rect2(91,171+125*i,1070,96),labels[i],i)
+				button(ui,Rect2(91,171+125*i,849,96),labels[i],i)
+				if i in removable:
+					button(ui,Rect2(963,171+125*i,198,96),"删除",3+removable.find(i))
+					ui.draw_rect(Rect2(963,171+125*i,5,96),PrintArt.RED)
 			foot = "切换不会删除进度。不同旅程分别保留刻印、记录和主线位置。"
+		"delete":
+			Ink.center(ui,Vector2(640,219),labels[pending],28,WHITE,true,1090)
+			Ink.center(ui,Vector2(640,298),"主线进度、刻印、挑战记录和最佳身影将被删除。",24,Ink.GOLD,true,1060)
+			Ink.center(ui,Vector2(640,346),"删除后无法恢复。其他旅程、按键和设置会保留。",21,Ink.MUTED,false,1060)
+			# Keep confirm outside all three delete hitboxes, including double taps.
+			button(ui,Rect2(328,415,290,82),"取消",0)
+			button(ui,Rect2(652,415,290,82),"确认删除旅程 %d"%(pending+1),1)
+			ui.draw_rect(Rect2(652,415,6,82),PrintArt.RED)
+			foot = "返回取消删除"
 		"draft":
 			for i in 3:
 				var k: int = xp.picks[i]

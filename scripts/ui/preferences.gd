@@ -76,6 +76,8 @@ func drag(g, id: int, x: float) -> void:
 		s.apply(slider)
 		if slider=="sfx":
 			Sfx.play("ui_slider",-4)
+	if slider!="sfx":
+		Sfx.play("ui_slider",-9)
 
 func release(g, cancel := false) -> void:
 	if not slider:

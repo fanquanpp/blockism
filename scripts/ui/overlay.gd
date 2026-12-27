@@ -31,6 +31,35 @@ var pad := false
 var detected := false
 var bounds := Rect2()
 var plate := Node2D.new()
+var cover_act := 0
+var cover_time := 0.0
+var cover_rng := RandomNumberGenerator.new()
+var taps: Array[Vector3] = []
+
+func turn_cover() -> void:
+	cover_act = (cover_act+cover_rng.randi_range(1,PrintArt.ACT.size()-1))%PrintArt.ACT.size()
+	cover_time = 0
+	plate.queue_redraw()
+
+func impression(point: Vector2) -> void:
+	if taps.size()>=8:
+		taps.pop_front()
+	taps.append(Vector3(point.x,point.y,0))
+
+func draw_taps() -> void:
+	for tap in taps:
+		var center := to_local(Vector2(tap.x,tap.y))
+		var t := tap.z/0.32
+		var fade := 1.0-smoothstep(0.1,1,t)
+		var radius := 12.0 if SettingsManager.reduced_motion else 5+28*(1-pow(1-t,3))
+		for i in 4:
+			var v := Vector2.from_angle(PI*0.5*i+0.36)
+			var point := center+v*radius
+			var wing := v.orthogonal()*3.4
+			var tint := PAPER if i%2 else Ink.GOLD
+			draw_colored_polygon(PackedVector2Array([point+wing,point-wing,point+v*9]),Color(DARK,fade*0.8))
+			draw_colored_polygon(PackedVector2Array([point+wing-v,point-wing-v,point+v*7]),Color(tint,fade))
+
 
 
 func connect_game(main: Main) -> void:
@@ -39,11 +68,13 @@ func connect_game(main: Main) -> void:
 	deck.setup(self)
 	detected = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 	Input.joy_connection_changed.connect(_on_pad)
+	cover_rng.randomize()
+	cover_act = cover_rng.randi_range(0,PrintArt.ACT.size()-1)
 	add_child(plate)
 	plate.show_behind_parent = true
 	plate.draw.connect(func():
 		plate.draw_rect(Rect2(-1400,-900,4000,2700),DARK)
-		Cover.print_city(plate))
+		Cover.print_city(plate,cover_act))
 	open("title")
 	adjust()
 
@@ -82,6 +113,8 @@ func open(next: String) -> void:
 			guide.pick(encounter.page)
 	if next=="title":
 		encounter.clear()
+		if screen in ["play","pause","ending"]:
+			turn_cover()
 	screen = next
 	plate.visible = next == "title"
 	get_tree().paused = game.running and next != "play"
@@ -132,7 +165,17 @@ func over(at: Vector2) -> String:
 func trigger(action: String, step := 1) -> void:
 	if action == "":
 		return
-	Sfx.play("ui_click",-4)
+	if action.begins_with("xp_") or action in ["back","diagram","following","previous"] or action.begins_with("group"):
+		pass # These controls play their own confirmation or rejection.
+	elif SettingsManager.DEFAULTS.get(action) is bool:
+		Sfx.play("ui_toggle_off" if game.settings.option(action) else "ui_toggle_on",-4)
+	elif action in SettingsManager.RANGES or action in ["smaller","larger"]:
+		if action!="sfx":
+			Sfx.play("ui_slider",-5)
+	elif action in ["settings","book","layout","help","expedition"]:
+		Sfx.play("ui_open",-5)
+	else:
+		Sfx.play("ui_click",-3)
 	match action:
 		"inspect": open("book")
 		"start": game.play()
@@ -286,6 +329,9 @@ func _input(e: InputEvent) -> void:
 		var action := over(point)
 		if e.pressed:
 			pointer(point)
+			if screen!="play" or action or (touch() and deck.positions.has("stick") and deck.hit(point,Geometries.PATHS.size(),false)!=""):
+				impression(e.position)
+				Sfx.play("key_press",-13 if screen=="play" else -9)
 			if screen=="settings" and (prefs.slider or prefs.grab(self,action,id,point)):
 				return
 			if screen=="book" and e is InputEventScreenTouch:
@@ -432,6 +478,14 @@ func actions() -> Array:
 func _process(dt: float) -> void:
 	if game:
 		adjust()
+		for i in range(taps.size()-1,-1,-1):
+			taps[i].z += dt
+			if taps[i].z>=0.32:
+				taps.remove_at(i)
+		if screen=="title" and not SettingsManager.reduced_motion:
+			cover_time += dt
+			if cover_time>=27.0:
+				turn_cover()
 		age += dt
 		boot += dt
 		moved += dt
@@ -489,6 +543,7 @@ func _draw() -> void:
 	if screen == "title":
 		draw_rect(Rect2(-900,-600,900,1920),DARK)
 		draw_rect(Rect2(1280,-600,900,1920),DARK)
+	draw_taps()
 	if game.settings.failed:
 		Ink.center(self,Vector2(640,24),"无法写入进度，已保护原存档",19,Ink.GOLD,true,480)
 
@@ -535,15 +590,26 @@ func divider() -> void:
 	draw_line(Vector2(63,602),Vector2(1207,602),Color(PAPER,0.2))
 
 func title() -> void:
+	if not SettingsManager.reduced_motion:
+		var veil := 1.0-smoothstep(0,1.1,minf(cover_time,27.0-cover_time))
+		if veil>0:
+			draw_rect(Rect2(575,-900,1750,2700),Color(DARK,veil))
+		for i in 12:
+			var pos := Vector2(692+i*47+sin(elapsed*0.43+i)*12,610-fposmod(i*137.0+elapsed*(7+i%5),535))
+			var glow := 0.16+0.14*sin(i+elapsed*1.1)
+			draw_set_transform(pos,elapsed*0.27+i)
+			draw_rect(Rect2(-3,-1,6,2),Color(PAPER,glow))
+		draw_set_transform(Vector2.ZERO)
+	Cover.ramp(self,cover_act)
 	for i in Geometries.PATHS.size():
 		draw_rect(Rect2(76+i*10,70,7,24),Geometries.get_def(i).color)
 	Ink.text(self,Vector2(144,90),"B L O C K I S M      /      存在与连接",20,PAPER)
 	draw_string(Ui.TITLE,Vector2(68,217),"方块主义",HORIZONTAL_ALIGNMENT_LEFT,-1,94,PAPER)
 	Ink.text(self,Vector2(78,266),"一群被画错的几何体，沿着彼此留下的路前行。",20,Ink.MUTED)
 	var next := game.settings.checkpoint()
-	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if game.settings.cfg.has_section("seen") else "开始旅程")
+	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if next>0 or game.settings.cfg.has_section("seen") else "开始旅程")
 	var labels := [go,"旅程图鉴","旅程选项","游戏设置","操作指南","退出游戏"]
-	var extra := [Main.Chapters.data[next].title,"FIELD NOTES","EXPEDITION","SETTINGS","CONTROLS","QUIT"]
+	var extra := [Main.Chapters.data[next].title,"FIELD NOTES","旅程存档   /   %d"%(expedition.slot+1),"SETTINGS","CONTROLS","QUIT"]
 	var icons := ["play","book","knot","settings","jump","exit"]
 	var list := actions()
 	for i in list.size():
@@ -571,6 +637,7 @@ func title() -> void:
 		var time := 1.0 if SettingsManager.reduced_motion else boot
 		var rise := pow(maxf(0,sin(elapsed*1.65-i*0.85)),5)*14+88*(1-smoothstep(0.08*i,0.46+0.08*i,time))
 		draw_set_transform(Cover.ORIGIN+Vector2([-198,-120,-54,7,83,177][i],-height*0.49-rise).rotated(Cover.ANGLE),Cover.ANGLE)
+		draw_rect(Rect2(-height*0.18,height*0.49+rise,height*0.46,5),Color(DARK,0.35/(1+rise*0.1)))
 		Ink.actor(self,i,Vector2.ZERO,height)
 		draw_set_transform(Vector2.ZERO)
 		draw_circle(Vector2(942,317)+Vector2.from_angle(elapsed*0.15+i*TAU/Geometries.PATHS.size())*266,6,Geometries.get_def(i).color)
