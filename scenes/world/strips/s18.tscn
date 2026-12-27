@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="纸背" type="Node3D"]
+script = ExtResource("root")
+length = 28.0
+cast = PackedInt32Array(4, 3)
+hint = "白踏实长桥，换紫穿过薄墙，恢复实体压板。"
+landmark = "纸背"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.53
+
+[node name="trace_2" type="Node3D" parent="."]
+position = Vector3(6, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 7
+height = 0.19
+circuit = "A"
+
+[node name="floor_3" type="Node3D" parent="."]
+position = Vector3(13, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 15
+height = 0.53
+
+[node name="door_4" type="Node3D" parent="."]
+position = Vector3(13.3, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="wall_5" type="Node3D" parent="."]
+position = Vector3(16, 8, 0)
+script = ExtResource("piece")
+kind = "wall"
+width = 0.36
+height = 8
+circuit = "B"
+
+[node name="pad_6" type="Node3D" parent="."]
+position = Vector3(19, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "B"
+pigment = 3
+
+[node name="door_7" type="Node3D" parent="."]
+position = Vector3(22, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"
+
+[node name="thin_8" type="Node3D" parent="."]
+position = Vector3(18.2, 3.1, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.5
+height = 0.15
+
+[node name="mark_9" type="Node3D" parent="."]
+position = Vector3(18.78, 3.8, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

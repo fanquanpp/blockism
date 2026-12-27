@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="跨河支架" type="Node3D"]
+script = ExtResource("root")
+length = 34.0
+cast = PackedInt32Array(5, 4, 0)
+hint = "橙在岸边系线，白走过线桥描出下一段，红踩板接应。"
+landmark = "跨河支架"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.53
+
+[node name="rope_2" type="Node3D" parent="."]
+position = Vector3(13.4, 0, 0)
+script = ExtResource("piece")
+kind = "rope"
+width = 0.55
+height = 0.5
+
+[node name="floor_3" type="Node3D" parent="."]
+position = Vector3(13.4, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.8
+height = 0.53
+
+[node name="trace_4" type="Node3D" parent="."]
+position = Vector3(17.2, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 5.6
+height = 0.19
+circuit = "A"
+
+[node name="floor_5" type="Node3D" parent="."]
+position = Vector3(22.8, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 11.2
+height = 0.53
+
+[node name="door_6" type="Node3D" parent="."]
+position = Vector3(23, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="pad_7" type="Node3D" parent="."]
+position = Vector3(26, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "B"
+pigment = 0
+
+[node name="door_8" type="Node3D" parent="."]
+position = Vector3(28, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"
+
+[node name="lift_9" type="Node3D" parent="."]
+position = Vector3(7, 0, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 6.4
+height = 0.24
+circuit = "B"
+
+[node name="thin_10" type="Node3D" parent="."]
+position = Vector3(23.2, 3.6, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 1.9
+height = 0.15
+
+[node name="mark_11" type="Node3D" parent="."]
+position = Vector3(23.78, 4.2, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

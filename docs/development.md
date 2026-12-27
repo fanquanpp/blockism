@@ -1,0 +1,66 @@
+# 纸城的编辑、打包与复验
+
+## 场景和规则
+
+| 工作 | 入口 | 维护方式 |
+| --- | --- | --- |
+| 入口、存档与镜头 | `scenes/Main.tscn` · `scripts/core` | 场景只装载一份玩家队列和一座城市。保留应用名“几何构成”，以继续读取旧用户目录。 |
+| 地形 | `scenes/world/City.tscn` · `scenes/world/strips` | 双击分区场景，移动节点，调整宽高、回路、同伴、顺序和位移。改长度后，在 City 上按「按场景顺序拼接」，保存并做整程测试。 |
+| 交互 | `scripts/world` · `scripts/entities/player` | 梁从左上角量宽高，感应区从地面向上量。带有相同 circuit 的触点联动。order 大于零的踏板和顶触点需同时满足。 |
+| 角色 | `data/characters` · `assets/models` · `art_source` | 经典红、黄、蓝的资源独立保存。新增模型在 Blender 原稿编辑。运行时读取烘焙网格。 |
+| 画面 | `scripts/journey` · `scripts/art` · `shaders/pressed_fibre.gdshader` | 远景和机关分开绘制。Varnish 的 fibre_weight 控制纸纹强度。省电或高对比关闭纸纹。 |
+| 声音 | `data/music` · `assets/audio` · `scripts/fx` | 原配乐 Ogg 循环，城市底噪独立淡入。SFX 池里的纸声按横向位置声像定位。 |
+| 菜单与触控 | `scripts/ui` | Overlay 分配输入和焦点，Preferences 管分类设置，TouchDeck 管多指。图鉴由 FieldGuide 和 Folio 绘制。 |
+| 跑酷和竞速 | `scripts/journey/expedition.gd` · `race_link.gd` | 临时重排同一批实体场景，结束后还原。切勿向主线存档写入临时序号。 |
+| 验收 | `tests` · `tools` | 录屏、测试和打包脚本均排除在运行包外。历史策划稿、备份、检查缓存与本机导出物单独留在本地。 |
+
+在 Godot 编辑器里可以直接调整平台和触发器。编辑器的碰撞预览用于摆放，运行场景查看纸面表现。故事文案来自 `scripts/journey/chapters.json`，手记来自 `story.gd`。增减主线片段时应同时更新存档范围、流程用例、图鉴和候选池。
+
+## 保存与重试
+
+主线在进入下一段时记录，刻印即时保存。安全梁记录只在本段有效，召回全队会清空临时落点。三份本地存档使用 `user://city.cfg`、`city.cfg.1` 和 `city.cfg.2`，原存档默认在第一份。临时文件验证成功后再替换，保留可用备份。无法识别的新版文件保持只读。键位、声音、显示和触控偏好随切换带过去。
+
+共鸣按四组各抽两段。每两段选一枚回响，共三次，也可以保持原有手感。连续向前落地从第三次开始每次减 0.3 秒，失足加两秒。每日记录按 UTC 区分。独自挑战时按 10 Hz 记录位置，最多保留 30 分钟的身影。分别保留今日路线以及最近一次非每日路线的最佳身影。编码版本和路线码必须匹配。中途离开会结束本局。
+
+联网仅在主动建房或加入时启动。ENet 的四位码用于区分房间，适用于可信局域网。位置样本每秒最多 20 次。联机中每名玩家控制自己的角色与机关，不共享存档和物理权威。没有公网大厅、账号、服务器排行榜和反作弊裁判。版本不兼容时须提高协议号。
+
+## 素材
+
+- `art_source/Blockism.blend` 和 `Companions.blend` 是模型原稿。使用 Blender 执行 `art_source/export.py` 后，先核对待烘焙名称，再用 Godot 执行 `tools/bake_models.gd`。只有明确要更新经典原稿时才重新烘焙前三位。角色图章由 `tools/print_cast.gd` 输出。
+- 用 `tools/bake_stock.gd` 重建纸纤维纹理。批量更新中文前，运行 `python tools/subset_font.py <NotoSansSC-VF.ttf原文件>` 和 `python tools/font_coverage_check.py`。保留 OFL 许可。
+- 已包含游戏所需的音乐和音效。重做环境声需 NumPy、SciPy 和 FFmpeg。执行 `python tools/paper_foley.py` 和 `python tools/audio_pack.py`。母带目录 `art_source/sound_masters` 只在本机保留。没有 WAV 母带时保留库中的 Ogg。导入后确认循环选项。
+- Android 使用 ARM64 发布模板。导出未签名 APK 后，可用 `python tools/prepare_android.py input.apk icons.apk` 补齐模板资源表中的同名主题图标引用。随后使用 Android SDK 的 zipalign 按 16 KiB 对齐、apksigner 签名和验证。测试机沿用旧包名与测试证书，正式发布需单独安排应用标识、签名和迁移。不要把密钥放进项目。
+
+## 检查命令
+
+以 Godot 4.8 标准版可执行文件替换 godot。先建立本地 `.shots/pov` 目录。录像时单独运行窗口，避免切换焦点触发自动暂停。
+
+```text
+godot --headless --import
+godot --headless --fixed-fps 60 --script tests/city_check.gd
+godot --headless --fixed-fps 60 --script tests/interaction_check.gd
+godot --headless --fixed-fps 60 --script tests/traverse.gd
+godot --headless --fixed-fps 60 --script tests/relay_check.gd
+godot --resolution 1280x720 --fixed-fps 60 --script tests/menu_check.gd
+godot --resolution 1280x720 --fixed-fps 60 --script tests/guide_check.gd
+godot --resolution 1280x720 --fixed-fps 60 --script tests/route_screen_check.gd
+godot --resolution 1280x720 --fixed-fps 30 --write-movie .shots/pov/run.avi --script tests/journey_review.gd -- run
+```
+
+双进程回环验收须先启动房主，再启动客人。两个进程都只连接本机。
+
+```text
+godot --headless --script tests/lan_check.gd -- host 47483
+godot --headless --script tests/lan_check.gd -- guest 47483
+```
+
+## 0.93 的验证边界
+
+- 原稿中红、黄、蓝的三个网格和三份角色定义逐个比对一致。
+- 从空存档实际渲染主线，按键和模拟触摸连续从屋顶走到结尾。录像 18,360 帧，30 FPS，时长 10 分 12 秒。复用熟练路线，不代表初见时长和正常实时渲染性能。
+- 内容检查覆盖 34 段、66 张图鉴、三份存档、抽取去重、局内三选一、结束还原、手柄及触控事件。实际操作复核包括故意失足、紫在灯后恢复实体、触控换人、蓝翻转与三次接光。
+- 图形复核使用 Windows D3D12。标准横屏、宽屏、4∶3 与低画质分别取样。联机已做本机双进程测试。发行前仍需 Android 真机触控、不同 GPU 帧时间、实体手柄、跨机网络与新玩家盲测。
+
+## 设计资料
+
+计时与重试参考 [Celeste 更新记录](https://www.celestegame.com/changelog.html)。固定日程与局内选择参考 [Dead Cells 每日挑战](https://deadcells.com/daily/ranking) 和 [版本记录](https://deadcells.com/patchnotes/3)。焦点和输入评审采用 [Xbox 导航指南](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/112) 与 [输入指南](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107/)。移动端着色器设计查阅了 [Godot GPU 优化](https://docs.godotengine.org/en/stable/tutorials/performance/gpu_optimization.html) 和 [屏幕纹理回读文档](https://docs.godotengine.org/en/stable/tutorials/shaders/screen-reading_shaders.html)。局域网传输参考 [Godot 多人网络文档](https://docs.godotengine.org/en/stable/tutorials/networking/high_level_multiplayer.html)。

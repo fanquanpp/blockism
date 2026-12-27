@@ -1,56 +1,70 @@
-[gd_scene load_steps=18 format=3 uid="uid://bvesfn5yhoqwk"]
+[gd_scene format=3 uid="uid://bvesfn5yhoqwk"]
 
-[ext_resource type="Script" uid="uid://d4hc45td1j3r7" path="res://scripts/core/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/core/character_manager.tscn" id="2_cm"]
-[ext_resource type="PackedScene" path="res://scenes/core/roster_controller.tscn" id="3_roster"]
-[ext_resource type="PackedScene" path="res://scenes/core/game_flow.tscn" id="4_flow"]
-[ext_resource type="PackedScene" path="res://scenes/core/race_controller.tscn" id="5_race"]
-[ext_resource type="PackedScene" path="res://scenes/core/ghost_recorder.tscn" id="6_ghost"]
-[ext_resource type="PackedScene" path="res://scenes/world/backdrop.tscn" id="7_backdrop"]
-[ext_resource type="PackedScene" path="res://scenes/fx/ambience.tscn" id="8_amb"]
-[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="9_touch"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="10_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/menu_layer.tscn" id="11_menu"]
-[ext_resource type="PackedScene" path="res://scenes/ui/archive_panel.tscn" id="12_archive"]
-[ext_resource type="PackedScene" path="res://scenes/ui/controls_panel.tscn" id="13_controls"]
-[ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="14_settings"]
-[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="15_pause"]
-[ext_resource type="PackedScene" path="res://scenes/net/net_session.tscn" id="16_net"]
-[ext_resource type="PackedScene" path="res://scenes/ui/net_room_layer.tscn" id="17_room"]
+[ext_resource type="Script" path="res://scripts/core/main.gd" id="game"]
+[ext_resource type="PackedScene" path="res://scenes/core/character_manager.tscn" id="cast"]
+[ext_resource type="Script" path="res://scripts/core/roster_controller.gd" id="roster"]
+[ext_resource type="PackedScene" path="res://scenes/fx/ambience.tscn" id="audio"]
+[ext_resource type="PackedScene" path="res://scenes/world/City.tscn" id="city"]
+[ext_resource type="Script" path="res://scripts/world/city_ink.gd" id="ink"]
+[ext_resource type="Script" path="res://scripts/ui/overlay.gd" id="ui"]
 
-[node name="Main" type="Node2D" unique_id=787400698]
-script = ExtResource("1_main")
+[ext_resource type="Shader" path="res://shaders/pressed_fibre.gdshader" id="grain"]
+[ext_resource type="Texture2D" path="res://assets/ink/stock.png" id="stock"]
+[ext_resource type="Script" path="res://scripts/art/paper_stock.gd" id="sheet"]
 
-[node name="CharacterManager" parent="." instance=ExtResource("2_cm")]
+[sub_resource type="ShaderMaterial" id="paper_stock"]
+resource_local_to_scene = true
+shader = ExtResource("grain")
+shader_parameter/stock = ExtResource("stock")
 
-[node name="RosterController" parent="." instance=ExtResource("3_roster")]
+[sub_resource type="Environment" id="paper"]
+background_mode = 3
+background_canvas_max_layer = -1
 
-[node name="GameFlow" parent="." instance=ExtResource("4_flow")]
+[node name="Main" type="Node3D"]
+script = ExtResource("game")
 
-[node name="RaceController" parent="." instance=ExtResource("5_race")]
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("paper")
 
-[node name="GhostRecorder" parent="." instance=ExtResource("6_ghost")]
+[node name="Camera" type="Camera3D" parent="."]
+projection = 1
+current = true
+position = Vector3(5.6,2.15,16)
+size = 10.2
 
-[node name="Backdrop" parent="." instance=ExtResource("7_backdrop")]
+[node name="Print" type="CanvasLayer" parent="."]
+layer = -2
 
-[node name="Ambience" parent="." instance=ExtResource("8_amb")]
+[node name="CityInk" type="Node2D" parent="Print"]
+script = ExtResource("ink")
+
+[node name="City" parent="." instance=ExtResource("city")]
+
+[node name="Characters" parent="." instance=ExtResource("cast")]
+
+[node name="Roster" type="Node" parent="."]
+script = ExtResource("roster")
+
+[node name="Ambience" parent="." instance=ExtResource("audio")]
+
+[node name="Interface" type="CanvasLayer" parent="."]
+layer = 2
 process_mode = 3
 
-[node name="TouchControls" parent="." instance=ExtResource("9_touch")]
-process_mode = 1
+[node name="Overlay" type="Node2D" parent="Interface"]
+script = ExtResource("ui")
 
-[node name="Hud" parent="." instance=ExtResource("10_hud")]
+[node name="Paper" type="CanvasLayer" parent="."]
+layer = 5
+process_mode = 3
 
-[node name="MenuLayer" parent="." instance=ExtResource("11_menu")]
-
-[node name="ArchivePanel" parent="." instance=ExtResource("12_archive")]
-
-[node name="ControlsPanel" parent="." instance=ExtResource("13_controls")]
-
-[node name="SettingsPanel" parent="." instance=ExtResource("14_settings")]
-
-[node name="PauseMenu" parent="." instance=ExtResource("15_pause")]
-
-[node name="NetSession" parent="." instance=ExtResource("16_net")]
-
-[node name="NetRoomLayer" parent="." instance=ExtResource("17_room")]
+[node name="Varnish" type="ColorRect" parent="Paper"]
+material = SubResource("paper_stock")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("sheet")

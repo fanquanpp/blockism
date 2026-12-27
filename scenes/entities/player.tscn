@@ -1,6 +1,32 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://lgwaar543xib"]
 
-[ext_resource type="Script" path="res://scripts/entities/player.gd" id="1"]
+[ext_resource type="Script" uid="uid://buucarijm70gy" path="res://scripts/entities/player.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/shard.res" id="particle"]
 
-[node name="Player" type="CharacterBody2D"]
+[ext_resource type="ArrayMesh" path="res://assets/models/dash.res" id="art"]
+
+[sub_resource type="BoxShape3D" id="shape"]
+resource_local_to_scene = true
+size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Player" type="CharacterBody3D" unique_id=1409424444]
+axis_lock_linear_z = true
+floor_snap_length = 0.035
+platform_floor_layers = 1
 script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1553825791]
+shape = SubResource("shape")
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1473992449]
+mesh = ExtResource("art")
+scale = Vector3(0.5, 0.5, 0.5)
+
+[node name="Trail" type="CPUParticles3D" parent="." unique_id=376418814]
+emitting = false
+amount = 24
+lifetime = 0.21
+mesh = ExtResource("particle")
+gravity = Vector3(0, 0, 0)
+scale_amount_min = 2.0
+scale_amount_max = 6.0

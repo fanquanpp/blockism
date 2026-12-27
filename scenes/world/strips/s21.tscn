@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="缺页室" type="Node3D"]
+script = ExtResource("root")
+length = 31.0
+cast = PackedInt32Array(4, 0)
+hint = "白在岸边描出缺页，红踏亮高处的纸片。"
+landmark = "缺页室"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.53
+
+[node name="veil_2" type="Node3D" parent="."]
+position = Vector3(5, 0, 0)
+script = ExtResource("piece")
+kind = "veil"
+width = 11
+height = 6.8
+
+[node name="trace_3" type="Node3D" parent="."]
+position = Vector3(7, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 7
+height = 0.19
+circuit = "A"
+
+[node name="floor_4" type="Node3D" parent="."]
+position = Vector3(14, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 9
+height = 0.53
+
+[node name="door_5" type="Node3D" parent="."]
+position = Vector3(15, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="pigment_6" type="Node3D" parent="."]
+position = Vector3(18.5, 3.5, 0)
+script = ExtResource("piece")
+kind = "pigment"
+width = 2.1
+height = 0.18
+circuit = "B"
+pigment = 0
+
+[node name="door_7" type="Node3D" parent="."]
+position = Vector3(22, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"
+
+[node name="lift_8" type="Node3D" parent="."]
+position = Vector3(23, 0, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 4
+height = 0.24
+circuit = "B"
+
+[node name="floor_9" type="Node3D" parent="."]
+position = Vector3(27, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.53
+
+[node name="mark_10" type="Node3D" parent="."]
+position = Vector3(19.78, 4.46, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="灰雨街" type="Node3D"]
+script = ExtResource("root")
+length = 28.0
+cast = PackedInt32Array(3, 0)
+hint = "穿过灰幕会自动隐没。离开后压住两块踏板，换人时位置会保留。"
+landmark = "灰雨街"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 28
+height = 0.53
+
+[node name="grey_2" type="Node3D" parent="."]
+position = Vector3(4, 0, 0)
+script = ExtResource("piece")
+kind = "grey"
+width = 5.3
+height = 6.8
+
+[node name="wall_3" type="Node3D" parent="."]
+position = Vector3(6.5, 8, 0)
+script = ExtResource("piece")
+kind = "wall"
+width = 0.36
+height = 8
+circuit = "A"
+
+[node name="pad_4" type="Node3D" parent="."]
+position = Vector3(11, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+pigment = 3
+order = 1
+
+[node name="pad_5" type="Node3D" parent="."]
+position = Vector3(15, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+pigment = 0
+order = 2
+
+[node name="door_6" type="Node3D" parent="."]
+position = Vector3(18, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="thin_7" type="Node3D" parent="."]
+position = Vector3(16.9, 2.2, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.1
+height = 0.15
+
+[node name="floor_8" type="Node3D" parent="."]
+position = Vector3(21, 1.1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 2
+height = 1.2
+
+[node name="mark_9" type="Node3D" parent="."]
+position = Vector3(17.78, 2.8, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

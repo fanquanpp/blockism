@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="静水渠" type="Node3D"]
+script = ExtResource("root")
+length = 29.0
+cast = PackedInt32Array(2, 4)
+hint = "蓝站在水波上使用能力，带白一起倒转，再去触碰顶面圆环。"
+landmark = "静水渠"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.53
+
+[node name="floor_2" type="Node3D" parent="."]
+position = Vector3(0, 6.2299999999999995, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 28
+height = 0.43
+
+[node name="water_3" type="Node3D" parent="."]
+position = Vector3(4, 0, 0)
+script = ExtResource("piece")
+kind = "water"
+width = 2
+height = 1.1
+
+[node name="gravity_4" type="Node3D" parent="."]
+position = Vector3(14, 4.699999999999999, 0)
+script = ExtResource("piece")
+kind = "gravity"
+width = 1.2
+height = 1.2
+circuit = "A"
+pigment = 2
+
+[node name="lift_5" type="Node3D" parent="."]
+position = Vector3(7, 0, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 11
+height = 0.24
+circuit = "A"
+
+[node name="floor_6" type="Node3D" parent="."]
+position = Vector3(18, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 11
+height = 0.53
+
+[node name="door_7" type="Node3D" parent="."]
+position = Vector3(22, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="pad_8" type="Node3D" parent="."]
+position = Vector3(19.5, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "B"
+pigment = 4
+
+[node name="door_9" type="Node3D" parent="."]
+position = Vector3(24, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"
+
+[node name="mark_10" type="Node3D" parent="."]
+position = Vector3(16.98, 5.1, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

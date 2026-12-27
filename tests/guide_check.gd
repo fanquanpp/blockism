@@ -1,0 +1,100 @@
+extends SceneTree
+## Render all archive pages and exercise the actual input surface.
+## Run with --resolution 1280x720 --fixed-fps 30 --script tests/guide_check.gd
+var game: Main
+var errors := 0
+var checks := 0
+
+func _initialize() -> void:
+	start.call_deferred()
+
+func verify(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		errors += 1
+		push_error(label)
+
+func start() -> void:
+	game = load("res://scenes/Main.tscn").instantiate()
+	game.save_path = "user://.guide_%d.cfg" % OS.get_process_id()
+	root.add_child(game)
+	game.settings.cfg.clear()
+	var o = game.overlay
+	var book: FieldGuide = o.guide
+	o.open("book")
+	var pages := 0
+	for i in 34:
+		game.settings.cfg.set_value("seen",str(i),true)
+		game.settings.cfg.set_value("marks",str(i),true)
+	for i in 3:
+		book.choose(i)
+		for j in book.count():
+			book.pick(j)
+			await process_frame
+			await process_frame
+			# Pause at an identical instant to compare before/after captures.
+			book.paused = true
+			book.play_time = 2.46
+			for k in 6:
+				await process_frame
+			verify(o.widgets.has("entry"+str(j)) and o.widgets.has("diagram"),"page hit targets")
+			if i==0 or i==1 or j in [0,5,6,9,16,19,23,29,32]:
+				await shot("guide-%d-%02d" % [i,j])
+			pages += 1
+	verify(pages==66,"archive size")
+	book.choose(0)
+	verify(book.page==5,"remember last companion")
+	book.choose(1)
+	verify(book.page==25,"remember last mechanism")
+	verify(book.swipe(Vector2(-94,-12)) and book.page==0,"swipe to next")
+	verify(not book.swipe(Vector2(-7,-100)) and book.page==0,"vertical drag ignored")
+	await process_frame
+	var freeze := book.play_time
+	book.paused = true
+	for k in 4:
+		await process_frame
+	verify(book.play_time==freeze,"animation paused")
+	book.toggle()
+	await process_frame
+	await process_frame
+	verify(book.play_time!=freeze,"animation resumed")
+	game.play()
+	game.enter(4,false)
+	o.detected = true
+	var deck: TouchDeck = o.deck
+	for k in 45:
+		await process_frame
+	await shot("guide-touch")
+	for size in [Vector2(1280,720),Vector2(1750,720),Vector2(1280,960)]:
+		for left in [false,true]:
+			for scale in [0.8,1.0,1.2]:
+				game.settings.cfg.set_value("access","lefty",left)
+				game.settings.cfg.set_value("access","size",scale)
+				deck.layout(Rect2(Vector2(60,21),size-Vector2(117,40)))
+				verify(not deck.count_overlaps(),"non-intersecting controls")
+				for i in 3:
+					verify(deck.hit(deck.team_pos(i,3),3)=="slot"+str(i),"distinct slot")
+				deck.press(o,1,deck.positions.stick,false)
+				deck.move(1,deck.positions.stick+Vector2(60,-160))
+				verify(game.controls.move_axis()>0.72,"thumb drift compensated")
+				deck.press(o,2,deck.positions.jump,false)
+				deck.move(2,deck.positions.skill)
+				verify(game.controls.held("skill") and not game.controls.held("jump"),"slide from jump to skill")
+				deck.release(2)
+				verify(not game.controls.held("skill") and game.controls.move_axis()>0.72,"second thumb independent")
+				deck.clear()
+	var path := game.save_path
+	game.queue_free()
+	await process_frame
+	for ext in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(path+ext):
+			DirAccess.remove_absolute(path+ext)
+	print("GUIDE CHECK ",checks," assertions, ",errors," failures")
+	quit(1 if errors else 0)
+
+func shot(file: String) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	await RenderingServer.frame_post_draw
+	var path := "res://.shots/"+file+".png"
+	verify(root.get_texture().get_image().save_png(path)==OK,"snapshot "+file)

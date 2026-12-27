@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="吊索塔" type="Node3D"]
+script = ExtResource("root")
+length = 26.0
+cast = PackedInt32Array(5)
+hint = "在岸边系住高桩，向前荡过最低点，上升时再按能力松手。"
+landmark = "吊索塔"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 8
+height = 0.53
+
+[node name="swing_2" type="Node3D" parent="."]
+position = Vector3(10.2, 4, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="floor_3" type="Node3D" parent="."]
+position = Vector3(13.6, -0.38, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.4
+height = 0.53
+
+[node name="thin_4" type="Node3D" parent="."]
+position = Vector3(14, 2.3, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.5
+height = 0.15
+
+[node name="floor_5" type="Node3D" parent="."]
+position = Vector3(19, 0.66, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3
+height = 0.53
+
+[node name="floor_6" type="Node3D" parent="."]
+position = Vector3(22, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.53
+
+[node name="mark_7" type="Node3D" parent="."]
+position = Vector3(14.78, 3, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

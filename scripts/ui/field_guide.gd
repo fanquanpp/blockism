@@ -1,0 +1,225 @@
+class_name FieldGuide
+extends RefCounted
+const Story = preload("res://scripts/journey/story.gd")
+const HEADINGS := ["同行者","机关与地形","沿途手记"]
+const CREW := [
+	["起跳后再跳一次，贴墙按住跳跃向上爬。轻点能力向前突进，按住加速跑。","站在黄的头顶再起跳，越过高墙。遇到火线时，从上方冲刺点火，让橙接力。"],
+	["按住跳跃落地会弹得更高。站稳后按住能力一秒进入待命，再按一次就能取消。","同伴在头顶起跳可达两倍高度。待命时，落到头顶就会触发三倍顶弹，随后黄会隐没三秒。"],
+	["在地面或顶面按跳跃，翻转重力。水平方向的惯性会保留。","沿顶面触碰蓝色开关。进入静水后按能力可以带同伴一起翻转，再按一次恢复。"],
+	["轻点能力切换隐没。隐没时走得慢，能穿过薄墙和单向板，也能避开扫视。","隐没时会看清隐桥。穿过墙后先恢复实体，才能踩下让同伴通行的踏板。"],
+	["靠近断线按能力，在四格内描出临时桥面。四秒内踩上去，这条线就会留下。","白始终保持实体。它还可以给隐没的同伴描边，让其他人借力。"],
+	["在圆环旁按能力系线，再按松开。离锚点太远时，绳子会自行断开。","站稳后线会变成桥。遇到高桩，向前荡出，在绳子趋平时放手保留速度。"]
+]
+# Symbol, name, rule, cooperation or recovery cue. Only placed components appear here.
+const ITEMS := [
+	["floor","承重梁","连续的米白上沿可以站立，梁侧能挡住身体。","站稳后，梁上的细环记住这名同伴的落点。失足时会从最近的安全梁回来。"],
+	["thin","单向纸片","由下向上跳时会穿过，落下时接住实体。","紫可以在板上隐没，落到下层。及时恢复实体，才接得住下一片。"],
+	["mark","刻印","悬在岔路上的小菱形。碰到就会立即记入手记。","刻印只记录同行的片段。错过它，旅程依然会继续。"],
+	["speed","风门","经过相叠的箭头会获得向前的推力。","保持移动方向，把速度带进起跳。反向输入可以刹车。"],
+	["pad","压力板","站稳后亮起。带有几何标记的板只听对应同伴的脚步。","遇到成对踏板，把一名同伴留在第一块上，再换人踩亮另一块。"],
+	["lift","回程梯","高处的同伴接通回路后，断线变成踏面。","切回井底的同伴，让它沿亮起的踏面走上来。"],
+	["gravity","顶面触点","翻转重力后触碰圆环，释放地面的通路。","蓝沿顶面移动，其他同伴就能从下方通过。"],
+	["memory","隐桥","两岸间只有微弱的纸边，站上去却有承重力。","紫隐没时能看清桥面。失足后线会变亮，也可以在设置里常显。"],
+	["keys","琴砖","按序号踩响琴砖。亮起的音保留，奏完最后一声才会开闸。","踏错时走开再踩。琴砖的高亮和声音一样能提示进度。"],
+	["pigment","同色纸片","看下方的小形体，只有相同形体能落在这片纸上。","让正确的同伴先去点亮纸片，其他人可以走打开的路。"],
+	["mover","摆渡台","虚线标出往返轨道。站在平台上就能随它移动。","等移动台靠岸，再起跳。离开移动台时会带上一部分速度。"],
+	["timed","节拍桥","金线缩尽时桥面会暂时消失，再出现时从头开始计时。","看见桥面刚亮时上桥，给自己留出下一跳的时间。"],
+	["ice","滑带","冰蓝的短线会降低地面摩擦，松手后还会向前滑。","在边缘前提前反向刹车，或直接借惯性跳过缺口。"],
+	["wall","薄墙","竖向斜纹之间有穿行符号。实体会被挡住。","紫隐没穿墙，站稳后再恢复。墙内恢复会回到上一个安全位置。"],
+	["door","闸门","闸门与同一片区域内的开关相连。通电后门槛会变成薄荷色。","关门时先找压力板、顶面开关或相同颜色的纸片。"],
+	["grey","灰幕","进入灰幕会强制隐没，离开时恢复先前选择。","白不受影响。灰幕中的其他同伴无法压住踏板。"],
+	["eye","巡查灯","红光中的圆环逐渐填满，填满时回到记录点。","用紫隐没通过，或赶在锁定前走出光束。"],
+	["trace","未完成的桥","白在断线附近描边，桥会出现四秒。即将消失时边缘闪动。","让白亲自踏上去，线会在这里固定下来。"],
+	["veil","遗忘幕","经过横纹时，城市与脚边的色块会褪去。","沿着留下的细线走。打开高对比模式能看清承重梁。"],
+	["water","静水","蓝靠近水波时按能力，所有能移动的同伴一起倒转。","离开水波后再按能力，重力仍能恢复。"],
+	["rope","系线桩","橙在八格内可以连接岸边的锚点。橙站稳时线桥才承重。","橙留在原地，换另一位同伴走过线桥。"],
+	["swing","摆荡桩","高桩限制绳长。抓紧绳子向前冲，经过最低点后开始上升。","快要越过断口时再按能力，沿松手的方向飞出。"],
+	["knot","牵引扣","橙连接牵引扣，移动台就会沿着轨道靠岸。","等它就位，让队友从移动台上跳过去。"],
+	["negative","留白框","让紫保持隐没，停在空心方框内。","换白靠近到四格内，按能力给紫描边。方框认出它的轮廓，巡查灯就会熄灭。"],
+	["cinder","火线","让红跳向断口，在虚线上方冲刺。亮起的火线能为橙承重六秒。","换橙跳上火线，踩稳后它就不再熄灭。错过时，换红再次冲刺。"],
+	["catch","微光","落点会提前亮起。跳上纸台，把黄移到光的正下方。","依次用头顶接住三点光。错过时，已经接住的光不会消失。"]
+]
+const Atlas = preload("res://scripts/art/folio.gd")
+const ROWS := 6
+const SWATCHES := ["f85439","ffcd47","5eaffd","c29afe","e8dbba","ff8c42"]
+const ACTIONS := ["二段跳","顶弹","倒转","隐没","描边","摆荡"]
+var tab := 0
+var page := 0
+var last := [0,0,0]
+var previous_index := -1
+var last_time := 0.0
+var play_time := 0.0
+var paused := false
+var changed_at := 0.0
+var previous_age := 0.0
+
+func count() -> int:
+	return [Geometries.ALL.size(),ITEMS.size(),Story.MARGIN.size()][tab]
+
+func toggle() -> void:
+	if SettingsManager.reduced_motion:
+		play_time = fposmod(play_time+0.75,4.3)
+		return
+	paused = not paused
+	Sfx.play("ui_toggle_off" if paused else "ui_toggle_on",-7)
+
+func swipe(delta: Vector2) -> bool:
+	if absf(delta.x)<72 or absf(delta.y)*1.4>absf(delta.x):
+		return false
+	turn(1 if delta.x<0 else -1)
+	return true
+
+func choose(value: int) -> void:
+	if tab!=value and value>=0 and value<3:
+		last[tab] = page
+		tab = value
+		page = last[tab]
+
+func pick(value: int) -> void:
+	if value<0 or value>=count():
+		return
+	if value==page:
+		play_time = 0
+		paused = false
+	page = value
+
+func turn(delta: int) -> void:
+	pick(posmod(page+delta,count()))
+	Sfx.play("ui_page",-5)
+
+func switch(delta: int) -> void:
+	choose(posmod(tab+delta,3))
+	Sfx.play("ui_page",-5)
+
+func draw(g) -> void:
+	var data: ConfigFile = g.game.settings.cfg
+	var still := SettingsManager.reduced_motion
+	var code_id := tab*100+page
+	if code_id!=previous_index or g.age<previous_age:
+		previous_index = code_id
+		changed_at = g.age
+		play_time = 2.53 if still else 0.0
+		paused = false
+		last_time = g.age
+	if not still and not paused:
+		play_time = fposmod(play_time+clampf(g.age-last_time,0,0.1),4.3)
+	previous_age = g.age
+	last_time = g.age
+	var rise := 1.0 if still else smoothstep(0.0,0.19,g.age-changed_at)
+	var badge := Color(SWATCHES[page]) if tab==0 else (Ink.GOLD if tab==1 else Color(PrintArt.TINT[PrintArt.act(page)]))
+	var key: String = ITEMS[page][0] if tab==1 else ""
+	if tab==1:
+		badge = Atlas.pigment(key)
+	var ink := Ink.PAPER
+	g.paper_header("旅程图鉴","FIELD   NOTES")
+	for i in 3:
+		g.chip(Rect2(413+i*193,41,180,61),HEADINGS[i],"tab"+str(i),i==tab)
+	var off := floori(float(page)/ROWS)*ROWS
+	for i in range(off,mini(count(),off+ROWS)):
+		var rect := Rect2(61,151+(i-off)*72,305,65)
+		var selected := page==i
+		var hovered: bool = g.hot=="entry"+str(i)
+		if selected:
+			rect.position.x += 8*rise
+			Atlas.cut(g,rect,ink,14)
+			g.draw_rect(Rect2(rect.position,Vector2(6,65)),badge)
+			Atlas.cut(g,Rect2(rect.position+Vector2(266,9),Vector2(31,47)),badge,7)
+			Ink.stamp(g,"play",rect.position+Vector2(281,33),20,Ink.NIGHT)
+		else:
+			if hovered:
+				Atlas.cut(g,rect,Color(ink,0.095),14)
+			g.draw_line(rect.position+Vector2(0,65),rect.end,Color(ink,0.11),1)
+		var tint := Ink.NIGHT if selected else ink
+		var title := ""
+		var spot := rect.position+Vector2(61,32)
+		Ink.text(g,rect.position+Vector2(14,38),"%02d" % (i+1),14,Color(tint,0.73))
+		match tab:
+			0:
+				title = Geometries.get_def(i).full_name
+				Ink.actor(g,i,spot,34)
+			1:
+				title = ITEMS[i][1]
+				Ink.stamp(g,ITEMS[i][0],spot,31,tint if selected else Atlas.pigment(ITEMS[i][0]))
+			2:
+				title = Main.Chapters.data[i].title if data.has_section_key("seen",str(i)) else "未抵达"
+				var found := data.has_section_key("marks",str(i))
+				Ink.stamp(g,"mark",spot,28,(Color("984221") if selected else Ink.GOLD) if found else Color(tint,0.34))
+		Ink.text(g,rect.position+Vector2(90,40),title,22,tint,selected,168)
+		g.register(Rect2(61,151+(i-off)*72,314,65),"entry"+str(i))
+	var name_text: String
+	var first: String
+	var second: String
+	var code: String
+	var stat: String
+	var label: String
+	var seen := data.has_section_key("seen",str(page))
+	if tab==0:
+		var geo := Geometries.get_def(page)
+		name_text = geo.full_name
+		code = geo.role + "    /    " + geo.slug.to_upper()
+		first = CREW[page][0]
+		second = CREW[page][1]
+		label = ACTIONS[page]
+		stat = "宽 %.2f   高 %.2f    /    重量 %.2f   承重 %.2f" % [geo.bottom_units(),geo.height_units(),geo.weight,geo.carry]
+	elif tab==1:
+		name_text = ITEMS[page][1]
+		code = "纸城构件    /    " + key.to_upper()
+		first = ITEMS[page][2]
+		second = ITEMS[page][3]
+		var first_strip := Atlas.location(g.game,key)
+		label = "动作图解"
+		stat = "初见    /    " + first_strip.landmark if first_strip else "纸城"
+	else:
+		var marked := data.has_section_key("marks",str(page))
+		code = "沿途手记    /    MEMORY"
+		name_text = Main.Chapters.data[page].title if seen else "纸上的空白"
+		first = Main.Chapters.data[page].caption if seen else "再往前走，纸上的字会慢慢浮现。"
+		second = Story.MARGIN[page] if marked else "找到此处的刻印后，另一行字会显现。"
+		stat = "已拾取 %d / %d 枚刻印" % [SettingsManager.Save.count(data,"marks"),count()]
+		label = g.game.city.get_child(page).landmark if seen else "未抵达"
+	var shift := Vector2(0,roundf((1-rise)*9))
+	var frame := Rect2(Vector2(402,151)+shift,Vector2(808,424))
+	Atlas.binding(g,frame,badge,tab,page)
+	var center := frame.position+Vector2(199,193)
+	var origin := frame.position
+	Atlas.print_sky(g,center,badge,play_time,page+37*tab)
+	if tab==0:
+		Atlas.companion(g,center,page,play_time)
+	elif tab==1:
+		FieldDiagram.draw(g,key,center,play_time)
+	else:
+		Atlas.memory(g,center,g.game.city.get_child(page),play_time,badge,seen,data.has_section_key("marks",str(page)))
+	Ink.text(g,origin+Vector2(25,39),label,18,ink,true,206)
+	Ink.text(g,origin+Vector2(240,37),"FIG.   %02d" % (page+1),15,Color(ink,0.78),false,133,HORIZONTAL_ALIGNMENT_RIGHT)
+	Ink.center(g,origin+Vector2(196,339),stat,16,ink,false,360)
+	g.draw_line(origin+Vector2(23,361),origin+Vector2(375,361),Color(ink,0.19))
+	var progress := clampf(play_time/4.3,0,1)
+	var a := origin+Vector2(65,391)
+	g.draw_line(a,a+Vector2(216,0),Color(ink,0.22),3)
+	g.draw_line(a,a+Vector2(216*progress,0),badge,4)
+	g.draw_rect(Rect2(a+Vector2(216*progress-3,-6),Vector2(6,12)),ink)
+	var ctrl := "下一帧" if still else ("播放" if paused else "暂停")
+	var hot: bool = g.hot=="diagram"
+	Ink.stamp(g,"play" if paused or still else "pause",origin+Vector2(34,391),24,ink if hot else badge)
+	Ink.center(g,origin+Vector2(338,390),ctrl,17,ink if hot else badge,true,76)
+	g.register(Rect2(origin+Vector2(4,2),Vector2(390,420)),"diagram")
+	var paper := Ink.NIGHT
+	var text_at := origin+Vector2(434,0)
+	Ink.text(g,text_at+Vector2(0,44),code,16,Color("744130"),true,288)
+	Ink.text(g,text_at+Vector2(0,103),name_text,40,paper,true,344)
+	g.draw_line(text_at+Vector2(0,127),text_at+Vector2(344,127),Color(paper,0.3),1)
+	for i in 2:
+		var y := 166.0+131*i
+		g.draw_rect(Rect2(text_at+Vector2(0,y-17),Vector2(4,19)),Color("b53c2e"))
+		Ink.text(g,text_at+Vector2(14,y),(["原文","刻印"] if tab==2 else ["观察","配合"])[i],17,Color("913923"),true)
+		g.draw_multiline_string(Ui.BODY,text_at+Vector2(0,y+32),[first,second][i],HORIZONTAL_ALIGNMENT_LEFT,348,20,4,paper)
+	g.divider()
+	var footer := "左右翻页    ·    上下切换类别    ·    空格控制图解"
+	if g.touch():
+		footer = "左右轻扫翻页    ·    轻触插画控制图解"
+	elif g.pad:
+		footer = "方向键翻页    ·    LB / RB 切换类别    ·    A 控制图解"
+	Ink.text(g,Vector2(66,662),footer,18,Ink.MUTED,false,608)
+	Ink.center(g,Vector2(949,655),"%02d  /  %02d" % [page+1,count()],21)
+	g.chip(Rect2(696,621,165,68),"上一页","previous")
+	g.chip(Rect2(1039,621,165,68),"下一页","following")

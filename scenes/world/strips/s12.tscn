@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="检收廊" type="Node3D"]
+script = ExtResource("root")
+length = 27.0
+cast = PackedInt32Array(3)
+hint = "红色圆环填满前离开巡查灯。紫隐没后可以安全通过。"
+landmark = "检收廊"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 15
+height = 0.53
+
+[node name="eye_2" type="Node3D" parent="."]
+position = Vector3(6, 0, 0)
+script = ExtResource("piece")
+kind = "eye"
+width = 3.1
+height = 5.2
+circuit = "A"
+travel = Vector2(1.6, 0)
+
+[node name="pad_3" type="Node3D" parent="."]
+position = Vector3(12, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+
+[node name="door_4" type="Node3D" parent="."]
+position = Vector3(14, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="thin_5" type="Node3D" parent="."]
+position = Vector3(10, 3.2, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2
+height = 0.15
+
+[node name="floor_6" type="Node3D" parent="."]
+position = Vector3(16, 1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.53
+
+[node name="floor_7" type="Node3D" parent="."]
+position = Vector3(21.6, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.4
+height = 0.53
+
+[node name="mark_8" type="Node3D" parent="."]
+position = Vector3(10.78, 3.9, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

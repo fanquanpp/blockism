@@ -1,0 +1,308 @@
+extends SceneTree
+## Mechanics regression. Fixtures position bodies only at the beginning of each
+## observation, then wait for normal contact, input, death and signal processing.
+## Run with --headless --fixed-fps 60 --script tests/interaction_check.gd
+var g: Main
+var tested := 0
+var issues := 0
+var path := "user://.interactions_%d_%d.cfg" % [OS.get_process_id(),Time.get_ticks_usec()]
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func verify(ok: bool, label: String) -> void:
+	tested += 1
+	if not ok:
+		issues += 1
+		print("FAILED ",label," @ ",g.section.landmark," / ",g.section.circuits)
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func visit(id: int) -> void:
+	g.controls.clear()
+	g.enter(id-1,false)
+	await frames(10)
+
+func place(p: Player, x: float, floor_y := 0.0) -> void:
+	p.recall_to(g.section.position+Vector3(x,floor_y+p.def.height_units()/2+0.012,Player.PLANE_Z))
+
+func tap(action: String) -> void:
+	g.controls.press(action,action)
+	g.controls.release(action)
+
+func item(kind: String, circuit := "") -> CityPiece:
+	for part in g.section.pieces:
+		if part.kind==kind and (circuit.is_empty() or part.circuit==circuit):
+			return part
+	return null
+
+func input_and_respawn() -> void:
+	await visit(3)
+	var yellow := g.players[0]
+	var red := g.players[1]
+	# Both events arrive between the same two ticks, as on high refresh displays.
+	for key in [KEY_2,KEY_SPACE]:
+		var e := InputEventKey.new()
+		e.keycode = key
+		e.physical_keycode = key
+		e.pressed = true
+		root.push_input(e,true)
+	await frames(9)
+	verify(red.is_active and red.position.y>0.8 and red.velocity.y>0,"same-frame selection and jump")
+	verify(not yellow.is_active and yellow.is_on_floor(),"old leader does not consume jump")
+	g.controls.clear()
+	place(red,7.5)
+	await frames(8)
+	var stand := red.position
+	verify(g.devices.footholds.has(red) and g.devices.respawn_for(red).distance_to(stand)<0.05,"safe touchdown recorded for active actor")
+	verify(not g.devices.footholds.has(yellow),"inactive companion keeps personal checkpoint")
+	# Falling below the city invokes regular death, tween and collision recovery.
+	place(red,13.8,-6)
+	await frames(30)
+	verify(red.position.distance_to(stand)<0.08 and not red.dying and red.is_on_floor(),"return to last safe span")
+	verify(g.section.mistakes==1 and g.echo_life>0 and red.collision_layer==2,"fall counted once and collisions restored")
+	place(red,13.8,-6)
+	place(yellow,7.5)
+	await frames(28)
+	verify(red.position.distance_to(stand)>1 and red.is_on_floor() and red.rider_of==null,"occupied checkpoint rejected")
+	verify(yellow.position.distance_to(stand)<0.5,"uncontrolled companion stays in place")
+	g.recall()
+	await frames(8)
+	verify(g.devices.footholds.is_empty(),"full recall clears local checkpoints")
+	# A companion can move to the initial spawn before a first local checkpoint.
+	place(red,yellow.spawn_pos.x-g.section.position.x)
+	place(yellow,13.8,-6)
+	await frames(35)
+	verify(absf(red.position.x-yellow.spawn_pos.x)<0.05,"respawn does not displace companion on original spawn")
+	verify(yellow.is_on_floor() and red.is_on_floor() and absf(yellow.position.x-red.position.x)>0.44,"occupied original spawn cannot merge actors")
+	await visit(11)
+	var purple := g.players[0]
+	place(purple,7.9)
+	await frames(8)
+	verify(purple.hidden_body() and not g.devices.footholds.has(purple),"grey mist is not a safe checkpoint")
+	await visit(12)
+	purple = g.players[0]
+	place(purple,8.15)
+	await frames(12)
+	verify(item("eye").timer>0 and not g.devices.footholds.has(purple),"no checkpoint inside patrol sweep")
+	await frames(65)
+	verify(g.section.mistakes==1 and purple.is_on_floor() and purple.position.distance_to(purple.spawn_pos)<0.1,"patrol death returns to safe ground")
+	await visit(1)
+	red = g.players[0]
+	place(red,7.35)
+	await frames(9)
+	verify(not g.devices.footholds.has(red),"edge cannot become checkpoint")
+	place(red,21.25,0.52)
+	await frames(5)
+	verify(not g.devices.footholds.has(red),"speed gate cannot become checkpoint")
+
+func twin() -> void:
+	await visit(5)
+	var yellow := g.players[1]
+	var blue := g.players[2]
+	var bridge := item("lift","twin")
+	var door := item("door","twin")
+	place(yellow,4.4)
+	await frames(10)
+	verify(item("pad","twin").occupants!=0 and not bridge.enabled and door.enabled,"yellow alone cannot raise bridge")
+	place(yellow,2.6)
+	tap("slot2")
+	tap("jump")
+	await frames(70)
+	verify(blue.gravity_dir<0 and blue.is_on_floor(),"blue flips onto ceiling")
+	g.controls.press("walk","right")
+	for i in 320:
+		await frames(1)
+		if blue.position.x>g.section.position.x+7.45:
+			break
+	g.controls.release("walk")
+	await frames(8)
+	verify(item("gravity","twin").occupants!=0 and not bridge.enabled and door.enabled,"blue alone cannot raise bridge")
+	place(yellow,4.4)
+	await frames(8)
+	verify(g.section.opened("twin") and bridge.enabled and not door.enabled,"concurrent contact raises bridge")
+	verify(not g.section.opened("A") and item("door","A").enabled,"red plate remains independent")
+	place(yellow,2.6)
+	await frames(10)
+	verify(bridge.enabled and not door.enabled,"completed circuit remains active")
+
+func outline() -> void:
+	await visit(19)
+	var white := g.players[0]
+	var purple := g.players[1]
+	var box := item("negative")
+	place(white,14.1)
+	place(purple,16.3)
+	await frames(8)
+	tap("skill")
+	await frames(5)
+	verify(not box.lit and purple.outlined==0 and not purple.hidden_body(),"solid purple cannot be framed")
+	tap("slot1")
+	tap("skill")
+	await frames(6)
+	verify(purple.hidden_body() and box.occupants!=0 and not box.lit,"invisible silhouette alone leaves light on")
+	place(white,3)
+	tap("slot0")
+	tap("skill")
+	await frames(5)
+	verify(not box.lit and purple.outlined==0,"distant brush cannot tag purple")
+	place(white,14.1)
+	await frames(6)
+	tap("skill")
+	await frames(6)
+	verify(purple.outlined>3.5 and box.lit and item("eye").lit,"chalk outlines hidden purple and shuts down patrol")
+	verify(not item("door","portrait").enabled and item("door","B").enabled,"only portrait circuit opened")
+
+func flame() -> void:
+	await visit(28)
+	var red := g.players[0]
+	var orange := g.players[1]
+	var line := item("cinder")
+	place(red,8.5,2.3)
+	await frames(4)
+	verify(not line.enabled and not line.lit,"passive crossing cannot activate cinder")
+	tap("skill")
+	await frames(5)
+	verify(line.enabled and line.timer>5.8 and not line.lit,"dash ignites temporary surface")
+	place(red,9.1,0.84)
+	await frames(6)
+	verify(not line.lit and not g.section.opened("embers"),"red cannot latch orange foothold")
+	place(red,5.4)
+	await frames(375)
+	verify(not line.enabled and line.timer==0 and not line.lit,"missed cinder expires")
+	place(red,8.55,2.4)
+	await frames(5)
+	tap("skill")
+	await frames(5)
+	verify(line.enabled and not line.lit,"dash can rekindle")
+	place(red,5.4)
+	place(orange,9.25,0.84)
+	tap("slot1")
+	await frames(10)
+	verify(orange.is_on_floor() and line.lit and g.section.opened("embers"),"orange catches cinder")
+	place(orange,3.1)
+	await frames(380)
+	verify(line.enabled and line.lit and not item("door","embers").enabled,"latched cinder outlasts timer")
+	g.recall()
+	await frames(9)
+	verify(not line.enabled and not line.lit,"recall clears cinder")
+
+func finale() -> void:
+	await visit(33)
+	var yellow := g.players[0]
+	var gate := item("door","A")
+	place(yellow,17.9,3.16)
+	await frames(216)
+	verify(g.devices.lights==0 and gate.enabled,"out-of-order catch rejected")
+	place(yellow,20.4)
+	g.controls.press("walk","right")
+	await frames(162)
+	g.controls.release("walk")
+	verify(g.index==32 and yellow.position.x<gate.global_position.x,"running straight into closed light gate cannot skip relay")
+	place(yellow,6.5)
+	await frames(402)
+	verify(g.devices.lights==1 and gate.enabled,"one location never counts twice")
+	place(yellow,12,1.62)
+	await frames(210)
+	verify(g.devices.lights==2 and not g.devices.caught and gate.enabled,"two lights insufficient")
+	place(yellow,17.9,3.16)
+	await frames(210)
+	verify(g.devices.lights==3 and g.devices.caught and not gate.enabled,"third light releases gate")
+	place(yellow,25.5)
+	g.controls.press("walk","right")
+	await frames(71)
+	g.controls.clear()
+	verify(g.index==33 and not g.settings.finished(),"last strip entered without completing story")
+	if g.index!=33:
+		return
+	var red := g.players[0]
+	place(red,34.6)
+	await frames(9)
+	verify(not g.settings.finished() and g.overlay.screen=="play","end position alone cannot finish")
+	var keys: Array[CityPiece] = []
+	for piece in g.section.pieces:
+		if piece.kind=="keys":
+			keys.append(piece)
+	place(red,keys.back().position.x+0.7,keys.back().position.y)
+	await frames(9)
+	verify(not keys.back().lit and not g.section.opened("A"),"out-of-order final key rejected")
+	for i in keys.size():
+		var key := keys[i]
+		place(red,key.position.x+0.75,key.position.y)
+		await frames(8)
+		verify(key.lit and g.devices.sequence.get("A",0)==i+1,"key order "+str(i+1))
+		verify(g.section.opened("A")== (i==5),"key threshold "+str(i+1))
+	place(red,34.6)
+	await frames(10)
+	verify(g.settings.finished() and g.overlay.screen=="ending","six keys and paper edge complete story")
+	g.to_title()
+
+func gifts() -> void:
+	var before := g.settings.checkpoint()
+	g.expedition.launch(21706825)
+	g.expedition.perks.assign([0,1,3,4,7])
+	await visit(3)
+	var yellow := g.players[0]
+	var red := g.players[1]
+	g.controls.press("hold","skill")
+	await frames(34)
+	g.controls.clear()
+	verify(yellow.armed,"warmth reduces charge to half second")
+	place(red,3.5)
+	tap("slot1")
+	await frames(10)
+	verify(red.wind and red.leaps_left()==3,"air dash and extra jump armed")
+	g.controls.press("hop","jump")
+	await frames(9)
+	g.controls.release("hop")
+	verify(red.leaps_left()==2,"two remaining extra jumps in air")
+	tap("skill")
+	await frames(12)
+	verify(not red.dash_ready and red.wind,"first dash retains wind")
+	tap("skill")
+	await frames(3)
+	verify(not red.wind and red.dash>0,"second dash consumes wind")
+	verify(g.abilities.brush()==6 and g.abilities.reach()==10,"perk distances")
+	await visit(17)
+	var trace := item("trace","A")
+	# At 4.55 m the normal brush cannot reach this span.
+	tap("skill")
+	await frames(6)
+	verify(trace.enabled and trace.timer>7.5,"extended reach and duration of drawn paper")
+	g.expedition.perks.assign([2,5,6])
+	await visit(12)
+	place(g.players[0],8.15)
+	await frames(55)
+	verify(g.section.mistakes==0 and item("eye").timer>0.4,"borrowed time delays patrol")
+	await frames(55)
+	verify(g.section.mistakes==1,"patrol is delayed, not disabled")
+	verify(g.devices.insight,"night vision enabled")
+	var goal := item("mark")
+	var earned := g.expedition.bonus
+	place(g.players[0],goal.position.x-0.8,goal.position.y)
+	await frames(7)
+	verify(g.expedition.bonus-earned==5000 and g.expedition.seals.has(g.index),"magnet collects distant mark and credits time once")
+	verify(not g.settings.cfg.has_section_key("marks",str(g.index)),"challenge pickups do not overwrite story")
+	g.to_title()
+	verify(g.abilities.brush()==4 and g.abilities.reach()==8 and g.settings.checkpoint()==before,"no run perks or checkpoints leak into story")
+
+func run() -> void:
+	g = load("res://scenes/Main.tscn").instantiate()
+	g.save_path = path
+	root.add_child(g)
+	g.play()
+	await input_and_respawn()
+	await twin()
+	await outline()
+	await flame()
+	await finale()
+	await gifts()
+	g.queue_free()
+	await process_frame
+	for suffix in ["",".bak",".tmp",".profile"]:
+		if FileAccess.file_exists(path+suffix):
+			DirAccess.remove_absolute(path+suffix)
+	print("INTERACTION CHECK ",tested," assertions, ",issues," failed")
+	quit(1 if issues else 0)

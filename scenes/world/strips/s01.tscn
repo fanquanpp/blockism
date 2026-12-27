@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="印刷厂屋顶" type="Node3D"]
+script = ExtResource("root")
+length = 31.0
+cast = PackedInt32Array(0)
+hint = "向右移动，跳过缺口。空中再按一次跳跃可以跳得更远。"
+landmark = "印刷厂屋顶"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(-6, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 13.5
+height = 1.55
+
+[node name="floor_2" type="Node3D" parent="."]
+position = Vector3(9.2, 0.48, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.2
+height = 0.53
+
+[node name="floor_3" type="Node3D" parent="."]
+position = Vector3(13.75, 1.35, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.25
+height = 0.53
+
+[node name="thin_4" type="Node3D" parent="."]
+position = Vector3(12, 2.7, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.2
+height = 0.15
+
+[node name="floor_5" type="Node3D" parent="."]
+position = Vector3(19.4, 0.52, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.6
+height = 0.53
+
+[node name="speed_6" type="Node3D" parent="."]
+position = Vector3(20.2, 0.52, 0)
+script = ExtResource("piece")
+kind = "speed"
+width = 2.3
+height = 1.1
+
+[node name="floor_7" type="Node3D" parent="."]
+position = Vector3(26.3, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.7
+height = 1.2
+
+[node name="mark_8" type="Node3D" parent="."]
+position = Vector3(13.08, 3.3, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

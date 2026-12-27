@@ -1,0 +1,673 @@
+extends Node2D
+const Machines = preload("res://scripts/art/paper_machines.gd")
+const Cover = preload("res://scripts/journey/cover.gd")
+const PAPER := Ink.PAPER
+const DARK := Ink.NIGHT
+const BLUE := Ink.BLUE
+const LABELS := ["冲刺","蓄力","翻转","隐没","描边","系线"]
+var prefs := preload("res://scripts/ui/preferences.gd").new()
+var remembered := {}
+var moved := 1.0
+var boot := 0.0
+var nav_state := Vector2i.ZERO
+var swipe_from := {}
+var pad_idle := 0.0
+var pointer_anchor := Vector2(-200,-200)
+var book_from := "title"
+var expedition:
+	get: return game.expedition
+var game: Main
+var screen := "title"
+var focus := 0
+var elapsed := 0.0
+var age := 0.0
+var hot := ""
+var widgets := {}
+var held := {}
+var deck := TouchDeck.new()
+var guide := FieldGuide.new()
+var pad := false
+var detected := false
+var bounds := Rect2()
+var plate := Node2D.new()
+
+
+func connect_game(main: Main) -> void:
+	game = main
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	deck.setup(self)
+	detected = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	Input.joy_connection_changed.connect(_on_pad)
+	add_child(plate)
+	plate.show_behind_parent = true
+	plate.draw.connect(func():
+		plate.draw_rect(Rect2(-1400,-900,4000,2700),DARK)
+		Cover.print_city(plate))
+	open("title")
+	adjust()
+
+func touch() -> bool:
+	return (detected or game.settings.option("touch")) and not pad
+
+func adjust() -> void:
+	var v := get_viewport_rect().size
+	bounds = Rect2(Vector2.ZERO,v)
+	if OS.has_feature("mobile"):
+		var safe := Rect2(DisplayServer.get_display_safe_area())
+		var ratio := v / Vector2(get_window().size)
+		if safe.has_area():
+			bounds = bounds.intersection(Rect2(safe.position*ratio,safe.size*ratio))
+	if screen in ["play","layout"]:
+		position = Vector2.ZERO
+		scale = Vector2.ONE
+		deck.layout(bounds)
+	else:
+		var fit := minf(bounds.size.x/1280,bounds.size.y/720)
+		scale = Vector2.ONE*fit
+		position = bounds.get_center() - Vector2(640,360)*fit
+
+func open(next: String) -> void:
+	prefs.release(self,true)
+	if screen in ["title","pause","settings"]:
+		remembered[screen] = focus
+	# Coming back from a sub-page retains its row. After resuming the run, a
+	# fresh pause always offers Continue before any action that can reset it.
+	if next=="pause" and screen=="play":
+		remembered["pause"] = 0
+	if next=="book":
+		book_from = screen
+	screen = next
+	plate.visible = next == "title"
+	get_tree().paused = game.running and next != "play"
+	focus = 0
+	if screen in ["title","settings","pause"]:
+		focus = clampi(remembered.get(screen,0),0,actions().size()-1)
+	moved = 0
+	age = 0
+	pad_idle = 0
+	prefs.key_capture = ""
+	prefs.confirm = 0
+	swipe_from.clear()
+	hot = ""
+	deck.clear()
+	held.clear()
+	widgets.clear()
+	adjust()
+	queue_redraw()
+
+func back() -> void:
+	if prefs.key_capture:
+		prefs.capture(self,KEY_ESCAPE)
+		return
+	match screen:
+		"pause": open("play")
+		"play": open("pause")
+		"layout": open("settings")
+		"expedition":
+			if expedition:
+				expedition.back(self)
+			else:
+				open("pause" if game.running else "title")
+		"book": open(book_from if book_from in ["title","pause","play"] else ("pause" if game.running else "title"))
+		"settings","help": open("pause" if game.running else "title")
+		"ending": game.to_title()
+		"title": return
+	Sfx.play("ui_back")
+
+func register(rect: Rect2, action: String) -> void:
+	widgets[action] = rect
+
+func over(at: Vector2) -> String:
+	for action in widgets:
+		if widgets[action].has_point(at):
+			return action
+	return ""
+
+func trigger(action: String, step := 1) -> void:
+	if action == "":
+		return
+	Sfx.play("ui_click",-4)
+	match action:
+		"start": game.play()
+		"resume": open("play")
+		"exit": get_tree().quit()
+		"title": game.to_title()
+		"recall":
+			game.recall()
+			open("play")
+		"book","settings","layout","pause","help","expedition": open(action)
+		"cancel_capture": prefs.capture(self,KEY_ESCAPE)
+		"defaults": prefs.reset(self)
+		"diagram": guide.toggle()
+		"reset":
+			if game.settings.cfg.has_section("layout"):
+				game.settings.cfg.erase_section("layout")
+			game.settings.commit()
+		"back": back()
+		"following": guide.turn(1)
+		"previous": guide.turn(-1)
+		_:
+			if action.begins_with("tab"):
+				guide.choose(action.right(1).to_int())
+			elif action.begins_with("entry"):
+				guide.pick(action.trim_prefix("entry").to_int())
+			elif action.begins_with("group"):
+				prefs.change_group(self,action.right(1).to_int())
+			elif action.begins_with("xp_") and expedition:
+				expedition.trigger(self,action)
+			elif action.begins_with("slot"):
+				game.roster.switch_to(action.right(1).to_int())
+			elif action in SettingsManager.DEFAULTS or action in SettingsManager.KEY_DEFAULTS:
+				prefs.step(self,action,step)
+
+func _notification(what: int) -> void:
+	if not game or not is_inside_tree():
+		return
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		back()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		prefs.release(self,true)
+		game.settings.unfocused = true
+		game.settings.mix()
+		deck.clear()
+		held.clear()
+		swipe_from.clear()
+		nav_state = Vector2i.ZERO
+		hot = ""
+		if screen == "play":
+			open("pause")
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
+		game.settings.unfocused = false
+		game.settings.mix()
+
+func _on_pad(_id: int,connected: bool) -> void:
+	if not connected and pad:
+		deck.clear()
+		pad = false
+		nav_state = Vector2i.ZERO
+		if screen=="play":
+			open("pause")
+
+func aim(index: int) -> void:
+	if focus==index:
+		return
+	focus = index
+	moved = 0
+	Sfx.play("ui_hover",-5)
+
+func pointer(at: Vector2, dragged := false) -> void:
+	# Keyboard and pointer update one persistent focus. A gutter has no opinion.
+	var item := over(at)
+	hot = item
+	if dragged or prefs.slider or item=="":
+		return
+	if screen=="expedition" and expedition and item.begins_with("xp_"):
+		var entry: int = expedition.book.options().find(item.trim_prefix("xp_"))
+		if entry>=0 and entry!=expedition.book.focus:
+			expedition.book.focus = entry
+			Sfx.play("ui_hover",-6)
+		return
+	if screen not in ["title","pause","settings"]:
+		return
+	var index := actions().find(item)
+	if index>=0:
+		aim(index)
+
+func ease_in() -> float:
+	return 1.0 if SettingsManager.reduced_motion else smoothstep(0.0,0.16,moved)
+
+func joystick(e: InputEventJoypadMotion) -> void:
+	if e.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:
+		return
+	var x := e.axis_value
+	var axis := int(e.axis)
+	var zone: float = game.settings.option("deadzone")
+	if screen=="play" and axis==0:
+		game.controls.axis = signf(x)*clampf((absf(x)-zone)/(0.85-zone),0,1)
+	if absf(x)<0.34:
+		nav_state[axis] = 0
+	if absf(x)<0.59:
+		return
+	pad = true
+	boot = 1
+	hot = ""
+	if nav_state[axis]==signi(roundi(x)):
+		return
+	nav_state[axis] = signi(roundi(x))
+	if screen!="play" and not prefs.key_capture and not prefs.slider and game.settings.option("stick_nav"):
+		navigate((KEY_LEFT if x<0 else KEY_RIGHT) if axis==0 else (KEY_UP if x<0 else KEY_DOWN))
+
+func _input(e: InputEvent) -> void:
+	if not game:
+		return
+	if e is InputEventJoypadMotion:
+		joystick(e)
+		return
+	if e is InputEventMouseMotion or e is InputEventScreenDrag:
+		var local := to_local(e.position)
+		var pointer_id: int = e.index if e is InputEventScreenDrag else -1
+		deck.move(pointer_id,local)
+		if prefs.slider and prefs.finger==pointer_id:
+			prefs.drag(self,pointer_id,local.x)
+			return
+		if e is InputEventScreenDrag or e.position.distance_to(pointer_anchor)>(4.0 if pad else 1.0):
+			pointer_anchor = e.position
+			if e is InputEventMouseMotion and e.relative.is_zero_approx():
+				return
+			pad = false
+			pointer(local,not held.is_empty())
+		return
+	if e is InputEventMouseButton or e is InputEventScreenTouch:
+		var point := to_local(e.position)
+		var id := -1
+		if e is InputEventScreenTouch:
+			id = e.index
+			detected = true
+			pad = false
+		elif e.button_index != MOUSE_BUTTON_LEFT:
+			if screen == "book" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				guide.turn(1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			return
+		pad = false
+		boot = 1
+		var action := over(point)
+		if e.pressed:
+			pointer(point)
+			if screen=="settings" and (prefs.slider or prefs.grab(self,action,id,point)):
+				return
+			if screen=="book" and e is InputEventScreenTouch:
+				swipe_from[id] = point
+			if action:
+				held[id] = action
+			elif screen == "layout" or (screen == "play" and touch()):
+				deck.press(self,id,point,screen == "layout")
+		else:
+			deck.release(id)
+			if prefs.slider and prefs.finger==id:
+				prefs.drag(self,id,point.x)
+				prefs.release(self,e.canceled)
+				return
+			if swipe_from.has(id):
+				var origin: Vector2 = swipe_from[id]
+				swipe_from.erase(id)
+				if not e.canceled and screen=="book" and guide.swipe(point-origin):
+					held.erase(id)
+					return
+			if held.get(id,"") == action and action != "" and not e.canceled:
+				var rect: Rect2 = widgets[action]
+				var split := 0.705
+				if screen=="settings":
+					split = 0.83
+				trigger(action,-1 if point.x < rect.position.x + rect.size.x*split else 1)
+			held.erase(id)
+		return
+	if not (e is InputEventKey or e is InputEventJoypadButton) or e.is_echo():
+		return
+	var using_pad := e is InputEventJoypadButton
+	var key: int
+	if using_pad:
+		key = {JOY_BUTTON_A:KEY_SPACE,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_X:KEY_F,JOY_BUTTON_Y:KEY_R,
+			JOY_BUTTON_LEFT_SHOULDER:KEY_Q,JOY_BUTTON_RIGHT_SHOULDER:KEY_E,JOY_BUTTON_START:KEY_ESCAPE,
+			JOY_BUTTON_BACK:KEY_B,JOY_BUTTON_DPAD_LEFT:KEY_LEFT,JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,
+			JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN}.get(e.button_index,0)
+	else:
+		key = e.keycode if e.keycode else e.physical_keycode
+	var source := ("pad"+str(e.device)+"."+str(e.button_index)) if using_pad else "key"+str(key)
+	if not e.pressed:
+		game.controls.release(source)
+		return
+	pad = using_pad
+	hot = ""
+	boot = 1
+	if prefs.slider:
+		if key==KEY_ESCAPE:
+			prefs.release(self,true)
+		return
+	if prefs.key_capture:
+		if not using_pad:
+			prefs.capture(self,e.physical_keycode if e.physical_keycode else key)
+		elif key==KEY_ESCAPE:
+			prefs.capture(self,KEY_ESCAPE)
+		return
+	if key == KEY_F11 and OS.has_feature("pc"):
+		trigger("fullscreen")
+		return
+	if key == KEY_ESCAPE or (key==KEY_P and game.running):
+		back()
+		return
+	if screen=="expedition":
+		navigate(key)
+		return
+	if key == KEY_B and screen in ["title","play","pause","book"]:
+		if screen == "book":
+			back()
+		else:
+			open("book")
+		return
+	if screen == "play":
+		var action := "default" if using_pad else game.settings.mapped_key(e.physical_keycode if e.physical_keycode else key)
+		if action=="default":
+			action = ""
+			for binding in ["left","right","jump","skill","next","prev","slot0","slot1","slot2","recall"]:
+				if e.is_action(binding):
+					action = binding
+					break
+		if using_pad and game.settings.option("swap_buttons") and e.button_index in [JOY_BUTTON_A,JOY_BUTTON_X]:
+			action = "skill" if e.button_index==JOY_BUTTON_A else "jump"
+		if action:
+			game.controls.press(source,action)
+		elif key == KEY_H:
+			trigger("reveal")
+		elif key == KEY_G:
+			trigger("echo")
+		return
+	navigate(key)
+
+func navigate(key: int) -> void:
+	if screen == "book":
+		match key:
+			KEY_LEFT,KEY_A: guide.turn(-1)
+			KEY_RIGHT,KEY_D,KEY_ENTER: guide.turn(1)
+			KEY_SPACE: guide.toggle()
+			KEY_Q,KEY_UP: guide.switch(-1)
+			KEY_E,KEY_TAB,KEY_DOWN: guide.switch(1)
+		return
+	if screen=="expedition":
+		if expedition:
+			expedition.key(self,key)
+		return
+	if screen in ["help","ending","layout"]:
+		if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+			back()
+		elif key==KEY_R and screen=="layout":
+			trigger("reset")
+		return
+	var menu := actions()
+	if screen=="settings":
+		if key in [KEY_TAB,KEY_Q,KEY_E]:
+			prefs.change_group(self,prefs.group+(-1 if key==KEY_Q else 1))
+			return
+		if key==KEY_R:
+			prefs.reset(self)
+			return
+	if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+		trigger(menu[focus])
+	elif key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_TAB]:
+		aim(posmod(focus+(-1 if key in [KEY_UP,KEY_W] else 1),menu.size()))
+	elif key in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D] and screen == "settings":
+		if menu[focus] in SettingsManager.DEFAULTS:
+			trigger(menu[focus],1 if key in [KEY_RIGHT,KEY_D] else -1)
+	elif key == KEY_O and screen!="settings":
+		open("settings")
+	elif key == KEY_K and screen!="settings":
+		open("help")
+
+func actions() -> Array:
+	if screen == "pause":
+		return ["resume","recall","book","expedition","settings","help","title"]
+	if screen=="settings":
+		return prefs.actions()
+	var list := ["start","book","expedition","settings","help"]
+	if not OS.has_feature("mobile"):
+		list.append("exit")
+	return list
+
+func _process(dt: float) -> void:
+	if game:
+		adjust()
+		age += dt
+		boot += dt
+		moved += dt
+		prefs.confirm = maxf(0,prefs.confirm-dt)
+		if screen=="play":
+			pad_idle += dt
+		if not SettingsManager.reduced_motion:
+			elapsed += dt
+		queue_redraw()
+
+func _draw() -> void:
+	if not game:
+		return
+	widgets.clear()
+	match screen:
+		"title": title()
+		"play": play()
+		"book": guide.draw(self)
+		"pause": pause_panel()
+		"settings": preferences()
+		"expedition":
+			if expedition:
+				expedition.draw(self)
+		"help": help()
+		"layout":
+			draw_rect(bounds, Color(DARK,0.82))
+			Ink.center(self,bounds.get_center()-Vector2(0,160),"拖动按键  ·  松手自动保存",25,PAPER,true,490)
+			chip(Rect2(bounds.get_center()-Vector2(204,36),Vector2(188,72)),"恢复默认","reset")
+			chip(Rect2(bounds.get_center()+Vector2(14,-36),Vector2(188,72)),"完成","back",true)
+			deck.draw(self,true)
+		"ending":
+			draw_rect(Rect2(-600,-500,2480,1720),Color(DARK,0.96))
+			var t := 8.0 if SettingsManager.reduced_motion else age
+			var petals := mini(6,1+floori(t*4))
+			var center := Vector2(640,229)
+			for i in 3:
+				draw_arc(center,134+13*i,0,TAU,128,Color(Ink.GOLD,0.26-0.06*i),1,true)
+			Machines.flower(self,center,0.88,t,petals)
+			for i in petals:
+				var angle := PI/3*i-PI/2
+				var pos := center+Vector2.from_angle(angle)*174
+				Ink.actor(self,i,pos,42)
+			Ink.center(self,Vector2(640,456),"纸边开出了一朵花。",42,PAPER,true,960)
+			var marks := SettingsManager.Save.count(game.settings.cfg,"marks")
+			Ink.center(self,Vector2(640,519),"六位同行者     /     %d 枚刻印     /     谢谢你接住了它" % marks,20,Ink.GOLD,false,860)
+			chip(Rect2(495,575,290,72),"返回标题","title",true)
+	if screen == "title":
+		draw_rect(Rect2(-900,-600,900,1920),DARK)
+		draw_rect(Rect2(1280,-600,900,1920),DARK)
+	if game.settings.failed:
+		Ink.center(self,Vector2(640,24),"无法写入进度，已保护原存档",19,Ink.GOLD,true,480)
+
+func facet(r: Rect2, bg: Color, raised := false) -> void:
+	var v := r.position
+	var w := r.end
+	var c := minf(r.size.y*0.34,16)
+	var points := PackedVector2Array([v,Vector2(w.x-c,v.y),Vector2(w.x,v.y+c),w,Vector2(v.x,w.y)])
+	if raised:
+		draw_set_transform(Vector2(5,6))
+		draw_colored_polygon(points,Color("090c1399"))
+		draw_set_transform(Vector2.ZERO)
+	draw_colored_polygon(points,bg)
+	draw_line(v,Vector2(w.x-c,v.y),Color(PAPER,0.18 if raised else 0.055),1,true)
+	draw_colored_polygon(PackedVector2Array([Vector2(w.x-c,v.y),Vector2(w.x-c,v.y+c),Vector2(w.x,v.y+c)]),bg.lightened(0.21) if bg.get_luminance()<0.5 else bg.darkened(0.22))
+
+func chip(r: Rect2, name_text: String, action: String, selected := false) -> void:
+	var down := held.values().has(action)
+	var over_button := hot==action
+	var bg := PAPER if selected else Color("282e3a")
+	if down:
+		bg = Ink.GOLD
+	elif over_button and not selected:
+		bg = Color("384456")
+	var visible_rect := r
+	if down:
+		visible_rect.position += Vector2(2,2)
+	facet(visible_rect,bg,not down and (selected or over_button))
+	if selected:
+		draw_rect(Rect2(visible_rect.position,Vector2(4,r.size.y)),PrintArt.RED)
+	Ink.center(self,visible_rect.get_center(),name_text,22,DARK if selected or down else PAPER,true,r.size.x-22)
+	register(r,action)
+
+func paper_header(name_text: String, english: String) -> void:
+	draw_rect(Rect2(-1300,-1000,3900,2800),DARK)
+	draw_colored_polygon(PackedVector2Array([Vector2(-10,-20),Vector2(1180,-20),Vector2(890,130),Vector2(-10,130)]),Color("1a1e28"))
+	draw_rect(Rect2(63,46,7,56),PrintArt.RED)
+	Ink.text(self,Vector2(86,80),name_text,36,PAPER,true)
+	Ink.text(self,Vector2(88,107),english,14,Ink.MUTED)
+	chip(Rect2(1053,41,154,65),"返回","back")
+	draw_line(Vector2(63,127),Vector2(1207,127),Color(PAPER,0.2))
+
+func divider() -> void:
+	draw_line(Vector2(63,602),Vector2(1207,602),Color(PAPER,0.2))
+
+func title() -> void:
+	for i in 3:
+		draw_rect(Rect2(76+i*17,70,12,24),[PrintArt.RED,Ink.GOLD,BLUE][i])
+	Ink.text(self,Vector2(144,90),"B L O C K I S M      /      存在与连接",20,PAPER)
+	draw_string(Ui.TITLE,Vector2(68,217),"方块主义",HORIZONTAL_ALIGNMENT_LEFT,-1,94,PAPER)
+	Ink.text(self,Vector2(78,266),"一群被画错的几何体，沿着彼此留下的路前行。",20,Ink.MUTED)
+	var next := game.settings.checkpoint()
+	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if game.settings.cfg.has_section("seen") else "开始旅程")
+	var labels := [go,"旅程图鉴","旅程选项","游戏设置","操作指南","退出游戏"]
+	var extra := [Main.Chapters.data[next].title,"FIELD NOTES","EXPEDITION","SETTINGS","CONTROLS","QUIT"]
+	var icons := ["play","book","knot","settings","jump","exit"]
+	var list := actions()
+	for i in list.size():
+		var r := Rect2(76,304+i*62,482,56)
+		var active := i==focus
+		var color := DARK if active else PAPER
+		var offset := Vector2.ZERO
+		if active:
+			var depth := ease_in()
+			offset.x = 5 + depth*6
+			if held.values().has(list[i]):
+				offset.y = 2
+			var face := Rect2(r.position+offset,r.size)
+			facet(face,Ink.GOLD if offset.y else PAPER,true)
+			draw_rect(Rect2(face.position,Vector2(6,56)),PrintArt.RED)
+			draw_rect(Rect2(face.position+Vector2(-13,11),Vector2(4,34)),PrintArt.RED)
+		else:
+			draw_line(r.end-Vector2(482,0),r.end,Color(PAPER,0.16))
+		Ink.stamp(self,icons[i],r.position+Vector2(34,28)+offset,26,color)
+		Ink.text(self,r.position+Vector2(69,36)+offset,labels[i],23,color,true)
+		Ink.text(self,r.position+Vector2(257,35)+offset,extra[i],16 if i>0 else 18,Color(color,0.72),false,196,HORIZONTAL_ALIGNMENT_RIGHT)
+		register(Rect2(r.position,Vector2(r.size.x+12,62)),list[i])
+	for i in 3:
+		var height := Geometries.get_def(i).height_units()*190
+		var time := 1.0 if SettingsManager.reduced_motion else boot
+		var rise := pow(maxf(0,sin(elapsed*1.65-i*0.85)),5)*14+88*(1-smoothstep(0.08*i,0.46+0.08*i,time))
+		draw_set_transform(Cover.ORIGIN+Vector2([-95,6,93][i],-height*0.49-rise).rotated(Cover.ANGLE),Cover.ANGLE)
+		Ink.actor(self,i,Vector2.ZERO,height)
+		draw_set_transform(Vector2.ZERO)
+		draw_circle(Vector2(942,317)+Vector2.from_angle(elapsed*0.15+i*TAU/3)*266,6,[PrintArt.RED,Ink.GOLD,BLUE][i])
+
+	if boot<0.68 and not SettingsManager.reduced_motion:
+		# The press opens from the central crease, with no full-screen flash.
+		var reveal := smoothstep(0.04,0.68,boot)
+		var edge := 630+990*reveal
+		var shade := Color(DARK,(1.0-reveal)*0.94)
+		var fold := PackedVector2Array([Vector2(edge,-110),Vector2(3200,-110),Vector2(3200,940),Vector2(edge-340,940)])
+		draw_colored_polygon(fold,shade)
+		draw_line(fold[0],fold[3],Color(PAPER,0.5-0.5*reveal),3,true)
+		for j in 3:
+			var tint: Color = [PrintArt.RED,Ink.GOLD,BLUE][j]
+			var offset := Vector2(12+j*17,0)
+			draw_line(fold[0]+offset,fold[3]+offset,Color(tint,0.85*(1-reveal)),9,true)
+	if pad:
+		Ink.text(self,Vector2(661,677),"A   确认         B   返回         方向键   选择",18,Ink.MUTED)
+
+func pause_panel() -> void:
+	draw_rect(Rect2(-550,-450,2380,1620),Color(DARK,0.8))
+	draw_rect(Rect2(0,0,536,720),DARK)
+	draw_rect(Rect2(64,63,50,5),Ink.GOLD)
+	Ink.text(self,Vector2(63,132),"稍作停留",48,PAPER,true)
+	Ink.text(self,Vector2(66,182),game.title_text()+"   /   "+game.section.landmark,20,Ink.MUTED)
+	var list := actions()
+	for i in list.size():
+		var active := i==focus
+		var pos := Vector2(65,215+i*65)
+		var push := 11*ease_in() if active else 0.0
+		chip(Rect2(pos+Vector2(push,0),Vector2(395,56)),["继续行走","召回全队","旅程图鉴","旅程选项","游戏设置","操作指南","返回标题"][i],list[i],active)
+		register(Rect2(pos,Vector2(406,65)),list[i])
+
+func preferences() -> void:
+	prefs.draw(self)
+
+func help() -> void:
+	paper_header("操作指南","CONTROLS")
+	var rows := [["移动","A / D   或   方向键","左摇杆","移动摇杆"],["跳跃 / 翻转","空格   或   W","A","跳跃主键"],["角色能力","F   或   Shift","X","跳跃旁的副键"],["切换同伴","Q / E   或   1 – 3","LB / RB","轻触同伴"],["召回全队","R","Y","回转箭头"],["图鉴 / 暂停","B   /   Esc","Back / Start","书页 / 暂停"]]
+	var bind := game.settings
+	rows[0][1] = bind.binding("left")+" / "+bind.binding("right")+"   或   方向键"
+	rows[1][1] = bind.binding("jump")+"   或   W"
+	rows[2][1] = bind.binding("skill")+"   或   Shift"
+	rows[3][1] = bind.binding("prev")+" / "+bind.binding("next")+"   或   1 – 3"
+	rows[4][1] = bind.binding("recall")
+	if bind.option("swap_buttons"):
+		rows[1][2] = "X"
+		rows[2][2] = "A"
+	for i in 4:
+		Ink.text(self,Vector2([86,370,730,972][i],184),["动作","键盘","手柄","触屏"][i],20,BLUE,true)
+	for j in rows.size():
+		draw_rect(Rect2(62,206+j*62,1144,56),Color("222833"))
+		for i in 4:
+			Ink.text(self,Vector2([86,370,730,972][i],242+j*62),rows[j][i],21,PAPER,false,[260,345,214,225][i])
+	divider()
+	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。右拇指可从跳跃滑向能力。停步两秒显示线索，换人后同伴仍能承重。",21,Ink.MUTED)
+
+func play() -> void:
+	if game.players.is_empty():
+		return
+	var p := game.roster.leader()
+	var v := bounds
+	var at := v.position + Vector2(36,34)
+	var color := p.def.color.lightened(0.32)
+	if touch():
+		deck.draw(self,false)
+	else:
+		for i in game.players.size():
+			var mate: Player = game.players[i]
+			var pos := at + Vector2(i*81,0)
+			draw_rect(Rect2(pos,Vector2(75,61)),Color(DARK,0.84))
+			Ink.actor(self,mate.index,pos+Vector2(31,29),40)
+			if not pad:
+				Ink.text(self,pos+Vector2(57,22),str(i+1),15)
+			if p == mate:
+				draw_rect(Rect2(pos+Vector2(0,59),Vector2(75,4)),color)
+			register(Rect2(pos,Vector2(75,62)),"slot"+str(i))
+		for i in (0 if pad else 2):
+			var pos := v.position+Vector2(v.size.x-53-i*62,59)
+			facet(Rect2(pos-Vector2(23,23),Vector2(46,46)),Color(DARK,0.83))
+			Ink.stamp(self,["pause","book"][i],pos,24)
+			register(Rect2(pos-Vector2(30,30),Vector2(60,60)),["pause","book"][i])
+		if game.settings.option("notes") and (not game.settings.option("auto_hide") or pad_idle<5.2):
+			var s := game.settings
+			var move := "左摇杆" if pad else s.binding("left")+" "+s.binding("right")
+			var jump := ("X" if s.option("swap_buttons") else "A") if pad else s.binding("jump")
+			var skill := ("A" if s.option("swap_buttons") else "X") if pad else s.binding("skill")
+			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else LABELS[p.index]]
+			if game.players.size()>1:
+				label += "     LB / RB   换人" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   换人"
+			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),label,17,Ink.MUTED,false,v.size.x-80)
+	var text_size: float = game.settings.option("text_scale")
+	var x := v.get_center().x
+	var y := v.position.y + 42
+	if game.clock < 4 and game.index in [2,3,9,16,23]:
+		var newcomer := game.players[0].def
+		var title: String = newcomer.full_name + "   ·   " + LABELS[newcomer.index]
+		Ink.center(self,Vector2(x,v.end.y-62),title,20,newcomer.color.lightened(0.55),true,380)
+	var line_top := game.caption if game.caption_time>0 else (game.section.landmark if game.clock<4.6 else "")
+	if line_top:
+		var font_px := roundi(23*text_size)
+		var title_width := minf(v.size.x-480,Ui.HEAD.get_string_size(line_top,HORIZONTAL_ALIGNMENT_LEFT,-1,font_px).x+54)
+		var box := Rect2(x-title_width/2,y-24,title_width,48)
+		draw_rect(box,Color(DARK,0.95))
+		draw_rect(Rect2(box.position,Vector2(4,48)),game.paper.accent)
+		Ink.center(self,Vector2(x,y),line_top,font_px,PAPER,true,title_width-34)
+	if game.settings.option("notes"):
+		var line := game.section.next_instruction(p.position.x)
+		if p.armed:
+			line = "黄已待命，换人跳到它头顶"
+		elif p.silence > 0:
+			line = "黄正在恢复  ·  %.1f" % p.silence
+		if game.index==32 and not game.devices.caught:
+			line = "用头顶接住光   ·   %d / 3" % game.devices.lights
+		if p.index==2 and game.abilities.nearest(p,["water"],2.4):
+			line = "水滴键带同伴一起翻转" if touch() else ("按 %s 带同伴一起翻转"%[("A" if game.settings.option("swap_buttons") else "X") if pad else game.settings.binding("skill")])
+		var learn := game.index in [0,1,2,3,6,9,16,18,23,25,27,32]
+		var needed := game.still>2.1 or (game.section.mistakes>0 and game.still>0.4)
+		if game.index==32 and game.devices.caught:
+			line = ""
+		if line and (needed or (learn and game.clock<7.0) or p.armed or p.silence>0 or (game.index==32 and not game.devices.caught) or line!=game.section.hint):
+			y = v.end.y - 108 if game.clock>4 or game.index not in [2,3,9,16,23] else v.end.y-158
+			var w := minf(v.size.x-(645 if touch() else 470),Ui.BODY.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(20*text_size)).x+44)
+			draw_rect(Rect2(x-w/2,y+25,w,44),Color(DARK,0.91))
+			Ink.center(self,Vector2(x,y+47),line,roundi(20*text_size),PAPER,false,w-20)

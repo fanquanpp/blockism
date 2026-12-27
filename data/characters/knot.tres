@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GeometryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/geometry_def.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/knot.res" id="2"]
+
+[resource]
+script = ExtResource("1")
+index = 5
+shape = 3
+name = "橙"
+full_name = "橙色缺边方"
+slug = "knot"
+role = "牵引"
+note = "F4"
+model = ExtResource("2")
+color = Color(1, 0.51765, 0.18824, 1)
+size = Vector2(52, 52)
+jump_units = 1.65
+weight = 1.1
+carry = 1.5
+bounce = 0.5
+can_sprint = false

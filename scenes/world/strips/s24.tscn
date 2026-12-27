@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="缆桥" type="Node3D"]
+script = ExtResource("root")
+length = 28.0
+cast = PackedInt32Array(5, 4)
+hint = "橙走到岸边按能力系线，留在岸上。换白走过线桥，踩下踏板。"
+landmark = "缆桥"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7.5
+height = 0.53
+
+[node name="rope_2" type="Node3D" parent="."]
+position = Vector3(14, 0, 0)
+script = ExtResource("piece")
+kind = "rope"
+width = 0.55
+height = 0.5
+
+[node name="floor_3" type="Node3D" parent="."]
+position = Vector3(14, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 9
+height = 0.53
+
+[node name="pad_4" type="Node3D" parent="."]
+position = Vector3(16.8, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+pigment = 4
+
+[node name="door_5" type="Node3D" parent="."]
+position = Vector3(21, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="thin_6" type="Node3D" parent="."]
+position = Vector3(18, 3.2, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.4
+height = 0.15
+
+[node name="lift_7" type="Node3D" parent="."]
+position = Vector3(7.5, 0, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 6.5
+height = 0.24
+circuit = "A"
+
+[node name="floor_8" type="Node3D" parent="."]
+position = Vector3(23, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.53
+
+[node name="mark_9" type="Node3D" parent="."]
+position = Vector3(18.78, 3.81, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

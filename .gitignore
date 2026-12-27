@@ -49,6 +49,8 @@ __pycache__/
 
 # AI 助手工作区目录(skills/工作流草稿等,机器本地,不入游戏仓库)
 .zcode/
+.workbuddy/
+.mimosa/
 
 # ===== 兄弟仓库(独立 .git,不入本库) =====
 speed-dev/
@@ -58,3 +60,18 @@ speed-dev/
 
 # ===== ZCode 工作区工具残留 =====
 .zcodeignore
+
+.backups/
+
+/art_source/.cache/
+*.blend1
+/docs/archive/
+*.avi
+.env
+.env.*
+*.p12
+*.pem
+*.key
+/art_source/audio/
+/art_source/sound_masters/
+*.dat

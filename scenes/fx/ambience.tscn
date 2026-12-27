@@ -1,6 +1,12 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bi4b1rg1cv588"]
 
-[ext_resource type="Script" path="res://scripts/fx/ambience.gd" id="1"]
+[ext_resource type="Script" uid="uid://dq4wwlnvxyd7c" path="res://scripts/fx/ambience.gd" id="1"]
 
-[node name="Ambience" type="Node"]
+[node name="Ambience" type="Node" unique_id=1047184374]
 script = ExtResource("1")
+
+[node name="Music" type="AudioStreamPlayer" parent="." unique_id=1402360564]
+bus = &"Music"
+
+[node name="Outgoing" type="AudioStreamPlayer" parent="."]
+bus = &"Music"

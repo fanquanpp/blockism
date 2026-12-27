@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="三色中枢" type="Node3D"]
+script = ExtResource("root")
+length = 34.0
+cast = PackedInt32Array(0, 1, 2)
+hint = "红和黄同时压住对应的板，蓝翻到顶面，打开最后一道闸。"
+landmark = "三色中枢"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 18
+height = 0.53
+
+[node name="floor_2" type="Node3D" parent="."]
+position = Vector3(0, 6.2299999999999995, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 32
+height = 0.43
+
+[node name="pad_3" type="Node3D" parent="."]
+position = Vector3(6.4, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+pigment = 0
+order = 1
+
+[node name="pad_4" type="Node3D" parent="."]
+position = Vector3(11.8, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+pigment = 1
+order = 2
+
+[node name="door_5" type="Node3D" parent="."]
+position = Vector3(14, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="gravity_6" type="Node3D" parent="."]
+position = Vector3(21, 4.699999999999999, 0)
+script = ExtResource("piece")
+kind = "gravity"
+width = 1.2
+height = 1.2
+circuit = "B"
+pigment = 2
+
+[node name="lift_7" type="Node3D" parent="."]
+position = Vector3(18, 0, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 8
+height = 0.24
+circuit = "B"
+
+[node name="floor_8" type="Node3D" parent="."]
+position = Vector3(26, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 8
+height = 0.53
+
+[node name="door_9" type="Node3D" parent="."]
+position = Vector3(29, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"
+
+[node name="mark_10" type="Node3D" parent="."]
+position = Vector3(23.78, 5.1, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

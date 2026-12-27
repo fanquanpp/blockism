@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://dc6q58mgikflg"]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/shard.res" id="mesh"]
+
+[node name="Particles" type="CPUParticles3D" unique_id=1919454482]
+amount = 10
+lifetime = 0.3
+one_shot = true
+explosiveness = 1.0
+mesh = ExtResource("mesh")
+spread = 150.0
+scale_amount_min = 1.5
+scale_amount_max = 3.0

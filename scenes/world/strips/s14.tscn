@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="墨河" type="Node3D"]
+script = ExtResource("root")
+length = 30.0
+cast = PackedInt32Array(3, 0)
+hint = "紫隐没看清桥面，恢复实体后沿桥走。把右岸的踏板留给红。"
+landmark = "墨河"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.53
+
+[node name="wall_2" type="Node3D" parent="."]
+position = Vector3(4, 8, 0)
+script = ExtResource("piece")
+kind = "wall"
+width = 0.36
+height = 8
+circuit = "A"
+
+[node name="pad_3" type="Node3D" parent="."]
+position = Vector3(4.95, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+
+[node name="memory_4" type="Node3D" parent="."]
+position = Vector3(6, 0, 0)
+script = ExtResource("piece")
+kind = "memory"
+width = 4
+height = 0.21
+
+[node name="memory_5" type="Node3D" parent="."]
+position = Vector3(11, 0.45, 0)
+script = ExtResource("piece")
+kind = "memory"
+width = 4.4
+height = 0.21
+
+[node name="floor_6" type="Node3D" parent="."]
+position = Vector3(15.4, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.2
+height = 0.53
+
+[node name="thin_7" type="Node3D" parent="."]
+position = Vector3(17.3, 3.4, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.8
+height = 0.15
+
+[node name="pad_8" type="Node3D" parent="."]
+position = Vector3(18.4, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "B"
+pigment = 0
+
+[node name="door_9" type="Node3D" parent="."]
+position = Vector3(20.8, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"
+
+[node name="mover_10" type="Node3D" parent="."]
+position = Vector3(22.3, 0, 0)
+script = ExtResource("piece")
+kind = "mover"
+width = 2.3
+height = 0.39
+travel = Vector2(2.2, 0.65)
+period = 4
+
+[node name="floor_11" type="Node3D" parent="."]
+position = Vector3(26.8, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.2
+height = 0.53
+
+[node name="mark_12" type="Node3D" parent="."]
+position = Vector3(18.28, 4, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

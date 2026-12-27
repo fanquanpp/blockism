@@ -1,0 +1,212 @@
+extends SceneTree
+## The focus checks use real InputEvents, including the gaps between rendered paper tabs.
+var game: Main
+var ui
+var checks := 0
+var failed := 0
+var visible := DisplayServer.get_name()!="headless"
+
+func _initialize() -> void:
+	suite.call_deferred()
+
+func check(ok: bool, message: String) -> void:
+	checks += 1
+	if not ok:
+		print("FAILED ",message)
+		failed += 1
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+func shot(id: String) -> void:
+	if not visible:
+		return
+	await frames(12)
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://.shots/menu-"+id+".png")
+
+func key(code: int) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = code
+	ev.physical_keycode = code
+	ev.pressed = true
+	ui._input(ev)
+	ev.pressed = false
+	ui._input(ev)
+
+func motion(pos: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.relative = Vector2(0,3)
+	ev.position = ui.to_global(pos)
+	ui._input(ev)
+
+func click(pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.position = ui.to_global(pos)
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ui._input(ev)
+
+func axis(code: int,value: float) -> void:
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = code
+	ev.axis_value = value
+	ui._input(ev)
+
+func suite() -> void:
+	var file := "user://.menu_%d.cfg"%OS.get_process_id()
+	game = load("res://scenes/Main.tscn").instantiate()
+	game.save_path = file
+	root.add_child(game)
+	ui = game.overlay
+	await frames(3)
+	await shot("intro")
+	await frames(40)
+	await shot("cover")
+	if not visible:
+		for i in ui.actions().size():
+			ui.register(Rect2(76,304+i*62,494,62),ui.actions()[i])
+	motion(Vector2(175,511))
+	check(ui.focus==3,"pointer selects fourth item")
+	for y in range(511,633,2):
+		motion(Vector2(175,y))
+		check(ui.focus>=3,"cursor between rows "+str(y))
+	motion(Vector2(688,619))
+	check(ui.focus==5,"gutter keeps selection")
+	key(KEY_UP)
+	check(ui.focus==4 and ui.hot=="","keyboard dismisses hover")
+	axis(JOY_AXIS_LEFT_Y,-0.94)
+	axis(JOY_AXIS_LEFT_Y,-0.84)
+	axis(JOY_AXIS_LEFT_Y,-0.55)
+	axis(JOY_AXIS_LEFT_Y,-0.93)
+	check(ui.focus==3 and ui.pad,"stick threshold and hysteresis")
+	axis(JOY_AXIS_LEFT_Y,0)
+	await shot("focus")
+	click(Vector2(175,511),true)
+	click(Vector2(690,511),false)
+	check(ui.screen=="title","release outside never commits")
+	key(KEY_ENTER)
+	check(ui.screen=="settings","open focused row")
+	await shot("display")
+	key(KEY_DOWN)
+	key(KEY_DOWN)
+	key(KEY_RIGHT)
+	check(game.settings.option("quality")==2,"setting applied")
+	key(KEY_E)
+	await shot("volume")
+	if not visible:
+		ui.register(Rect2(396,151,812,66),"master")
+	click(Vector2(838,184),true)
+	check(is_equal_approx(game.settings.option("master"),0.5),"absolute volume click")
+	motion(Vector2(741,184))
+	check(is_zero_approx(game.settings.option("master")),"drag to mute")
+	key(KEY_ESCAPE)
+	check(is_equal_approx(game.settings.option("master"),1),"escape reverts preview")
+	click(Vector2(837,184),true)
+	click(Vector2(935,185),false)
+	check(is_equal_approx(game.settings.option("master"),1),"drag release updates value")
+	key(KEY_LEFT)
+	check(is_equal_approx(game.settings.option("master"),0.95),"volume takes one step")
+	key(KEY_Q)
+	check(ui.focus==2,"prior group focus retained")
+	key(KEY_Q)
+	check(ui.prefs.group==5,"keyboard page")
+	key(KEY_ENTER)
+	key(KEY_D)
+	check(ui.prefs.key_capture=="left","reject key collision")
+	key(KEY_J)
+	check(game.settings.physical("left")==KEY_J,"rebind")
+	key(KEY_R)
+	key(KEY_R)
+	check(game.settings.physical("left")==KEY_A,"restore binding")
+	key(KEY_ESCAPE)
+	check(ui.screen=="title" and ui.focus==3,"return to settings item")
+	ui.trigger("expedition")
+	check(ui.screen=="expedition","expedition entry")
+	ui.register(Rect2(700,245,450,68),"xp_files")
+	ui.pointer(Vector2(850,279))
+	ui.pointer(Vector2(10,10))
+	check(game.expedition.book.focus==game.expedition.book.options().find("files"),"expedition gutter")
+	ui.back()
+	ui.open("settings")
+	key(KEY_Q)
+	await shot("access")
+	key(KEY_Q)
+	await shot("touch")
+	key(KEY_Q)
+	await shot("gamepad")
+	key(KEY_ESCAPE)
+	ui.open("help")
+	await shot("help")
+	ui.back()
+	ui.open("book")
+	key(KEY_SPACE)
+	key(KEY_RIGHT)
+	check(ui.guide.page==1,"book animation and navigation")
+	ui.back()
+	ui.trigger("start")
+	await frames(3)
+	axis(JOY_AXIS_LEFT_X,0.16)
+	check(is_zero_approx(game.controls.axis),"default stick deadzone")
+	axis(JOY_AXIS_LEFT_X,0.85)
+	check(ui.pad and not ui.touch() and is_equal_approx(game.controls.axis,1),"stick hides mobile controls")
+	axis(JOY_AXIS_LEFT_X,0)
+	game.settings.change("swap_buttons",true)
+	var face := InputEventJoypadButton.new()
+	face.button_index = JOY_BUTTON_X
+	face.pressed = true
+	ui._input(face)
+	check(game.controls.held("jump") and not game.controls.held("skill"),"gamepad action swap")
+	face.pressed = false
+	ui._input(face)
+	game.settings.change("swap_buttons",false)
+	game.settings.rebind("left",KEY_J)
+	var j := InputEventKey.new()
+	j.physical_keycode = KEY_J
+	j.keycode = KEY_J
+	j.pressed = true
+	ui._input(j)
+	check(game.controls.held("left"),"new physical key moves")
+	j.pressed = false
+	ui._input(j)
+	check(not game.controls.held("left"),"new physical key releases")
+	j.keycode = KEY_A
+	j.physical_keycode = KEY_A
+	j.pressed = true
+	ui._input(j)
+	check(not game.controls.held("left"),"old physical key removed")
+	game.settings.rebind("left",KEY_A)
+	key(KEY_ESCAPE)
+	key(KEY_DOWN)
+	key(KEY_DOWN)
+	await shot("pause")
+	key(KEY_ENTER)
+	check(ui.screen=="book","guide from pause")
+	ui.back()
+	check(ui.screen=="pause" and ui.focus==2,"pause keeps focus")
+	ui.back()
+	check(ui.screen=="play" and not paused,"resume")
+	key(KEY_ESCAPE)
+	check(ui.screen=="pause" and ui.focus==0,"fresh pause defaults to resume")
+	key(KEY_ENTER)
+	check(ui.screen=="play","resume with one confirm")
+	var fresh := SettingsManager.new()
+	fresh.restore(file)
+	check(fresh.option("quality")==2 and is_equal_approx(fresh.option("master"),0.95),"setting persistence")
+	check(SettingsManager.fit_resolution(5,Vector2i(1920,1080)).y<=1010,"window fits visible work area")
+	game.settings.change("resolution",0)
+	await frames(6)
+	check(game.settings.option("window_mode")==0 and game.settings.option("resolution")==0,"restore desktop size")
+	if visible:
+		check(DisplayServer.window_get_size()==Vector2i(960,540),"application window resized")
+		game.settings.change("resolution",1)
+		await frames(6)
+		check(DisplayServer.window_get_size()==Vector2i(1280,720),"application window 720p")
+	game.queue_free()
+	await process_frame
+	for ext in ["",".bak",".tmp"]:
+		if FileAccess.file_exists(file+ext):
+			DirAccess.remove_absolute(file+ext)
+	print("MENU CHECK ",checks," assertions, ",failed," failed")
+	quit(int(failed>0))

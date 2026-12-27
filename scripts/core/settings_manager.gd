@@ -1,211 +1,164 @@
 class_name SettingsManager
+extends RefCounted
 
-
-const SETTINGS_PATH := "user://settings.cfg"
-
-
-const WHEEL_FIXED := "fixed"
-const WHEEL_FLOAT := "float"
-
-static var wheel_mode := WHEEL_FIXED
-static var screen_shake := true
+const Save = preload("res://scripts/journey/progress.gd")
+const PATH := "user://city.cfg"
+const DEFAULTS := {
+	"music": 0.8, "sfx": 0.8, "reduce": false, "contrast": false, "reveal": false,
+	"echo": true, "notes": true, "touch": false, "lefty": false, "size": 1.0,
+	"alpha": 0.8, "fixed": false, "fullscreen": false, "muted": false,
+	"window_mode": 0, "resolution": 1, "frames": 0, "vsync": true, "quality": 1,
+	"master": 1.0, "deadzone": 0.20, "swap_buttons": false, "auto_hide": true,
+	"text_scale": 1.0, "idle_mute": true, "stick_nav": true
+}
+const RESOLUTIONS := [Vector2i(960,540),Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)]
+const CAPS := [0,30,60,90,120,144,165,240]
+const RANGES := {
+	"size":[0.8,1.2,0.1],"alpha":[0.4,1.0,0.1],"deadzone":[0.05,0.40,0.05],
+	"text_scale":[0.9,1.3,0.1],"music":[0,1,0.05],"master":[0,1,0.05],"sfx":[0,1,0.05]
+}
+const KEY_DEFAULTS := {"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"skill":KEY_F,"prev":KEY_Q,"next":KEY_E,"recall":KEY_R}
+var unfocused := false
 static var reduced_motion := false
-# 用户显式设置标记(设置页动过「减少动态」即永久置位):置位后系统
-# 首启缺省永不再覆写用户值;未置位 = 用户偏好尚未确立,系统代理位
-# 持续生效。随 write_settings 落盘 accessibility/reduced_motion_set。
-static var reduced_motion_set := false
-static var background_fx := true
-static var sfx_volume := 1.0
-static var ambience_volume := 1.0
+var progress := Save.new()
+var cfg := ConfigFile.new()
+var path: String
+var failed := false
 
+func restore(file := PATH) -> void:
+	path = file
+	if file == PATH and not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path + ".tmp"):
+		import_journey("user://journey_v04.cfg")
+	else:
+		progress.restore(cfg, path)
+	failed = progress.protected
+	apply()
 
-const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900),
-	Vector2i(1920, 1080)]
-static var resolution := Vector2i(1280, 720)
-static var fullscreen := false
+func import_journey(source: String) -> void:
+	# Import progress by narrative beat. Obsolete mode data stays in the original.
+	var old := ConfigFile.new()
+	Save.new().restore(old,source)
+	for group in ["story","seen","marks","access"]:
+		if not old.has_section(group):
+			continue
+		for key in old.get_section_keys(group):
+			if group == "story" and key not in ["complete","next"]:
+				continue
+			if group == "access" and not DEFAULTS.has(key):
+				continue
+			cfg.set_value(group,key,old.get_value(group,key))
 
+func option(key: String):
+	if key=="window_mode" and not cfg.has_section_key("access",key):
+		return int(option("fullscreen"))
+	var value = cfg.get_value("access", key, DEFAULTS[key])
+	if typeof(DEFAULTS[key]) == TYPE_BOOL:
+		return value if value is bool else DEFAULTS[key]
+	if not (value is float or value is int) or not is_finite(value):
+		return DEFAULTS[key]
+	match key:
+		"resolution": return clampi(int(value),0,RESOLUTIONS.size()-1)
+		"window_mode","quality": return clampi(int(value),0,2)
+		"frames": return clampi(int(value),0,CAPS.size()-1)
+	if key in RANGES:
+		return clampf(value,RANGES[key][0],RANGES[key][1])
+	return clampf(value,0,1)
 
-static var adaptive := false
+func change(key: String, value) -> void:
+	if key=="fullscreen":
+		key = "window_mode"
+		value = int(value)
+	if key=="window_mode":
+		cfg.set_value("access","fullscreen",value!=0)
+	if key=="resolution":
+		cfg.set_value("access","fullscreen",false)
+		cfg.set_value("access","window_mode",0)
+	if key in ["master","music","sfx"]:
+		cfg.set_value("access","muted",false)
+	cfg.set_value("access",key,value)
+	apply(key)
+	commit()
 
+func physical(action: String) -> int:
+	var n = cfg.get_value("bindings",action,KEY_DEFAULTS[action])
+	return n if n is int and n>0 and n<=0x1FFFFFF else KEY_DEFAULTS[action]
 
-static func load_settings() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) != OK:
-		# 首启(无 settings.cfg):减少动态随系统缺省(平台可达范围内),
-		# 用户标记不置位——显式设置前系统偏好持续优先。
-		reduced_motion = system_reduced_motion_default()
-		reduced_motion_set = false
+func binding(action: String) -> String:
+	var code := physical(action)
+	return "空格" if code==KEY_SPACE else OS.get_keycode_string(code)
+
+func rebind(action: String, physical_code: int) -> bool:
+	if action not in KEY_DEFAULTS or physical_code in [0,KEY_ESCAPE,KEY_B,KEY_P,KEY_F11,KEY_H,KEY_G,KEY_1,KEY_2,KEY_3,KEY_META,KEY_ALT,KEY_CTRL,KEY_W,KEY_UP,KEY_SHIFT,KEY_TAB,KEY_LEFT,KEY_RIGHT]:
+		return false
+	for key in KEY_DEFAULTS:
+		if physical(key)==physical_code and key!=action:
+			return false
+	cfg.set_value("bindings",action,physical_code)
+	commit()
+	return true
+
+func mapped_key(code: int) -> String:
+	for action in KEY_DEFAULTS:
+		if physical(action)==code:
+			return action
+	return "" if code in KEY_DEFAULTS.values() else "default"
+
+func apply(key := "") -> void:
+	reduced_motion = option("reduce")
+	Ambience.set_volume_scale(0 if option("muted") else option("music"))
+	Sfx.set_volume_scale(0 if option("muted") else option("sfx"))
+	mix()
+	if DisplayServer.get_name()=="headless":
 		return
-	wheel_mode = str(cfg.get_value("control", "wheel_mode", WHEEL_FIXED))
-	if wheel_mode != WHEEL_FIXED and wheel_mode != WHEEL_FLOAT:
-		wheel_mode = WHEEL_FIXED
-	# 旧档 control 段遗留的触感键(已全链清退)不读不写天然忽略;
-	# ConfigFile 对缺失键走缺省容错,无需迁移。
-	screen_shake = bool(cfg.get_value("accessibility", "screen_shake", true))
-	reduced_motion_set = bool(cfg.get_value("accessibility",
-		"reduced_motion_set", false))
-	reduced_motion = bool(cfg.get_value("accessibility", "reduced_motion", false))
-	if not reduced_motion_set:
-		# 无用户显式标记(旧版档/从未动过该开关):系统代理位读值优先。
-		reduced_motion = system_reduced_motion_default()
-	background_fx = bool(cfg.get_value("accessibility", "background_fx", true))
-	sfx_volume = clampf(float(cfg.get_value("audio", "sfx", 1.0)), 0.0, 1.0)
-	ambience_volume = clampf(float(cfg.get_value("audio", "ambience", 1.0)), 0.0, 1.0)
-	adaptive = bool(cfg.get_value("video", "adaptive", false))
-	var res_str := str(cfg.get_value("video", "resolution", "1280x720"))
-	for r: Vector2i in RESOLUTIONS:
-		if res_str == "%dx%d" % [r.x, r.y]:
-			resolution = r
-	fullscreen = bool(cfg.get_value("video", "fullscreen", false))
-
-
-static func write_settings() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("control", "wheel_mode", wheel_mode)
-	cfg.set_value("accessibility", "screen_shake", screen_shake)
-	cfg.set_value("accessibility", "reduced_motion", reduced_motion)
-	cfg.set_value("accessibility", "reduced_motion_set", reduced_motion_set)
-	cfg.set_value("accessibility", "background_fx", background_fx)
-	cfg.set_value("audio", "sfx", sfx_volume)
-	cfg.set_value("audio", "ambience", ambience_volume)
-	cfg.set_value("video", "resolution", "%dx%d" % [resolution.x, resolution.y])
-	cfg.set_value("video", "adaptive", adaptive)
-	cfg.set_value("video", "fullscreen", fullscreen)
-	cfg.save(SETTINGS_PATH)
-
-
-static func set_wheel_mode(mode: String) -> void:
-	wheel_mode = mode if mode == WHEEL_FIXED or mode == WHEEL_FLOAT else WHEEL_FIXED
-	write_settings()
-
-
-static func set_sfx_volume(v: float) -> void:
-	sfx_volume = clampf(v, 0.0, 1.0)
-	Sfx.set_volume_scale(sfx_volume)
-	write_settings()
-
-
-## 仅应用不落盘(设置滑条拖动连发专用):总线即时生效,写盘由
-## drag_ended / 面板 close 统一 write_settings 收口(拖一次 1 次落盘)。
-static func apply_sfx_volume(v: float) -> void:
-	sfx_volume = clampf(v, 0.0, 1.0)
-	Sfx.set_volume_scale(sfx_volume)
-
-
-static func apply_ambience_volume(v: float) -> void:
-	ambience_volume = clampf(v, 0.0, 1.0)
-	Ambience.set_volume_scale(ambience_volume)
-
-
-static func set_screen_shake(on: bool) -> void:
-	screen_shake = on
-	write_settings()
-
-
-static func set_reduced_motion(on: bool) -> void:
-	reduced_motion = on
-	# 用户显式设置 = 标记永久置位,系统首启缺省此后不再覆写。
-	reduced_motion_set = true
-	write_settings()
-
-
-## 系统级「减少动态」首启缺省(平台可达范围内;官方 class_os 核验:
-## Godot 4 OS 单例无内建 reduced-motion/动画缩放检测 API,Android 侧
-## 无 GDScript 读取路径——Android 分支显式缺省 false,不做平台 hack/
-## GDExtension)。Windows:reg 查询 HKCU\Control Panel\Desktop\UserPreferencesMask,
-## 解析 SPI_GETCLIENTAREAANIMATION 代理位(PVF 0x02000000 → 掩码第 2
-## 字节 bit 0x20,与 MSFN 位表/主流视觉效应 reg 指南互证:默认 3E=动画
-## 开,1E=动画关),位清 = 客户区动画关 = 系统减少动态开 → true。查询
-## 只在首启/无用户标记时发生,读值随显式设置固化,稳态零开销;查询
-## 失败(非零码/键缺失/掩码过短)一律回落 false,宁多动不少动。
-static func system_reduced_motion_default() -> bool:
-	if OS.has_feature("android") or OS.has_feature("web_mobile"):
-		return false
-	if OS.get_name() != "Windows":
-		return false
-	var out: Array = []
-	if OS.execute("reg", PackedStringArray(["query",
-			"HKCU\\Control Panel\\Desktop", "/v", "UserPreferencesMask"]),
-			out) != 0:
-		return false
-	for line: String in out:
-		if line.contains("UserPreferencesMask"):
-			return _prefs_mask_reduced(line)
-	return false
-
-
-## UserPreferencesMask 行解析:先锚「REG_BINARY」再收十六进制(锚前的
-## REG_BINARY 字样自身含 A/B,不得计入掩码);不足 2 字节 = 读数失败。
-static func _prefs_mask_reduced(line: String) -> bool:
-	var i := line.find("REG_BINARY")
-	if i < 0:
-		return false
-	var hex := ""
-	for ch in line.substr(i + 10):
-		if (ch >= "0" and ch <= "9") or (ch >= "a" and ch <= "f") \
-				or (ch >= "A" and ch <= "F"):
-			hex += ch
-	if hex.length() < 4:
-		return false
-	return (hex.substr(2, 2).hex_to_int() & 0x20) == 0
-
-
-static func set_background_fx(on: bool) -> void:
-	background_fx = on
-	write_settings()
-
-
-static func set_ambience_volume(v: float) -> void:
-	ambience_volume = clampf(v, 0.0, 1.0)
-	Ambience.set_volume_scale(ambience_volume)
-	write_settings()
-
-
-static func set_resolution(v: Vector2i) -> void:
-	resolution = v
-	adaptive = false
-	write_settings()
-	apply_video()
-
-
-static func set_adaptive(on: bool) -> void:
-	adaptive = on
-	write_settings()
-	apply_video()
-
-
-static func set_fullscreen(on: bool) -> void:
-	fullscreen = on
-	if on:
-		adaptive = false
-	write_settings()
-	apply_video()
-
-
-static func apply_video() -> void:
-	if OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
+	if key in ["","frames"]:
+		Engine.max_fps = CAPS[option("frames")]
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree and key in ["","quality"]:
+		var quality: int = option("quality")
+		tree.root.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
+		tree.root.scaling_3d_scale = 0.8 if quality==0 else 1.0
+	if not OS.has_feature("pc"):
 		return
-	if fullscreen:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+	if key in ["","vsync"]:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if option("vsync") else DisplayServer.VSYNC_DISABLED)
+	if key not in ["","window_mode","resolution"]:
 		return
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	var window_type: int = option("window_mode")
+	if key=="" and not cfg.has_section_key("access","window_mode") and not cfg.has_section_key("access","resolution") and window_type==0:
+		return
+	var mode: DisplayServer.WindowMode = [DisplayServer.WINDOW_MODE_WINDOWED,DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN][window_type]
+	if DisplayServer.window_get_mode()!=mode:
+		DisplayServer.window_set_mode(mode)
+	if window_type==0:
+		var work := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+		var chosen := fit_resolution(option("resolution"),work.size)
+		DisplayServer.window_set_size(chosen)
+		DisplayServer.window_set_position(work.position+(work.size-chosen)/2)
 
-	if not adaptive:
-		DisplayServer.window_set_size(resolution)
-		var screen := DisplayServer.screen_get_usable_rect(
-			DisplayServer.window_get_current_screen())
-		DisplayServer.window_set_position(
-			screen.position + (screen.size - resolution) / 2)
+static func fit_resolution(index: int, area: Vector2i) -> Vector2i:
+	var target: Vector2i = RESOLUTIONS[index]
+	var available := area-Vector2i(32,70)
+	var factor := minf(1,minf(float(available.x)/target.x,float(available.y)/target.y))
+	return Vector2i(Vector2(target)*factor).max(Vector2i(960,540))
 
+func mix() -> void:
+	var volume: float = option("master")
+	AudioServer.set_bus_mute(0,option("muted") or volume<=0.001 or (unfocused and option("idle_mute")))
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(volume,0.0001)))
 
-static func apply_all_at_boot() -> void:
-	apply_all()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--resolution"):
-			return
-	apply_video()
+func commit() -> void:
+	if not cfg.has_section("story"):
+		cfg.set_value("story", "next", 0)
+	failed = not progress.commit(cfg, path)
 
+func checkpoint() -> int:
+	return cfg.get_value("story", "next", 0)
 
-static func apply_all() -> void:
-	Sfx.set_volume_scale(sfx_volume)
-	Ambience.set_volume_scale(ambience_volume)
+func finished() -> bool:
+	return cfg.get_value("story", "complete", false)
+
+func advance(index: int) -> void:
+	cfg.set_value("story","next",index % 34)
+	if index >= 34:
+		cfg.set_value("story","complete",true)
+	commit()

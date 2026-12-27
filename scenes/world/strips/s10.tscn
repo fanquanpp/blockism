@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="背光巷" type="Node3D"]
+script = ExtResource("root")
+length = 25.0
+cast = PackedInt32Array(3)
+hint = "按能力隐没，穿过斜纹墙。走出墙体后再按一次，踩下踏板。"
+landmark = "背光巷"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 12.5
+height = 0.53
+
+[node name="wall_2" type="Node3D" parent="."]
+position = Vector3(6, 8, 0)
+script = ExtResource("piece")
+kind = "wall"
+width = 0.36
+height = 8
+circuit = "A"
+
+[node name="pad_3" type="Node3D" parent="."]
+position = Vector3(9.4, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+
+[node name="door_4" type="Node3D" parent="."]
+position = Vector3(11.6, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="floor_5" type="Node3D" parent="."]
+position = Vector3(14, 1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.53
+
+[node name="thin_6" type="Node3D" parent="."]
+position = Vector3(15.1, 3.08, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.1
+height = 0.15
+
+[node name="floor_7" type="Node3D" parent="."]
+position = Vector3(20.5, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.5
+height = 0.53
+
+[node name="mark_8" type="Node3D" parent="."]
+position = Vector3(15.78, 3.8, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

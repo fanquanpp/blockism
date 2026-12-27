@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GeometryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/geometry_def.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/phase.res" id="2"]
+
+[resource]
+script = ExtResource("1")
+index = 3
+shape = 1
+name = "紫"
+full_name = "紫色窄条"
+slug = "phase"
+role = "隐没"
+note = "A3"
+model = ExtResource("2")
+color = Color(0.73725, 0.52941, 0.96078, 1)
+size = Vector2(30, 66)
+jump_units = 1.65
+weight = 0.65
+carry = 0.65
+bounce = 0.5
+can_sprint = false

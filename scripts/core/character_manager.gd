@@ -10,9 +10,6 @@ const PLAYER_SCENE := preload("res://scenes/entities/player.tscn")
 static var I: CharacterManager
 
 
-var pool: Array = []
-
-
 func _ready() -> void:
 	I = self
 
@@ -22,11 +19,7 @@ func _exit_tree() -> void:
 		I = null
 
 
-func clear_pool() -> void:
-	pool.clear()
-
-
-func create_character(def: GeometryDef, index: int, pos: Vector2,
+func create_character(def: GeometryDef, index: int, pos: Vector3,
 		world_mask := 1) -> Player:
 	var p: Player = PLAYER_SCENE.instantiate()
 	p.def = def
@@ -34,6 +27,5 @@ func create_character(def: GeometryDef, index: int, pos: Vector2,
 	p.spawn_pos = pos
 	p.position = pos
 	p.world_mask = world_mask
-	pool.append(p)
 	character_created.emit(p, {"index": index})
 	return p

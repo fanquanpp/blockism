@@ -1,7 +1,8 @@
 class_name Player
-extends CharacterBody2D
+extends CharacterBody3D
 
 
+const PLANE_Z := 0.5
 const AIR_JUMPS := 1
 
 const MOD_SPEED_CAP := 3.75
@@ -10,9 +11,7 @@ const MOD_SPEED_CAP := 3.75
 
 var def: GeometryDef
 var index: int
-var spawn_pos: Vector2
-var in_exit := false
-var arrived := false
+var spawn_pos: Vector3
 var dying := false
 var is_active := false
 var rider_of: Player = null
@@ -30,13 +29,18 @@ var skiing := false
 var input_x := 0.0
 
 
-var input_source: InputSource = null
-
-var remote_driven := false
-var _net_pos := Vector2.ZERO
-var _net_vel := Vector2.ZERO
-
-var debug_probe := false
+var settling := false
+var phase := false
+var forced_phase := false
+var outlined := 0.0
+var armed := false
+var charging := 0.0
+var silence := 0.0
+var dash := 0.0
+var dash_ready := true
+var wind := false
+var safe_point := Vector3.ZERO
+var spring_jump := false
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _air_jumps_left := 0
@@ -45,7 +49,6 @@ var _swap_cd := 0.0
 var _swap_air := false
 var _was_on_floor := false
 var _jump_cut := false
-var _debug_jump_prev := false
 var _climbing := false
 var _climb_budget := 0.0
 var _climb_side := 0
@@ -53,84 +56,72 @@ var _climb_tick := 0.0
 var _skidding := false
 var _squash_x := 1.0
 var _squash_y := 1.0
-var _trail: Array = []
-var _piano_touch: Array = []
-var _occluder: LightOccluder2D
-var _body_box: StyleBoxFlat
+var focus_alpha := 1.0
+var opacity := 1.0
+@onready var body: MeshInstance3D = $Body
 
 
 func _ready() -> void:
+	position.z = PLANE_Z
+	spawn_pos.z = PLANE_Z
 	collision_layer = 2
 	collision_mask = 2 | world_mask
 	gravity_dir = def.gravity_dir
-	up_direction = Vector2(0, -gravity_dir)
-	z_index = 5
-	_climb_budget = (1.0 if def.can_climb else 0.0) * MovementTuning.I.climb_units * Geometries.UNIT_PX
-
-	var shape_node := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = def.size
-	shape_node.shape = rect
-	add_child(shape_node)
-	_init_occluder()
-
-	_body_box = StyleBoxFlat.new()
-	_body_box.bg_color = def.color
-
-
-func _init_occluder() -> void:
-	_occluder = LightOccluder2D.new()
-	var poly := OccluderPolygon2D.new()
-	poly.cull_mode = OccluderPolygon2D.CULL_CLOCKWISE
-	var hw := def.size.x * 0.5
-	var hh := def.size.y * 0.5
-	poly.polygon = PackedVector2Array([
-		Vector2(-hw, -hh), Vector2(hw, -hh), Vector2(hw, hh), Vector2(-hw, hh)])
-	_occluder.occluder = poly
-	add_child(_occluder)
+	up_direction = Vector3.UP * gravity_dir
+	_climb_budget = MovementTuning.I.climb_units * Geometries.UNIT_PX
+	var extent := Vector3(def.size.x, def.size.y, def.size.x) / Geometries.UNIT_PX
+	$CollisionShape3D.shape.size = extent
+	body.mesh = def.model
+	$Trail.color = def.color
+	_process(0)
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()
-	if _occluder != null:
-		_occluder.scale = Vector2(_squash_x, _squash_y) * shrink
-		_occluder.visible = visible and not dying and shrink > 0.09
+	body.scale = $CollisionShape3D.shape.size * Vector3(_squash_x, _squash_y, _squash_x) * shrink
+	body.transparency = 1.0 - focus_alpha * opacity * (0.34 if hidden_body() else 1.0)
+	$Trail.emitting = not SettingsManager.reduced_motion and not dying \
+		and absf(velocity.x) > MovementTuning.I.run_speed * 0.012
+
+
+## 保留原手感参数的单位（每格 100），只在物理边界换算为米和 Y 向上。
+func _planar_velocity() -> Vector2:
+	return Vector2(velocity.x, -velocity.y) * Geometries.UNIT_PX
 
 
 func _physics_process(delta: float) -> void:
+	position.z = PLANE_Z
+	velocity.z = 0.0
 	var dt := delta
 	if Main.I == null:
 		return
 	if dying:
-		# 死亡演出期的预输入捕获:此刻按下跳跃写入缓冲(0.12s 通道
-		# 复用),重生落地即起跳——速通连段不因死亡链断拍。
-		if is_active and PlayerInput.jump_edge(_src()):
-			_jump_buffer = 0.12
 		return
-	if in_exit:
+	var controls := Main.I.controls
+	silence = maxf(0, silence - dt)
+	outlined = maxf(0, outlined - dt)
+	if is_active and controls.take("skill") and silence <= 0:
+		Main.I.abilities.activate(self)
+	var holding := is_active and controls.held("skill")
+	if index == 1 and not locked() and not hidden_body() and is_on_floor() and holding:
+		charging += dt*(2.0 if Main.I.expedition.has(3) else 1.0)
+		if charging >= 1.0:
+			armed = true
+			Sfx.play("buff")
+	else:
+		charging = 0
+	if locked():
+		if is_active:
+			controls.take("jump")
+		velocity = Vector3.ZERO
 		return
-	if remote_driven:
-		_net_follow(dt)
-		return
-
-	var vel := velocity
-
-	var move_input := Vector2.ZERO
-	var sprinting := false
-	var jump_pressed := false
-	var jump_held := false
-	if is_active:
-		move_input = PlayerInput.move_axis(_src())
-		sprinting = PlayerInput.sprint(_src())
-		jump_pressed = PlayerInput.jump_edge(_src())
-		jump_held = PlayerInput.jump_held(_src())
-		if Main.I.debug_move != Vector2.ZERO:
-			move_input = Main.I.debug_move
-		if Main.I.debug_jump and not _debug_jump_prev:
-			jump_pressed = true
-		if Main.I.debug_jump:
-			jump_held = true
-	_debug_jump_prev = Main.I != null and Main.I.debug_jump
+	var vel := _planar_velocity()
+	var move_input := Vector2(controls.move_axis() if is_active else 0.0, 0.0)
+	var sprinting := holding or (index == 2 and is_active)
+	var jump_pressed := is_active and controls.take("jump")
+	var jump_held := is_active and controls.held("jump")
+	if index == 2 and is_active and controls.take("flip"):
+		jump_pressed = true
+	move_input = move_input.limit_length()
 	input_x = move_input.x
 	if move_input.x != 0.0:
 		facing = signf(move_input.x)
@@ -138,7 +129,7 @@ func _physics_process(delta: float) -> void:
 	vel = MovementCore.gravity_step(vel, def, gravity_dir, dt)
 
 	var on_ground := is_on_floor()
-	var target_mult := _target_multiplier(sprinting)
+	var target_mult := _target_multiplier(sprinting) * (0.5 if hidden_body() else 1.0)
 	vel.x = MovementCore.horizontal_step(vel, self, move_input, target_mult,
 		on_ground, dt)
 
@@ -160,13 +151,15 @@ func _physics_process(delta: float) -> void:
 	_swap_cd -= dt
 	_coyote -= dt
 	if on_ground:
-		_coyote = MovementTuning.I.coyote
+		wind = Main.I.expedition.has(0) and dash<=0
+		dash_ready = dash <= 0
+		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(8) else 0.0)
 		_jump_cut = false
 		_climb_budget = (1.0 if def.can_climb else 0.0) * MovementTuning.I.climb_units * Geometries.UNIT_PX
 
 	var wall_normal := MechanismSurface.world_wall_normal(self)
 	var cling := def.can_climb and not on_ground and gravity_dir > 0 \
-		and wall_normal.x != 0.0 and move_input.x * wall_normal.x < -0.25
+		and move_input.dot(wall_normal) < -0.25 and vel.y >= -MovementTuning.I.climb_up
 	if cling:
 		_climbing = true
 		_climb_side = -1 if wall_normal.x > 0.0 else 1
@@ -187,6 +180,7 @@ func _physics_process(delta: float) -> void:
 		if on_ground or _coyote > 0.0:
 
 			vel.y = -jump_power * _top_boost_ratio() * gravity_dir
+			rider_of = null
 			_jump_buffer = 0.0
 			_coyote = 0.0
 			_jump_cut = false
@@ -205,56 +199,54 @@ func _physics_process(delta: float) -> void:
 			and (on_ground or _coyote > 0.0) and _swap_cd <= 0.0:
 		vel = _perform_swap(vel)
 
-		if Main.I != null:
-			Main.I.hud_swap_flash()
 
-	if not _jump_cut and def.can_jump and not jump_held \
+	if not _jump_cut and not spring_jump and def.can_jump and not jump_held \
 			and vel.y * gravity_dir < -def.jump_v * MovementTuning.I.jump_cut_ratio:
 		vel.y *= MovementTuning.I.jump_cut_mult
 		_jump_cut = true
 
-	vel.y = clampf(vel.y, -MovementTuning.I.max_fall, MovementTuning.I.max_fall)
+	if not spring_jump:
+		vel.y = clampf(vel.y, -MovementTuning.I.max_fall, MovementTuning.I.max_fall)
 
 	if rider_of != null and is_instance_valid(rider_of) \
 			and gravity_dir > 0 and vel.y * gravity_dir >= 0.0:
 		if move_input.x == 0.0:
 			vel.x = 0.0
-		if rider_of.is_on_floor() or rider_of.velocity.y * gravity_dir < 0.0:
-			vel.y = rider_of.velocity.y
+		if rider_of.is_on_floor() or rider_of.velocity.y * gravity_dir > 0.0:
+			vel.y = -rider_of.velocity.y * Geometries.UNIT_PX
 
+	if dash > 0:
+		dash = maxf(0, dash - dt)
+		vel = Vector2(1020 * facing, 0)
+		Main.I.abilities.trail(self)
+	vel = Main.I.abilities.swing(self, vel, dt)
 	var impact := absf(vel.y)
 	var was_floor := _was_on_floor
-	var prev_x := position.x
-	velocity = vel
-	if debug_probe:
-		print("PHY pre f=", Engine.get_physics_frames(), " vel=", velocity.snapped(Vector2(1, 1)))
+	var before := position
+	velocity = Vector3(vel.x, -vel.y, 0.0) / Geometries.UNIT_PX
 	move_and_slide()
-	vel = velocity
-	if debug_probe:
-		print("PHY post f=", Engine.get_physics_frames(), " vel=", velocity.snapped(Vector2(1, 1)),
-			" slides=", get_slide_collision_count(), " floor=", is_on_floor(),
-			" deg=%.0f" % rad_to_deg(get_floor_angle() if is_on_floor() else 0.0))
+	vel = _planar_velocity()
 	if not is_on_floor() and was_floor and vel.y * gravity_dir > 0:
-		_coyote = MovementTuning.I.coyote
+		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(8) else 0.0)
 
 	var now_on_floor := is_on_floor()
 	if was_floor and not now_on_floor:
-		_air_jumps_left = AIR_JUMPS
+		_air_jumps_left = AIR_JUMPS + int(Main.I.expedition.has(1))
 
 	var landed := now_on_floor and not was_floor
 	if landed:
+		Main.I.expedition.landed(self)
 		if now_on_floor:
 			_air_jumps_left = 0
 
-		if Main.I != null and Main.I.backdrop != null:
-			Main.I.backdrop.pulse_land(impact)
-		if impact > 620.0:
-			if Main.I != null and Main.I.camera_rig != null:
-				Main.I.camera_rig.kick(minf(1.6 + impact / 420.0, 4.6))
-			if not SettingsManager.reduced_motion:
-				PlayerCosmetics.land_dust(self, impact)
+		spring_jump = false
+		if impact > 620 and not SettingsManager.reduced_motion:
+			PlayerCosmetics.land_dust(self, impact)
+		if impact > 300:
+			Sfx.play_note(def.note, false, 0.16)
+			Main.I.sound.play("leaf",position.x, -24.0 + minf(impact/100,8.0),1.23 - def.height_units()*0.35)
 		var eff_bounce := effective_bounce()
-		var carrying := _has_riders()
+		var carrying := _has_riders() or _standing_on_player()
 		if carrying or impact <= MovementTuning.I.bounce_min or eff_bounce <= 0.0:
 
 			if absf(vel.y) < 5.0:
@@ -271,7 +263,7 @@ func _physics_process(delta: float) -> void:
 				if _swap_air:
 					restitution *= MovementTuning.I.swap_settle
 			vel.y = -impact * restitution * gravity_dir
-			velocity = vel
+			velocity.y = -vel.y / Geometries.UNIT_PX
 			_squash(0.72, 1.3)
 			Sfx.play("bounce", 0.0, _note_pitch())
 		_swap_air = false
@@ -287,24 +279,34 @@ func _physics_process(delta: float) -> void:
 			new_rider = collider
 			break
 	rider_of = new_rider
+	if rider_of and rider_of.armed:
+		Main.I.abilities.launch(self, rider_of)
+		rider_of = null
 
-	var carry_dx := position.x - prev_x
-	if carry_dx != 0.0:
-		for p in Main.I.players:
-			if p != self and is_instance_valid(p) and p.rider_of == self \
-					and not p.dying and p.gravity_dir > 0 and p.input_x == 0.0:
-				p.position.x += carry_dx
-				p.velocity.x = velocity.x
+	var shift := position - before
+	for p: Player in Main.I.players:
+		if p.rider_of != self or p.dying or p.gravity_dir < 0:
+			continue
+		if p.input_x == 0.0:
+			p.position.x += shift.x
+			p.velocity.x = velocity.x
 
-	MechanismSurface.piano_step(self, vel)
-
-	PlayerCosmetics.update_trail(self, vel)
+	if is_on_floor() and not hidden_body() and not rider_of:
+		safe_point = position
 	PlayerCosmetics.squash_recover(self, dt)
 
 
+func leaps_left() -> int:
+	if locked() or dying:
+		return 0
+	return 2+int(Main.I.expedition.has(1)) if is_on_floor() or _coyote>0 else _air_jumps_left
+
+func has_leap() -> bool:
+	return leaps_left()>0 if def.can_jump else _swap_cd<=0 and (is_on_floor() or _coyote>0)
+
 func _perform_swap(vel: Vector2) -> Vector2:
 	gravity_dir *= -1
-	up_direction = Vector2(0, -gravity_dir)
+	up_direction = Vector3.UP * gravity_dir
 	vel.y = MovementTuning.I.swap_launch * gravity_dir
 	_swap_buffer = 0.0
 	_swap_cd = MovementTuning.I.swap_cooldown
@@ -346,7 +348,7 @@ func _overload_jump_ratio() -> float:
 
 func _top_boost_ratio() -> float:
 	if rider_of != null and is_instance_valid(rider_of) and rider_of.def.can_top_boost:
-		return sqrt(MovementTuning.I.top_boost_height_ratio)
+		return sqrt(MovementTuning.I.top_boost_height_ratio) * Main.I.abilities.top_jump()
 	return 1.0
 
 
@@ -370,51 +372,25 @@ func _has_riders() -> bool:
 func apply_speed_gate() -> void:
 	var was := speed_buffed
 	speed_buffed = true
-	var cap := _target_multiplier(true) * MovementTuning.I.run_speed
-	if absf(velocity.x) > 20.0:
-		velocity.x = signf(velocity.x) * maxf(absf(velocity.x), cap)
-	elif facing != 0.0:
-		velocity.x = facing * cap
+	var cap := _target_multiplier(true) * MovementTuning.I.run_speed / Geometries.UNIT_PX
+	var direction := signf(velocity.x) if absf(velocity.x) > 0.2 else facing
+	velocity.x = direction * maxf(absf(velocity.x), cap)
 	if not was:
 		Sfx.play("buff")
-		if Main.I != null:
-			Main.I.notify_buff(_target_multiplier(true), def)
 
 
-## 惩罚门(risk/reward):清空当前冲刺增益 + 按门体系数刹速。
-## 数值由 SpeedGate.penalty_speed_scale 下发(机制实例参数,非 tuning schema)。
-func apply_penalty_gate(speed_scale: float) -> void:
-	speed_buffed = false
-	velocity.x *= clampf(speed_scale, 0.05, 1.0)
+func hidden_body() -> bool:
+	return index != 4 and (phase or forced_phase or silence > 0)
 
+func locked() -> bool:
+	return armed or silence > 0
 
-func _src() -> InputSource:
-	if input_source == null:
-		input_source = InputSource.local(0)
-	return input_source
-
-
-func net_apply_state(pos: Vector2, vel: Vector2, gdir: int, face: float, flags: int) -> void:
-	_net_pos = pos
-	_net_vel = vel
-	gravity_dir = gdir
-	up_direction = Vector2(0, -gravity_dir)
-	facing = face
-	speed_buffed = speed_buffed or (flags & 1) != 0
-
-
-func _net_follow(dt: float) -> void:
-	position += velocity * dt
-	var err := _net_pos - position
-	position += err * (1.0 - exp(-14.0 * dt))
-	velocity = _net_vel
-	input_x = 0.0
-	if absf(velocity.x) > 12.0:
-		facing = signf(velocity.x)
-	MechanismSurface.piano_cosmetic(self)
-	PlayerCosmetics.squash_recover(self, dt)
-	PlayerCosmetics.update_trail(self, velocity)
-
+func _standing_on_player() -> bool:
+	for n in get_slide_collision_count():
+		var hit := get_slide_collision(n)
+		if hit.get_collider() is Player and hit.get_normal().dot(up_direction) > 0.7:
+			return true
+	return false
 
 func _squash(sx: float, sy: float) -> void:
 	_squash_x = sx
@@ -422,58 +398,58 @@ func _squash(sx: float, sy: float) -> void:
 
 
 func die() -> void:
-	if dying or in_exit or arrived:
+	if dying:
 		return
 	dying = true
 	Sfx.play("die", 0.0, _note_pitch())
 	PlayerCosmetics.death_burst(self)
-	if Main.I != null and Main.I.camera_rig != null:
-		Main.I.camera_rig.kick(7.0)
-	if Main.I != null and Main.I.backdrop != null:
-		Main.I.backdrop.pulse_death()
+	collision_layer = 0
 	var tw := create_tween()
-	# 死亡-重试总链 ≤0.35s:淡出 0.10 + 淡入 0.15,且淡入开始即
-	# 恢复可操作(dying=false,见 _reset_for_respawn)——速通节奏
-	# 不被死亡演出拖住(原 0.20+0.26≥0.5s)。
-	tw.tween_property(self, "modulate:a", 0.0, 0.10)
+	tw.tween_property(self, "opacity", 0.0, 0.10)
 	tw.tween_callback(_reset_for_respawn)
-	tw.tween_property(self, "modulate:a", 1.0, 0.15)
+	tw.tween_property(self, "opacity", 1.0, 0.15)
 	tw.tween_callback(_finish_respawn)
 	Main.I.on_player_died(self)
 
 
 func _reset_for_respawn() -> void:
-	# 位置已回 spawn 点,淡入开始即恢复可操作;记录点语义不变
-	# (spawn_pos 由信标/初始点决定,此处不回退到关卡起点)。
 	dying = false
-	position = spawn_pos
-	rider_of = null
-	velocity = Vector2.ZERO
-	gravity_dir = def.gravity_dir
-	up_direction = Vector2(0, -gravity_dir)
-	speed_buffed = false
-	_swap_air = false
-	_air_jumps_left = 0
-	_climbing = false
-	_climb_budget = MovementTuning.I.climb_units * Geometries.UNIT_PX
-	_squash_x = 1.0
-	_squash_y = 1.0
-	for t in _piano_touch:
-		t.release(index)
-	_piano_touch.clear()
-	_trail.clear()
-
+	recall_to(Main.I.devices.respawn_for(self))
 
 func _finish_respawn() -> void:
 	dying = false
-	Main.I.on_respawn_done()
+	_squash(1.18, 0.86)
 
 
-func recall_to(pos: Vector2) -> void:
-	position = pos
-	velocity = Vector2.ZERO
+func recall_to(pos: Vector3) -> void:
+	for other in get_collision_exceptions():
+		if other:
+			remove_collision_exception_with(other)
+	position = Vector3(pos.x, pos.y, PLANE_Z)
+	force_update_transform()
+	phase = false
+	forced_phase = false
+	outlined = 0
+	silence = 0
+	charging = 0
+	armed = false
+	spring_jump = false
+	dash = 0
+	dash_ready = true
+	wind = false
+	speed_buffed = false
+	rider_of = null
+	skiing = false
+	safe_point = position
+	_was_on_floor = false
+	# A roster reset can exchange two occupied positions during one Jolt tick.
+	settling = true
+	collision_layer = 0
+	collision_mask = 5
+	reset_physics_interpolation()
+	velocity = Vector3.ZERO
 	gravity_dir = def.gravity_dir
-	up_direction = Vector2(0, -gravity_dir)
+	up_direction = Vector3.UP * gravity_dir
 	_swap_air = false
 	_swap_buffer = 0.0
 	_swap_cd = 0.0
@@ -482,71 +458,5 @@ func recall_to(pos: Vector2) -> void:
 	_air_jumps_left = 0
 	_coyote = 0.0
 	_climb_budget = MovementTuning.I.climb_units * Geometries.UNIT_PX
-	_trail.clear()
+	$Trail.emitting = false
 	_squash(1.15, 0.88)
-
-
-var arrived_door: ExitDoor
-
-
-func arrive_at(door: ExitDoor) -> void:
-	if arrived or in_exit or dying:
-		return
-	arrived = true
-	arrived_door = door
-	Sfx.play("arrive")
-	var tw := create_tween()
-	tw.tween_property(self, "position:x", door.position.x, 0.22) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	Main.I.on_player_arrived(self)
-
-
-func depart_exit() -> void:
-	if in_exit or dying:
-		return
-	arrived = false
-	arrived_door = null
-	Main.I.on_player_departed(self)
-
-
-func enter_exit(door: ExitDoor) -> void:
-	if in_exit or dying:
-		return
-	in_exit = true
-	is_active = false
-	arrived = false
-	velocity = Vector2.ZERO
-	Sfx.play("enter")
-
-	var burst := CPUParticles2D.new()
-	burst.one_shot = true
-	burst.emitting = true
-	burst.amount = 22
-	burst.lifetime = 0.7
-	burst.explosiveness = 1.0
-	burst.spread = 180.0
-	burst.gravity = Vector2(0, 200 * gravity_dir)
-	burst.initial_velocity_min = 60.0
-	burst.initial_velocity_max = 170.0
-	burst.scale_amount_min = 2.0
-	burst.scale_amount_max = 4.0
-	burst.color = def.color
-	burst.finished.connect(burst.queue_free)
-	door.add_child(burst)
-
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(self, "position", door.position + Vector2(0, 4 * gravity_dir), 0.4) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(self, "shrink", 0.08, 0.42) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(self, "modulate:a", 0.15, 0.42)
-	tw.chain().tween_callback(func() -> void: visible = false)
-	Main.I.on_player_exited(self)
-
-
-func _draw() -> void:
-	if shrink <= 0.09:
-		return
-	var size := Vector2(def.size.x * _squash_x, def.size.y * _squash_y) * shrink
-	PlayerCosmetics.draw(self, size)

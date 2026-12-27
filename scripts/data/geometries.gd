@@ -8,6 +8,9 @@ const PATHS: Array[String] = [
 	"res://data/characters/dash.tres",
 	"res://data/characters/spring.tres",
 	"res://data/characters/fall.tres",
+	"res://data/characters/phase.tres",
+	"res://data/characters/chalk.tres",
+	"res://data/characters/knot.tres",
 ]
 
 static var ALL: Array[GeometryDef] = []
@@ -22,10 +25,3 @@ static func _static_init() -> void:
 
 static func get_def(index: int) -> GeometryDef:
 	return ALL[clampi(index, 0, ALL.size() - 1)]
-
-
-static func by_weight() -> Array:
-	var copy := ALL.duplicate()
-	copy.sort_custom(func(a: GeometryDef, b: GeometryDef) -> bool:
-		return a.weight > b.weight)
-	return copy

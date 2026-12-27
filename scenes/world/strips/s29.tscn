@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="回音穹顶" type="Node3D"]
+script = ExtResource("root")
+length = 31.0
+cast = PackedInt32Array(1, 0)
+hint = "从黄头顶起跳，三秒内再次借力可以跳得更高。向前奏响琴砖。"
+landmark = "回音穹顶"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 14
+height = 0.53
+
+[node name="thin_2" type="Node3D" parent="."]
+position = Vector3(8.4, 4.05, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 4.9
+height = 0.15
+
+[node name="pad_3" type="Node3D" parent="."]
+position = Vector3(10.2, 4.05, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+pigment = 0
+
+[node name="door_4" type="Node3D" parent="."]
+position = Vector3(13.7, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "boost"
+
+[node name="floor_5" type="Node3D" parent="."]
+position = Vector3(14, 1.25, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.53
+
+[node name="door_6" type="Node3D" parent="."]
+position = Vector3(15, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="keys_7" type="Node3D" parent="."]
+position = Vector3(16.2, 1.25, 0)
+script = ExtResource("piece")
+kind = "keys"
+width = 1.52
+height = 0.14
+circuit = "B"
+order = 1
+note = "F4"
+
+[node name="floor_8" type="Node3D" parent="."]
+position = Vector3(20, 0.75, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.53
+
+[node name="keys_9" type="Node3D" parent="."]
+position = Vector3(21, 0.75, 0)
+script = ExtResource("piece")
+kind = "keys"
+width = 1.52
+height = 0.14
+circuit = "B"
+order = 2
+note = "A4"
+
+[node name="floor_10" type="Node3D" parent="."]
+position = Vector3(25, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.53
+
+[node name="keys_11" type="Node3D" parent="."]
+position = Vector3(25.6, 0, 0)
+script = ExtResource("piece")
+kind = "keys"
+width = 1.52
+height = 0.14
+circuit = "B"
+order = 3
+note = "C5"
+
+[node name="door_12" type="Node3D" parent="."]
+position = Vector3(28, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"
+
+[node name="mark_13" type="Node3D" parent="."]
+position = Vector3(11.58, 5.8, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

@@ -1,0 +1,145 @@
+extends RefCounted
+## Screen-printed paper models. Local units are points on a 720-high plate.
+## Draw behind the ivory play surface. No prop doubles as a collision edge.
+const DARK := Ink.NIGHT
+const CREAM := Ink.PAPER
+const PIGMENTS := ["f64033","ffd348","4caaff","c792ff","fff4e3","ff8742"]
+
+static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, solved: int) -> void:
+	if act==6:
+		return
+	var unit := size.y/720.0
+	var c := Color(PrintArt.TINT[act])
+	var rim := DARK.lerp(c,0.39)
+	var face := DARK.lerp(c,0.13)
+	var width := size.x / unit
+	var drift := x*40
+	if act==4:
+		freight(g,unit,drift,width,t,rim,face,c)
+		return
+	for k in range(floori((drift-420)/800),ceili((drift+width+420)/800)):
+		var at := Vector2(k*800.0-drift,390.0 + 92*sin(43*k))
+		var lit := Color(c,0.45 if solved==0 else 0.82)
+		var s := 0.72 if k%2==0 else 1.0
+		g.draw_set_transform(at*unit,0,Vector2.ONE*s*unit)
+		match act:
+			0: # Twin impression rollers
+				for j in 2:
+					var p := Vector2(j*123-60,j*58)
+					g.draw_line(p,p+Vector2(0,640),DARK,37)
+					g.draw_line(p,p+Vector2(0,640),face,22)
+					g.draw_circle(p,72,DARK,true,-1,true)
+					g.draw_circle(p,54,face,true,-1,true)
+					g.draw_arc(p,66,0,TAU,64,rim,2,true)
+					g.draw_arc(p,45,0,TAU,64,rim,1,true)
+					for i in 12:
+						var d := Vector2.from_angle(i*PI/6+t*(0.22-j*0.44))
+						g.draw_line(p+d*18,p+d*41,rim,5,true)
+					g.draw_circle(p,9,lit)
+				for j in 3:
+					var a := Vector2(-114,-86+j*7)
+					g.draw_line(a,a+Vector2(235,111),rim,3,true)
+			1: # Bellows and chime hammers
+				for j in 7:
+					var a := Vector2(j*25-75,-36-132*absf(sin(j*0.38+k)))
+					g.draw_line(a,Vector2(a.x,665),DARK,22)
+					g.draw_line(a,Vector2(a.x,665),face,15)
+					g.draw_line(a-Vector2(6,0),a+Vector2(6,22),rim,2)
+					var lift := 36*pow(maxf(0,sin(j*0.72+t*1.6)),5)
+					var b := a-Vector2(0,16+lift)
+					g.draw_line(a,b,rim,1)
+					g.draw_circle(b,5,lit if lift>12 else rim,true,-1,true)
+			2: # Light houses sweeping the mist
+				var p := Vector2(0,-101)
+				PrintArt.face(g,[-23,-86,23,-86,43,670,-43,670],DARK)
+				for i in 7:
+					g.draw_rect(Rect2(-12,-50+i*51,4,20),rim)
+				g.draw_set_transform((at+p*s)*unit,0.34*sin(t*0.6+k)+PI*(k%2),Vector2.ONE*unit*s)
+				PrintArt.face(g,[0,0,490,-96,490,68],Color(c,0.074))
+				g.draw_circle(Vector2.ZERO,31,DARK,true,-1,true)
+				g.draw_arc(Vector2.ZERO,24,0,TAU,40,rim,2,true)
+				g.draw_arc(Vector2.ZERO,17,-1,1,16,lit,4,true)
+				g.draw_circle(Vector2.ZERO,6,lit)
+			3: # Folded birch, with two-colour leaves
+				for j in 3:
+					g.draw_set_transform(at*unit,0,Vector2.ONE*s*unit)
+					var p := Vector2(j*101-100,j*55-147)
+					g.draw_line(p,Vector2(p.x,665),DARK,10)
+					for i in 6:
+						g.draw_set_transform(at*unit,0,Vector2.ONE*s*unit)
+						var side := 1 if i%2 else -1
+						var q := p+Vector2(0,i*40)
+						g.draw_line(q,q+Vector2(side*51,-51),rim,2,true)
+						g.draw_set_transform((at+(q+Vector2(side*51,-51))*s)*unit,side*0.65+sin(t+i)*0.09,Vector2.ONE*s*unit)
+						PrintArt.face(g,[0,15,-18,-21,0,-55],face)
+						PrintArt.face(g,[0,15,16,-18,0,-55],rim)
+			5:
+				for j in 3:
+					var r := 102+j*24
+					var a := (j+1)*t*0.12+i_sign(k)*j*1.6
+					g.draw_arc(Vector2.ZERO,r,0,TAU,96,rim,1,true)
+					g.draw_arc(Vector2.ZERO,r,a,a+0.71,30,rim,7,true)
+					g.draw_circle(Vector2.from_angle(a)*r,6,lit)
+				for j in 36:
+					var v := Vector2.from_angle(j*PI/18)
+					g.draw_line(v*164,v*(181 if j%3==0 else 170),rim,2,true)
+	g.draw_set_transform(Vector2.ZERO)
+
+## Continuous cables remain attached to the pylons and trolley wheels as they scroll.
+static func freight(g: Node2D, unit: float, drift: float, width: float, t: float, rim: Color, face: Color, ink: Color) -> void:
+	g.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*unit)
+	var first := floori(drift/700)-1
+	for k in range(first,ceili((drift+width)/700)+1):
+		var a := Vector2(k*700-drift,199+68*sin(k*2.1))
+		var b := Vector2((k+1)*700-drift,199+68*sin((k+1)*2.1))
+		for i in [-1,1]:
+			var foot := Vector2(a.x+39*i,782)
+			g.draw_line(a,foot,DARK,11,true)
+			g.draw_line(a,foot,face,6,true)
+			g.draw_line(a+Vector2(0,3*i),b+Vector2(0,3*i),rim,1.5,true)
+		g.draw_line(a-Vector2(23,0),a+Vector2(23,0),rim,5,true)
+		var pos := a.lerp(b,fposmod(t/29.0,1))
+		g.draw_line(pos,pos+Vector2(0,29),rim,3,true)
+		g.draw_rect(Rect2(pos+Vector2(-32,28),Vector2(64,46)),DARK)
+		for j in 4:
+			var shade := Color(ink,0.53) if j==2 else rim
+			g.draw_rect(Rect2(pos+Vector2(-27+j*14,33),Vector2(11,17)),shade)
+	g.draw_set_transform(Vector2.ZERO)
+
+static func i_sign(k: int) -> float:
+	return -1.0 if k%2 else 1.0
+
+## Six individual origami folds. Each petal has a return fold and a ridge.
+static func flower(g: Node2D, center: Vector2, s: float, t: float, count: int, alpha := 1.0) -> void:
+	for i in count:
+		var rot := PI/3*i + sin(t*0.63)*0.043
+		var col := Color(PIGMENTS[i],alpha)
+		var breath := 1.0+sin(t*0.83+i*0.72)*0.018
+		g.draw_set_transform(center,rot,Vector2(1.0,breath)*s)
+		PrintArt.face(g,[1,-4, -39,-66,-10,-112,18,-125,35,-72],Color(DARK,0.39*alpha))
+		PrintArt.face(g,[0,-2,-39,-71,-9,-118],col)
+		PrintArt.face(g,[0,-2,-9,-118,19,-130],col.lightened(0.18))
+		PrintArt.face(g,[0,-2,19,-130,35,-75],col.darkened(0.26))
+		PrintArt.face(g,[0,-2,35,-75,17,-58],col.darkened(0.53))
+		PrintArt.face(g,[0,-2,-39,-71,-9,-48],col.darkened(0.21))
+		g.draw_line(Vector2(0,-4),Vector2(-9,-118),Color(CREAM,0.40*alpha),1.2,true)
+	g.draw_set_transform(Vector2.ZERO)
+	var core := PackedVector2Array()
+	for j in 6:
+		core.append(center+Vector2.from_angle(PI*j/3)*s*14)
+	g.draw_colored_polygon(core,Color(DARK,alpha))
+	g.draw_colored_polygon(PackedVector2Array([center-Vector2(0,10*s),center+Vector2(8,0)*s,center+Vector2(0,10*s),center-Vector2(8,0)*s]),Color(CREAM,alpha))
+
+static func blossom(g: Node2D, base: Vector2, size: float, t: float, count: int, opened: float) -> void:
+	var stem := Color("a49662")
+	var center := base + Vector2(-0.48+0.05*sin(t*0.8),-2.0-0.42*opened)*size
+	var bend := base + Vector2(-0.12,-1.34)*size
+	g.draw_polyline(PackedVector2Array([base,bend,center]),stem,size*0.056,true)
+	for j in 2:
+		var side := 1 if j==0 else -1
+		var start := base.lerp(bend,0.27+0.3*j)
+		g.draw_set_transform(start,side*0.87,Vector2.ONE*size)
+		PrintArt.face(g,[0,0, -0.19,-0.49,0,-1.1],Color("637568"))
+		PrintArt.face(g,[0,0,0,-1.1,0.16,-0.74],Color("b3b07e"))
+	g.draw_set_transform(Vector2.ZERO)
+	flower(g,center,size*(0.46+0.54*opened)/105.0,t,count,0.91)

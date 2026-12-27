@@ -3,6 +3,7 @@
 
 # ===== 二进制文件:禁止 EOL 转换 / 文本 diff =====
 *.png binary
+*.wav binary
 *.gif binary
 *.webp binary
 *.jpg binary
@@ -17,3 +18,7 @@
 *.zip binary
 *.keystore binary
 *.jks binary
+*.res binary
+*.blend binary
+*.ogg binary
+*.mp4 binary

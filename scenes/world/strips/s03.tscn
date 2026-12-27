@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="回声井" type="Node3D"]
+script = ExtResource("root")
+length = 27.0
+cast = PackedInt32Array(1, 0)
+hint = "让黄停在高台前，换红落在黄头顶，再按跳跃借力。"
+landmark = "回声井"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 13
+height = 0.53
+
+[node name="thin_2" type="Node3D" parent="."]
+position = Vector3(9, 4.18, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 5.6
+height = 0.15
+
+[node name="pad_3" type="Node3D" parent="."]
+position = Vector3(11.1, 4.18, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "A"
+pigment = 0
+instruction = "红借黄起跳，在空中再跳一次，踩亮上方红板"
+
+[node name="door_4" type="Node3D" parent="."]
+position = Vector3(15, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "boost"
+
+[node name="door_5" type="Node3D" parent="."]
+position = Vector3(16, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="lift_6" type="Node3D" parent="."]
+position = Vector3(5, 1.46, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 2.1
+height = 0.24
+circuit = "A"
+
+[node name="lift_7" type="Node3D" parent="."]
+position = Vector3(7.2, 2.87, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 1.8
+height = 0.24
+circuit = "A"
+
+[node name="floor_8" type="Node3D" parent="."]
+position = Vector3(13, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.7
+height = 0.53
+
+[node name="thin_9" type="Node3D" parent="."]
+position = Vector3(12, 5, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.2
+height = 0.15
+
+[node name="floor_10" type="Node3D" parent="."]
+position = Vector3(21, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.53
+
+[node name="mark_11" type="Node3D" parent="."]
+position = Vector3(13.28, 5.6, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

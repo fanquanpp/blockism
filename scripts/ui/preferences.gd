@@ -1,0 +1,246 @@
+extends RefCounted
+## Actions are stable ids. Filtering desktop-only rows never changes saved options.
+const NAMES := ["显示与画质","声音","操作手感","触屏布局","辅助功能","键盘映射"]
+const ICONS := ["floor","keys","speed","pad","eye","jump"]
+const GROUPS := [
+	["window_mode","resolution","quality","frames","vsync"],
+	["master","music","sfx","muted","idle_mute"],
+	["deadzone","swap_buttons","stick_nav","auto_hide"],
+	["touch","lefty","fixed","size","alpha","layout"],
+	["notes","text_scale","contrast","reveal","echo","reduce"],
+	["left","right","jump","skill","prev","next","recall"]
+]
+const LABEL := {
+	"window_mode":"窗口模式","resolution":"窗口分辨率","quality":"渲染品质","frames":"帧率上限","vsync":"垂直同步",
+	"master":"主音量","music":"音乐","sfx":"交互与环境音","muted":"静音","idle_mute":"切到后台时静音",
+	"deadzone":"手柄摇杆死区","swap_buttons":"互换手柄跳跃与能力","stick_nav":"左摇杆浏览菜单","auto_hide":"自动隐藏按键提示",
+	"touch":"用鼠标模拟触控","lefty":"左手操作","fixed":"固定摇杆","size":"按键大小","alpha":"按键不透明度","layout":"编辑按键位置",
+	"notes":"动作与机关提示","text_scale":"提示文字大小","contrast":"高对比","reveal":"常显隐桥","echo":"失足残影","reduce":"减弱动态",
+	"left":"向左","right":"向右","jump":"跳跃 / 翻转","skill":"角色能力","prev":"上一个同伴","next":"下一个同伴","recall":"召回全队"
+}
+const NOTES := {
+	"window_mode":"F11 可在窗口与全屏间切换。",
+	"resolution":"调整后进入窗口模式，过大的窗口会按屏幕等比缩小。",
+	"quality":"省电降低渲染负担，精细增强边缘抗锯齿与纸面细节。",
+	"frames":"固定物理步长。实际帧率还受设备性能与屏幕刷新率限制。",
+	"vsync":"画面出现撕裂时建议开启，关闭可以减少部分设备的输入延迟。",
+	"master":"同时控制配乐、机关、纸张与环境声音。","music":"调整配乐音量。","sfx":"包括跳跃、同伴、机关与城市里的声音。",
+	"muted":"保留音量设置，关闭所有声音。","idle_mute":"切回游戏时自动恢复原来的音量。",
+	"deadzone":"摇杆松手后仍会移动时，请调高数值。","swap_buttons":"菜单确认键保持不变。","stick_nav":"关闭后，仍可用方向键在菜单中移动。",
+	"auto_hide":"移动后收起按键说明。使用手柄时隐藏鼠标按钮。",
+	"touch":"在电脑上显示触屏布局。使用手柄时自动收起。","lefty":"镜像摇杆、动作键与同伴位置。",
+	"fixed":"关闭后，在移动区域按下即可放置摇杆。","size":"摇杆、同伴与动作键将一起调整。","alpha":"调低数值可以让更多场景透过按钮。",
+	"layout":"用手指拖动按键。松手保存，重叠的位置会自动退回。",
+	"notes":"停步片刻会显示当前机关的线索。","text_scale":"调整游戏中字幕与解谜提示的字号。","contrast":"压暗场景背景，突出可站立的边缘。",
+	"reveal":"让隐桥始终保持可见。","echo":"显示失足前的轨迹和重跑同路线时的最佳身影。","reduce":"减少视差、漂浮与界面动画。",
+}
+const PALETTE := [Ink.BLUE,Ink.GOLD,Ink.MINT,Color("eea480"),Color("c6a3ff"),Ink.PAPER]
+const PAPER := Ink.PAPER
+const DARK := Ink.NIGHT
+var group := 0
+var saved := {}
+var key_capture := ""
+var warning := ""
+var confirm := 0.0
+var slider := ""
+var finger := -100
+var previous := 0.0
+var was_muted := false
+const TRACK_X := 743.0
+const TRACK_LEN := 188.0
+
+func grab(g, action: String, id: int, at: Vector2) -> bool:
+	if slider or action not in SettingsManager.RANGES or absf(at.x-TRACK_X-TRACK_LEN/2)>TRACK_LEN/2+14:
+		return false
+	confirm = 0
+	finger = id
+	slider = action
+	previous = g.game.settings.option(action)
+	was_muted = g.game.settings.option("muted")
+	drag(g,id,at.x)
+	return true
+
+func drag(g, id: int, x: float) -> void:
+	if not slider or finger!=id:
+		return
+	var s: SettingsManager = g.game.settings
+	var r: Array = SettingsManager.RANGES[slider]
+	var step_value := lerpf(r[0],r[1],clampf((x-TRACK_X)/TRACK_LEN,0,1))
+	var v := clampf(snappedf(step_value,r[2]),r[0],r[1])
+	if is_equal_approx(s.option(slider),v):
+		return
+	# Update live sound and hit-test values, but write only on release.
+	s.cfg.set_value("access",slider,v)
+	if slider in ["master","music","sfx"]:
+		s.cfg.set_value("access","muted",false)
+		s.apply(slider)
+		if slider=="sfx":
+			Sfx.play("ui_slider",-4)
+
+func release(g, cancel := false) -> void:
+	if not slider:
+		return
+	var s: SettingsManager = g.game.settings
+	if cancel:
+		s.cfg.set_value("access",slider,previous)
+		s.cfg.set_value("access","muted",was_muted)
+		s.apply(slider)
+	else:
+		s.commit()
+	slider = ""
+	finger = -100
+
+func count() -> int:
+	return 5 if OS.has_feature("mobile") else 6
+
+func actions() -> Array:
+	var list: Array = GROUPS[group].duplicate()
+	if OS.has_feature("mobile"):
+		for key in ["resolution","window_mode","vsync","touch"]:
+			list.erase(key)
+	return list
+
+func change_group(g, n: int) -> void:
+	if key_capture or slider or n==group:
+		return
+	saved[group] = g.focus
+	confirm = 0
+	group = posmod(n,count())
+	g.focus = saved.get(group,0)
+	g.moved = 0
+	g.hot = ""
+	g.widgets.clear()
+	Sfx.play("ui_page",-6)
+
+func reset(g) -> void:
+	if confirm<=0:
+		confirm = 3
+		return
+	confirm = 0
+	var s: SettingsManager = g.game.settings
+	if group==5:
+		if s.cfg.has_section("bindings"):
+			s.cfg.erase_section("bindings")
+	else:
+		for key in actions():
+			if s.cfg.has_section_key("access",key):
+				s.cfg.erase_section_key("access",key)
+		if group==0:
+			s.cfg.set_value("access","fullscreen",false)
+			s.cfg.set_value("access","window_mode",0)
+			s.cfg.set_value("access","resolution",1)
+	s.apply()
+	s.commit()
+	Sfx.play("ui_toggle_on")
+
+func capture(g, code: int) -> void:
+	if code==KEY_ESCAPE or g.game.settings.rebind(key_capture,code):
+		key_capture = ""
+		warning = ""
+		return
+	warning = "按键已占用或被保留，请换一个键"
+	Sfx.play("ui_error")
+
+func step(g, key: String, direction: int) -> void:
+	confirm = 0
+	if key in SettingsManager.KEY_DEFAULTS:
+		key_capture = key
+		warning = ""
+		return
+	var s: SettingsManager = g.game.settings
+	var value = s.option(key)
+	if value is bool:
+		value = not value
+	elif key in SettingsManager.RANGES:
+		var r: Array = SettingsManager.RANGES[key]
+		value = clampf(snappedf(value+direction*r[2],r[2]),r[0],r[1])
+	else:
+		var total := 3
+		if key=="resolution":
+			total = SettingsManager.RESOLUTIONS.size()
+		if key=="frames":
+			total = SettingsManager.CAPS.size()
+		value = posmod(value+direction,total)
+	s.change(key,value)
+	if key=="sfx":
+		Sfx.play("ui_slider")
+
+func label(s: SettingsManager, key: String) -> String:
+	if key in SettingsManager.KEY_DEFAULTS:
+		return s.binding(key)
+	if key=="layout":
+		return "编辑"
+	var v = s.option(key)
+	match key:
+		"window_mode": return ["窗口","无边框全屏","独占全屏"][v]
+		"quality": return ["省电","标准","精细"][v]
+		"resolution":
+			var sz: Vector2i = SettingsManager.RESOLUTIONS[v]
+			return "%d × %d"%[sz.x,sz.y]
+		"frames":
+			return "跟随设备" if v==0 else "%d FPS"%SettingsManager.CAPS[v]
+	if v is bool:
+		return "开启" if v else "关闭"
+	return "%d%%"%roundi(v*100)
+
+func draw(g) -> void:
+	var s: SettingsManager = g.game.settings
+	var color: Color = PALETTE[group]
+	var list := actions()
+	g.paper_header("游戏设置","P R E F E R E N C E S")
+	var shortcut := "LB / RB  分类    方向键  调整    Y  恢复" if g.pad else "Q / E  分类     ← / →  调整     R  恢复"
+	if not g.touch():
+		Ink.text(g,Vector2(594,82),shortcut,18,Ink.MUTED)
+	if OS.has_feature("pc") and group==0 and DisplayServer.get_name()!="headless":
+		var window := DisplayServer.window_get_size()
+		Ink.text(g,Vector2(65,64+count()*68+112),"当前窗口    %d × %d"%[window.x,window.y],16,Ink.MUTED)
+	for i in count():
+		var r := Rect2(63,150+i*68,274,56)
+		var action := "group"+str(i)
+		var selected := i==group
+		var tint: Color = PALETTE[i]
+		var text := DARK if selected else PAPER
+		g.facet(r,tint if selected else (Color("364052") if g.hot==action else Color("252b37")),selected)
+		Ink.stamp(g,ICONS[i],r.position+Vector2(32,29),27,tint if not selected else DARK)
+		Ink.text(g,r.position+Vector2(64,36),NAMES[i],21,text,true)
+		Ink.text(g,r.position+Vector2(227,36),"0"+str(i+1),16,Color(text,0.72))
+		g.register(r,action)
+	g.draw_line(Vector2(366,155),Vector2(366,578),Color(color,0.32))
+	var index := clampi(g.focus,0,list.size()-1)
+	var spacing := minf(74,440.0/list.size())
+	for i in list.size():
+		var r := Rect2(396,151+i*spacing,812,spacing-8)
+		var key: String = list[i]
+		var active := index==i
+		var tone := Color("343e4c") if active else Color("202631")
+		if g.held.values().has(key) or slider==key:
+			tone = Color("47546a")
+		g.facet(r,tone,active)
+		var mid := r.get_center().y
+		var x := r.position.x
+		if active:
+			g.draw_rect(Rect2(x,r.position.y,5,r.size.y),color)
+			x += 7*g.ease_in()
+		Ink.text(g,Vector2(x+24,mid+8),LABEL[key],22,PAPER,active)
+		var value := label(s,key)
+		if key in SettingsManager.RANGES:
+			var ra: Array = SettingsManager.RANGES[key]
+			var p: float = inverse_lerp(ra[0],ra[1],s.option(key))
+			g.draw_rect(Rect2(TRACK_X,mid-2,TRACK_LEN,4),DARK)
+			g.draw_rect(Rect2(TRACK_X,mid-2,TRACK_LEN*p,4),color)
+			g.draw_rect(Rect2(TRACK_X-5+TRACK_LEN*p,mid-10,9,20),PAPER)
+		if key not in SettingsManager.KEY_DEFAULTS and key!="layout":
+			Ink.stamp(g,"back",Vector2(975,mid),22,Ink.MUTED)
+		Ink.stamp(g,"play",Vector2(1168,mid),22,color)
+		Ink.center(g,Vector2(1071,mid),value,20,color if active else PAPER,true,156)
+		g.register(r,key)
+	g.divider()
+	Ink.text(g,Vector2(66,660),NOTES.get(list[index],"确认后按下新按键。方向键等备用操作仍然可用。"),19,Ink.MUTED,false,876)
+	g.chip(Rect2(967,624,240,62),"确定恢复本组" if confirm>0 else "恢复本组默认","defaults",confirm>0)
+	if key_capture:
+		g.draw_rect(Rect2(-1000,-900,3400,2600),Color(DARK,0.86))
+		g.facet(Rect2(320,230,640,251),Color("28313e"),true)
+		Ink.center(g,Vector2(640,296),"为「"+LABEL[key_capture]+"」按下新按键",26,PAPER,true,580)
+		Ink.center(g,Vector2(640,356),warning if warning else "按 Esc 取消",20,Ink.GOLD,false,555)
+		g.widgets.clear()
+		g.chip(Rect2(546,394,188,59),"取消","cancel_capture")

@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="倒置街口" type="Node3D"]
+script = ExtResource("root")
+length = 30.0
+cast = PackedInt32Array(2, 3)
+hint = "蓝到顶面开启前闸。换紫越过第二面薄墙，从背面打开门。"
+landmark = "倒置街口"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 13
+height = 0.53
+
+[node name="floor_2" type="Node3D" parent="."]
+position = Vector3(0, 6.2299999999999995, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 13.4
+height = 0.43
+
+[node name="gravity_3" type="Node3D" parent="."]
+position = Vector3(9.4, 4.699999999999999, 0)
+script = ExtResource("piece")
+kind = "gravity"
+width = 1.2
+height = 1.2
+circuit = "A"
+pigment = 2
+
+[node name="door_4" type="Node3D" parent="."]
+position = Vector3(12.4, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="floor_5" type="Node3D" parent="."]
+position = Vector3(13, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 17
+height = 0.53
+
+[node name="wall_6" type="Node3D" parent="."]
+position = Vector3(17, 8, 0)
+script = ExtResource("piece")
+kind = "wall"
+width = 0.36
+height = 8
+circuit = "B"
+
+[node name="pad_7" type="Node3D" parent="."]
+position = Vector3(19.2, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "B"
+pigment = 3
+
+[node name="door_8" type="Node3D" parent="."]
+position = Vector3(22, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"
+
+[node name="ice_9" type="Node3D" parent="."]
+position = Vector3(23, 0, 0)
+script = ExtResource("piece")
+kind = "ice"
+width = 3.7
+height = 1.1
+
+[node name="mark_10" type="Node3D" parent="."]
+position = Vector3(10.78, 5.1, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

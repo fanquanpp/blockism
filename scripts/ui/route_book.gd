@@ -1,0 +1,322 @@
+extends RefCounted
+## Event-driven menu. Cache slot labels instead of reading files in draw().
+const Race = preload("res://scripts/journey/race_link.gd")
+const WHITE := Ink.PAPER
+const NAVY := Ink.NIGHT
+var xp
+var focus := 0
+var controls: Array = []
+var labels: Array[String] = []
+var address := ""
+var code := ""
+var route_input := ""
+var prompt := 0
+var host_text := ""
+var mode := ""
+
+func setup(expedition) -> void:
+	xp = expedition
+
+func page(ui, name: String) -> void:
+	xp.phase = name
+	xp.message = ""
+	focus = 0
+	ui.hot = ""
+	ui.widgets.clear()
+	ui.age = 0
+	if name=="files":
+		labels.clear()
+		for i in 3:
+			var c := ConfigFile.new()
+			var save := SettingsManager.Save.new()
+			save.restore(c,xp.slot_file(i))
+			var title := "新旅程"
+			if save.protected:
+				title = "存档已保护"
+			elif c.has_section("seen"):
+				title = Main.Chapters.data[int(c.get_value("story","next",0))].title+"   ·   刻印 %d"%SettingsManager.Save.count(c,"marks")
+			labels.append(("正在使用    " if i==xp.slot else "旅程 %d    "%(i+1))+title)
+	if name=="seed":
+		route_input = ""
+	if name=="connect":
+		prompt = 0
+		code = ""
+		address = ""
+	ui.queue_redraw()
+
+func options() -> Array:
+	match xp.phase:
+		"home":
+			if xp.game.running:
+				return ["resume","leave"]
+			return ["random","daily","seed","network","files"]
+		"draft": return ["gift0","gift1","gift2","skip"]
+		"files": return ["save0","save1","save2"]
+		"network": return ["host","join"]
+		"seed": return ["1","2","3","4","5","6","7","8","9","last","0","erase","run"]
+		"connect": return ["1","2","3","4","5","6","7","8","9",".","0","erase","field","submit"]
+		"waiting": return ["cancel"]
+		"result": return ["return"] if xp.in_race else ["retry","return"]
+		"confirm": return ["resume","return"]
+	return []
+
+func back(ui) -> void:
+	match xp.phase:
+		"waiting":
+			xp.link.close()
+			page(ui,"network")
+		"confirm","network","files","seed": page(ui,"home")
+		"connect": page(ui,"network")
+		"draft":
+			trigger(ui,"xp_skip")
+		"result":
+			trigger(ui,"xp_return")
+		_:
+			ui.open("pause" if xp.game.running else "title")
+			focus = 0
+
+func key(ui,k: int) -> void:
+	var list := options()
+	if list.is_empty():
+		return
+	if xp.phase=="seed":
+		if k==KEY_BACKSPACE:
+			trigger(ui,"xp_erase")
+			return
+		if k>=KEY_0 and k<=KEY_9:
+			trigger(ui,"xp_"+str(k-KEY_0))
+			return
+		if k==KEY_ENTER or k==KEY_KP_ENTER:
+			trigger(ui,"xp_run")
+			return
+	if xp.phase=="connect":
+		if k==KEY_PERIOD or k==KEY_KP_PERIOD:
+			trigger(ui,"xp_.")
+			return
+		if k==KEY_BACKSPACE:
+			trigger(ui,"xp_erase")
+			return
+		if k>=KEY_0 and k<=KEY_9:
+			trigger(ui,"xp_"+str(k-KEY_0))
+			return
+		if k==KEY_TAB:
+			trigger(ui,"xp_field")
+			return
+		if k==KEY_ENTER or k==KEY_KP_ENTER:
+			trigger(ui,"xp_submit" if prompt==1 else "xp_field")
+			return
+	var step := 3 if xp.phase in ["connect","seed"] else 1
+	match k:
+		KEY_UP,KEY_W: focus -= step
+		KEY_DOWN,KEY_S: focus += step
+		KEY_RIGHT,KEY_D,KEY_TAB: focus+=1
+		KEY_LEFT,KEY_A: focus-=1
+		KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
+			trigger(ui,"xp_"+list[posmod(focus,list.size())])
+			return
+		KEY_ESCAPE:
+			back(ui)
+			return
+		_: return
+	focus = posmod(focus,list.size())
+	ui.hot = ""
+	Sfx.play("ui_hover",-6)
+
+func trigger(ui,action: String) -> void:
+	var v := action.trim_prefix("xp_")
+	var game: Main = xp.game
+	if v not in options():
+		return
+	match v:
+		"resume": ui.open("play")
+		"leave": page(ui,"confirm")
+		"return":
+			game.to_title()
+			page(ui,"home")
+		"files","network","seed": page(ui,v)
+		"last":
+			route_input = "%08d"%int(game.settings.cfg.get_value("relay","last",xp.daily()))
+		"run":
+			if route_input.length()!=8 or route_input.to_int()<=0:
+				xp.message = "需要八位非零路线码"
+				return
+			xp.launch(route_input.to_int())
+		"save0","save1","save2":
+			game.to_title()
+			xp.use_slot(v.right(1).to_int())
+			if game.settings.failed or xp.slot!=v.right(1).to_int():
+				ui.open("expedition")
+			else:
+				focus = 0
+				ui.open("title")
+		"daily": xp.launch(xp.daily())
+		"random": xp.launch(xp.random_code())
+		"retry":
+			var seed_number: int = xp.course if xp.phase=="result" else int(game.settings.cfg.get_value("relay","last",xp.daily()))
+			xp.launch(clampi(seed_number,1,99999999))
+		"join": page(ui,"connect")
+		"cancel": back(ui)
+		"host":
+			host_text = Race.addresses()
+			xp.link.open(true,"",randi_range(1000,9999),xp.random_code())
+			if xp.link.peer:
+				page(ui,"waiting")
+			else:
+				xp.message = xp.link.error
+		"field": prompt=1-prompt
+		"submit":
+			if code.length()!=4 or not Race.local(address):
+				xp.message = "请检查地址和四位房间码"
+				return
+			xp.link.open(false,address,int(code),0)
+			if xp.link.peer:
+				page(ui,"waiting")
+			else:
+				xp.message = xp.link.error
+		"gift0","gift1","gift2","skip":
+			if xp.active and xp.phase=="draft":
+				if v!="skip":
+					xp.perks.append(xp.picks[v.right(1).to_int()])
+					Sfx.play("buff",-7)
+				xp.roll()
+		_:
+			if xp.phase=="seed":
+				if v=="erase":
+					route_input = route_input.left(maxi(0,route_input.length()-1))
+				elif route_input.length()<8 and v.is_valid_int():
+					route_input+=v
+				xp.message = ""
+				return
+			if xp.phase!="connect":
+				return
+			if prompt==0:
+				if v=="erase":
+					address=address.left(maxi(0,address.length()-1))
+				elif address.length()<15:
+					address+=v
+			elif v=="erase":
+				code=code.left(maxi(0,code.length()-1))
+			elif v!="." and code.length()<4:
+				code+=v
+
+func button(ui, box: Rect2, label: String, i: int) -> void:
+	var v: String = "xp_"+controls[i]
+	var chosen: bool = i==focus
+	ui.chip(box,label,v,chosen)
+
+func draw(ui) -> void:
+	var game: Main = xp.game
+	var cfg := game.settings.cfg
+	controls = options()
+	if mode!=xp.phase:
+		mode = xp.phase
+		focus = 0
+	var top := "旅程选项"
+	match xp.phase:
+		"seed": top = "同路挑战"
+		"files": top = "旅程存档"
+		"draft": top = "挑选回响"
+		"network","connect","waiting": top = "双人竞速"
+		"result": top = "穿过纸城"
+		"confirm": top = "返回标题"
+	ui.paper_header(top,"B L O C K I S M     /     R E L A Y")
+	var foot := "方向键选择    ·    确定进入    ·    返回退出" if not ui.touch() else "轻触纸签选择"
+	var pt := Vector2(91,188)
+	var note := ""
+	match xp.phase:
+		"home":
+			var scores := int(cfg.get_value("relay","count",0))
+			var daily := int(cfg.get_value("relay","daily",0)) if cfg.get_value("relay","date","")==str(xp.daily()) else 0
+			var names := ["随机共鸣","今日同路","输入路线码","局域网双人竞速","旅程存档   /   %d"%(xp.slot+1)]
+			if game.running:
+				names = ["继续行走","结束本次旅程"]
+			for i in controls.size():
+				button(ui,Rect2(67,158+86*i,374,72),names[i],i)
+			var title := "八折共鸣" if not game.running else game.section.landmark
+			Ink.text(ui,Vector2(518,205),title,35,WHITE,true)
+			for i in 8:
+				var loc := Vector2(545+i*81,267+(1-i%2)*20)
+				if i>0:
+					ui.draw_line(loc-Vector2(81,20 if i%2 else -20),loc,Ink.MUTED,2,true)
+				ui.draw_set_transform(loc,PI/4)
+				ui.draw_rect(Rect2(-16,-16,32,32),[PrintArt.RED,Ink.GOLD,Ink.BLUE,Ink.MINT][floori(i/2.0)])
+				ui.draw_set_transform(Vector2.ZERO)
+			if xp.active:
+				note = "本次路线  %08d    /    已过 %d 折"%[xp.course,xp.cursor]
+				foot = "本局强化    "
+				for id in xp.perks:
+					foot+=xp.GIFTS[id][0]+"    "
+			elif game.running:
+				note = "回到标题后，可以切换存档或发起竞速。"
+			else:
+				note = "从纸城抽出八段路，每两段选一次回响。\n刻印减时三秒，从第三次连续落地起，每跳减时 0.3 秒。\n每次失足加时两秒。同路线最佳身影会在重跑时出现。"
+				foot = "今日路线   %08d     /     今日最佳   %s     /     完成   %d 次"%[xp.daily(),xp.time_text(daily) if daily>0 else "—",scores]
+			ui.draw_multiline_string(Ui.BODY,Vector2(518,382),note,HORIZONTAL_ALIGNMENT_LEFT,640,22,6,Ink.MUTED)
+		"files":
+			for i in 3:
+				button(ui,Rect2(91,171+125*i,1070,96),labels[i],i)
+			foot = "切换不会删除进度。不同旅程分别保留刻印、记录和主线位置。"
+		"draft":
+			for i in 3:
+				var k: int = xp.picks[i]
+				var x := 67+i*388
+				var color: Color = [Ink.GOLD,Ink.BLUE,Ink.MINT][i]
+				ui.draw_rect(Rect2(x,161,356,348),Color(color,0.12 if i==focus else 0.055))
+				ui.draw_rect(Rect2(x,161,356,5),color)
+				Ink.stamp(ui,["dash","jump","timed","spring","knot","memory","mark","chalk","thin"][k],Vector2(x+178,236),77,color)
+				button(ui,Rect2(x+19,309,318,70),xp.GIFTS[k][0],i)
+				ui.draw_multiline_string(Ui.BODY,Vector2(x+31,431),xp.GIFTS[k][1],HORIZONTAL_ALIGNMENT_LEFT,300,20,3,WHITE)
+			button(ui,Rect2(900,530,300,60),"保留原有手感",3)
+			foot = "已经穿过 %d 折。选择一枚带走，或按返回保持现状。"%(xp.cursor+1)
+		"network":
+			Ink.text(ui,pt,"连接同一局域网，两台设备使用相同版本。",25)
+			button(ui,Rect2(93,239,515,113),"创建房间",0)
+			button(ui,Rect2(640,239,515,113),"输入地址加入",1)
+			Ink.text(ui,Vector2(92,449),"共享路线种子。对方显示为淡色身影，机关与同伴由各自控制。",22,Ink.MUTED)
+			foot = "双方就绪后自动倒数。竞速中暂停与选择回响仍然计时。仅在可信局域网使用。"
+		"seed":
+			Ink.text(ui,Vector2(91,226),"输入八位数字，走一次朋友走过的路。",24)
+			Ink.text(ui,Vector2(91,333),route_input.rpad(8,"_"),57,Ink.GOLD,true)
+			Ink.text(ui,Vector2(91,426),"今日路线     %08d"%xp.daily(),22,Ink.MUTED)
+			for i in 12:
+				var key_text: String = controls[i]
+				if i==9:
+					key_text = "上次" if cfg.has_section_key("relay","last") else "今日"
+				if i==11:
+					key_text = "退格"
+				button(ui,Rect2(712+i%3*153,169+82*floori(i/3.0),136,69),key_text,i)
+			button(ui,Rect2(712,499,442,71),"出发",12)
+			foot = "相同版本的路线码会生成相同的八段地形。"
+		"connect":
+			Ink.text(ui,Vector2(88,219),"房主地址",22,Ink.MUTED)
+			Ink.text(ui,Vector2(88,274),address+("_" if prompt==0 else ""),32,Ink.GOLD if prompt==0 else WHITE,true)
+			Ink.text(ui,Vector2(88,359),"房间码",22,Ink.MUTED)
+			Ink.text(ui,Vector2(88,414),code+("_" if prompt==1 else ""),32,Ink.GOLD if prompt==1 else WHITE,true)
+			for i in 12:
+				button(ui,Rect2(712+i%3*153,169+82*floori(i/3.0),136,69),controls[i] if i!=11 else "退格",i)
+			button(ui,Rect2(712,499,216,71),"切换输入",12)
+			button(ui,Rect2(944,499,211,71),"加入房间",13)
+			foot = "Tab 切换输入    ·    数字和小数点填写地址    ·    房间码为四位数字"
+		"waiting":
+			Ink.center(ui,Vector2(640,220),"等待另一名玩家" if xp.link.host else "正在连接房主",31,WHITE,true,900)
+			if xp.link.host:
+				Ink.center(ui,Vector2(640,306),host_text,26,WHITE,false,990)
+				Ink.center(ui,Vector2(640,389),"房间码   "+str(xp.link.pin),38,Ink.GOLD,true,880)
+			button(ui,Rect2(475,493,330,78),"离开房间",0)
+		"confirm":
+			Ink.center(ui,Vector2(640,274),"本局计时和回响会清空。主线进度仍保留。" if xp.active else "已记录主线位置，可以从标题继续。",26,WHITE,true,1020)
+			button(ui,Rect2(210,388,410,84),"继续行走",0)
+			button(ui,Rect2(658,388,410,84),"返回标题",1)
+		"result":
+			Ink.center(ui,Vector2(640,211),"路线   %08d     /     八折共鸣"%xp.course,22,Ink.MUTED,false,920)
+			Ink.center(ui,Vector2(640,299),xp.time_text(xp.score),65,Ink.GOLD,true,870)
+			Ink.center(ui,Vector2(640,380),"刻印  %d     ·     最长连跳  %d     ·     失足  %d"%[xp.seals.size(),xp.best_chain,xp.falls],23,WHITE,false,900)
+			if xp.in_race:
+				foot = "对方还在路上" if not xp.link.end_remote else "对方用时   "+xp.time_text(xp.link.end_remote)
+				button(ui,Rect2(450,472,380,84),"返回标题",0)
+			else:
+				button(ui,Rect2(210,470,410,84),"再跑一次",0)
+				button(ui,Rect2(655,470,410,84),"返回标题",1)
+				foot = "最佳用时   "+xp.time_text(xp.record)
+	ui.divider()
+	Ink.text(ui,Vector2(68,657),xp.message if xp.message else foot,20,Ink.GOLD if xp.message else Ink.MUTED,false,1120)

@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="燃烧的纸" type="Node3D"]
+script = ExtResource("root")
+length = 32.0
+cast = PackedInt32Array(0, 5)
+hint = "红在缺口上方冲刺，点燃虚线。换橙跳上火线，再去踩橙色纸片。"
+landmark = "燃烧的纸"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.53
+
+[node name="floor_2" type="Node3D" parent="."]
+position = Vector3(11.5, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7.5
+height = 0.53
+
+[node name="pigment_3" type="Node3D" parent="."]
+position = Vector3(15.9, 2.8, 0)
+script = ExtResource("piece")
+kind = "pigment"
+width = 2.1
+height = 0.18
+circuit = "A"
+pigment = 5
+
+[node name="door_4" type="Node3D" parent="."]
+position = Vector3(18, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="speed_5" type="Node3D" parent="."]
+position = Vector3(12, 0, 0)
+script = ExtResource("piece")
+kind = "speed"
+width = 3
+height = 1.1
+
+[node name="mover_6" type="Node3D" parent="."]
+position = Vector3(20.5, 0.4, 0)
+script = ExtResource("piece")
+kind = "mover"
+width = 2.5
+height = 0.39
+travel = Vector2(3.7, 1.2)
+period = 4
+
+[node name="floor_7" type="Node3D" parent="."]
+position = Vector3(26.8, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.2
+height = 0.53
+
+[node name="mark_8" type="Node3D" parent="."]
+position = Vector3(16.78, 4.15, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6
+
+[node name="余烬" type="Node3D" parent="."]
+position = Vector3(8.25, 0.84, 0)
+script = ExtResource("piece")
+kind = "cinder"
+width = 2.35
+height = 0.18
+circuit = "embers"
+pigment = 5
+instruction = "红跳向缺口，在虚线上方按冲刺。六秒内让橙踩稳。"
+
+[node name="接力闸" type="Node3D" parent="."]
+position = Vector3(17.48, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.38
+height = 9
+circuit = "embers"

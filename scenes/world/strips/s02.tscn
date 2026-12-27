@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="折纸井" type="Node3D"]
+script = ExtResource("root")
+length = 27.0
+cast = PackedInt32Array(0)
+hint = "贴墙按住方向和跳跃爬升。在空中使用能力向前冲刺。"
+landmark = "折纸井"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.53
+
+[node name="floor_2" type="Node3D" parent="."]
+position = Vector3(6, 3.5, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.9
+height = 4.6
+
+[node name="thin_3" type="Node3D" parent="."]
+position = Vector3(9.1, 4.8, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.1
+height = 0.15
+
+[node name="floor_4" type="Node3D" parent="."]
+position = Vector3(12, 2.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.53
+
+[node name="floor_5" type="Node3D" parent="."]
+position = Vector3(16, 1.02, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3
+height = 0.53
+
+[node name="floor_6" type="Node3D" parent="."]
+position = Vector3(21.8, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.2
+height = 0.53
+
+[node name="thin_7" type="Node3D" parent="."]
+position = Vector3(17.8, 3.25, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 1.4
+height = 0.15
+
+[node name="mark_8" type="Node3D" parent="."]
+position = Vector3(9.879999999999999, 5.4, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

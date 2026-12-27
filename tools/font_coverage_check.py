@@ -39,7 +39,7 @@ KNOWN_MISSING = set("₀▸◂" +
 
 def corpus_chars():
     chars = set()
-    pats = ["scripts/**/*.gd", "scenes/**/*.tscn", "levels_native/**/*.tscn",
+    pats = ["scripts/**/*.gd", "scripts/journey/*.json", "scenes/**/*.tscn", "levels_native/**/*.tscn",
             "data/**/*.tres", "data/**/*.gd", "tests/**/*.gd", "project.godot"]
     for pat in pats:
         for p in glob.glob(os.path.join(ROOT, pat), recursive=True):

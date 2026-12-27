@@ -1,0 +1,62 @@
+extends Node
+## Fades physical city ambience independently of score changes.
+const BEDS := [0,3,2,1,0,3,1]
+var beds: Array[AudioStreamPlayer] = []
+var voices: Array[AudioStreamPlayer2D] = []
+var clips := {}
+var target := -1
+var veil := 0.0
+var next := 0
+
+func _ready() -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	for id in ["leaf","brush","latch","lamp","rush","flutter"]:
+		clips[id] = load("res://assets/audio/paper/"+id+".wav")
+	for i in 4:
+		var track := AudioStreamPlayer.new()
+		var stream: AudioStreamOggVorbis = load("res://assets/audio/paper/air%d.ogg"%i)
+		stream.loop = true
+		track.stream = stream
+		track.bus = &"SFX"
+		track.volume_db = -80
+		add_child(track)
+		beds.append(track)
+	for i in 10:
+		var v := AudioStreamPlayer2D.new()
+		v.bus = &"SFX"
+		v.max_distance = 4000
+		v.panning_strength = 0.86
+		add_child(v)
+		voices.append(v)
+
+func play(id: String, x: float, db: float, pitch := 1.0) -> void:
+	if voices.is_empty():
+		return
+	var v := voices[next]
+	next = (next+1)%voices.size()
+	var center := get_viewport().get_visible_rect().size*0.5
+	v.position = center+Vector2(clampf((x-Main.I.camera.position.x)*66,-center.x,center.x),0)
+	v.volume_db = db
+	v.pitch_scale = pitch
+	v.stream = clips[id]
+	v.play()
+
+func _process(dt: float) -> void:
+	if beds.is_empty():
+		return
+	var game := Main.I
+	var p := game.roster.leader()
+	veil = move_toward(veil,1.0 if p and p.hidden_body() else 0.0,dt*4.0)
+	target = BEDS[PrintArt.act(game.index)] if game.running else -1
+	var low := AudioServer.get_bus_effect(AudioServer.get_bus_index("Music"),0) as AudioEffectLowPassFilter
+	if low:
+		low.cutoff_hz = lerpf(17000,1050,1.0-pow(1.0-veil,3))
+	for i in beds.size():
+		var track := beds[i]
+		var level := db_to_linear(-26.5+float(p!=null and p.dying)*1.5-veil*6) if i==target else 0.0
+		if i==target and not track.playing:
+			track.play()
+		track.volume_linear = move_toward(track.volume_linear,level,dt*0.05)
+		if track.volume_linear<0.0001 and i!=target and track.playing:
+			track.stop()

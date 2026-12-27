@@ -1,18 +1,34 @@
 class_name PlayerInput
 extends RefCounted
+## Every producer owns its button until release. Latch taps between physics ticks.
+var holds := {}
+var taps := {}
+var axis := 0.0
+var stick := Vector2.ZERO
 
+func press(source: String, action: String) -> void:
+	if not holds.has(source):
+		if not held(action):
+			taps[action] = true
+		holds[source] = action
 
-static func move_axis(src: InputSource) -> Vector2:
-	return Vector2(src.move_axis(), 0.0)
+func release(source: String) -> void:
+	holds.erase(source)
 
+func held(action: String) -> bool:
+	return holds.values().has(action)
 
-static func sprint(src: InputSource) -> bool:
-	return src.sprint()
+func take(action: String) -> bool:
+	return taps.erase(action)
 
+func move_axis() -> float:
+	var keys := int(held("right")) - int(held("left"))
+	if keys != 0:
+		return keys
+	return stick.x if absf(stick.x) > absf(axis) else axis
 
-static func jump_edge(src: InputSource) -> bool:
-	return src.jump_pressed()
-
-
-static func jump_held(src: InputSource) -> bool:
-	return src.jump_held()
+func clear() -> void:
+	holds.clear()
+	taps.clear()
+	stick = Vector2.ZERO
+	axis = 0.0

@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="巡查塔" type="Node3D"]
+script = ExtResource("root")
+length = 27.0
+cast = PackedInt32Array(4, 3)
+hint = "让紫隐没停在空心方框里。白在四格内描边，就能熄灭巡查灯。"
+landmark = "巡查塔"
+
+[node name="floor_1" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.53
+
+[node name="trace_2" type="Node3D" parent="."]
+position = Vector3(7, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 6
+height = 0.19
+circuit = "A"
+
+[node name="floor_3" type="Node3D" parent="."]
+position = Vector3(13, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 14
+height = 0.53
+
+[node name="door_4" type="Node3D" parent="."]
+position = Vector3(13.3, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "A"
+
+[node name="eye_5" type="Node3D" parent="."]
+position = Vector3(16.5, 0, 0)
+script = ExtResource("piece")
+kind = "eye"
+width = 3.2
+height = 5.2
+circuit = "portrait"
+travel = Vector2(1.4, 0)
+
+[node name="pad_6" type="Node3D" parent="."]
+position = Vector3(21, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.35
+height = 0.18
+circuit = "B"
+pigment = 3
+
+[node name="door_7" type="Node3D" parent="."]
+position = Vector3(20.3, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "portrait"
+
+[node name="thin_8" type="Node3D" parent="."]
+position = Vector3(16.9, 2.7, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2
+height = 0.15
+
+[node name="mark_9" type="Node3D" parent="."]
+position = Vector3(17.580000000000002, 3.36, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6
+
+[node name="版心" type="Node3D" parent="."]
+position = Vector3(15.5, 0, 0)
+script = ExtResource("piece")
+kind = "negative"
+width = 2
+height = 0.12
+circuit = "portrait"
+pigment = 3
+instruction = "紫隐没站进方框，再换白靠近它，按能力描边。"
+
+[node name="出纸口" type="Node3D" parent="."]
+position = Vector3(24, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.4
+height = 9
+circuit = "B"

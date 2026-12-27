@@ -1,19 +1,11 @@
-[gd_resource type="Resource" script_class="SfxSpec" format=3]
+[gd_resource type="Resource" script_class="SfxSpec" format=3 uid="uid://dyo7ofsmwom26"]
 
-[ext_resource type="Script" path="res://scripts/data/sfx_layer.gd" id="1_5r57k"]
-[ext_resource type="Script" path="res://scripts/data/sfx_spec.gd" id="2_kdxdu"]
-
-[sub_resource type="Resource" id="Resource_cpqs6"]
-script = ExtResource("1_5r57k")
-wave = "tri"
-note = "F5"
-dur = 0.035
-vol = 0.3
-dec = 26.0
+[ext_resource type="Script" uid="uid://cd1lgmxlfexco" path="res://scripts/data/sfx_spec.gd" id="1"]
+[ext_resource type="AudioStream" uid="uid://dn7w2lu7tehlc" path="res://assets/audio/sfx/climb.wav" id="2"]
 
 [resource]
-script = ExtResource("2_kdxdu")
+script = ExtResource("1")
 id = "climb"
 base_db = -10.0
 jitter = 0.08
-layers = Array[ExtResource("1_5r57k")]([SubResource("Resource_cpqs6")])
+stream = ExtResource("2")

@@ -1,0 +1,236 @@
+class_name Mechanisms
+extends RefCounted
+
+var game: Main
+# Temporary footholds are per body and per section. Never persist into a new cast.
+var footholds := {}
+var sequence := {}
+var lights := 0
+var caught := false
+var insight := false
+var veiled := false
+
+func reset() -> void:
+	footholds.clear()
+	sequence.clear()
+	caught = false
+	lights = 0
+
+func step(dt: float) -> void:
+	var section := game.section
+	insight = game.expedition.has(5)
+	veiled = false
+	for p in game.players:
+		if p.dying:
+			continue
+		if p.position.y < -4.6 or p.position.y > 10.8:
+			p.die()
+			continue
+		if p.position.x < section.position.x - 1.8:
+			p.position.x = section.position.x - 1.8
+			p.velocity.x = maxf(p.velocity.x, 0)
+		p.forced_phase = false
+		p.skiing = false
+		for zone in section.pieces:
+			match zone.kind:
+				"grey":
+					if zone.inside(p):
+						p.forced_phase = true
+				"ice":
+					if zone.touches(p):
+						p.skiing = true
+				"veil":
+					if p.is_active and zone.inside(p):
+						veiled = not game.expedition.has(5)
+		game.abilities.resolve_phase(p)
+		if p.is_active and p.is_on_floor() and not p.rider_of and not p.hidden_body() and p.gravity_dir>0 and not p.settling:
+			remember(p)
+		if p.index == 3 and p.hidden_body():
+			insight = true
+		if p.rider_of and (p.rider_of.dying or p.rider_of.collision_layer == 0):
+			p.rider_of = null
+	var pairs := {}
+	for item in section.pieces:
+		var before := item.occupants
+		item.occupants = 0
+		for p in game.players:
+			if p.dying:
+				continue
+			item.update_passage(p)
+			if item.kind=="negative" and p.index==item.pigment and p.hidden_body() and item.touches(p):
+				item.occupants |= 1 << p.index
+				if p.outlined>0:
+					section.seal(item.circuit)
+			if p.hidden_body() or p.locked() or (item.pigment >= 0 and p.index != item.pigment):
+				continue
+			var contact := item.touches(p)
+			if item.kind in ["speed","mark","eye","gravity"]:
+				contact = item.inside(p,1.15 if item.kind=="mark" and game.expedition.has(6) else 0.0)
+			if not contact:
+				continue
+			var bit := 1 << p.index
+			item.occupants |= bit
+			match item.kind:
+				"eye":
+					if item.lit or section.opened(item.circuit):
+						continue
+					var stage := int(item.timer*5)
+					item.timer += dt*(0.55 if game.expedition.has(2) else 1.0)
+					if before==0 or int(item.timer*5)!=stage:
+						game.sound.play("lamp",item.midpoint().x,-15.0+item.timer*7,0.8+item.timer)
+					if item.timer > 0.75:
+						p.die()
+						item.timer = 0
+				"speed":
+					if not before & bit:
+						p.apply_speed_gate()
+				"mark":
+					if game.expedition.active:
+						game.expedition.pickup()
+						continue
+					var key := str(game.index)
+					if not game.settings.cfg.has_section_key("marks", key):
+						game.settings.cfg.set_value("marks",key,true)
+						game.settings.commit()
+						Sfx.play("arrive")
+						game.toast("拾到刻印  ·  " + game.title_text())
+				"keys":
+					if before == 0:
+						Sfx.play_note(item.note, true, 0.67)
+						var expected: int = sequence.get(item.circuit, 0) + 1
+						if item.order == expected:
+							item.sparked = game.city_time
+							sequence[item.circuit] = expected
+							item.lit = true
+						elif not item.lit and item.order>expected:
+							game.toast("先去点亮第 %d 枚琴砖" % expected)
+				"trace":
+					if p.index == 4 and item.enabled and not item.lit:
+						item.lit = true
+						section.seal(item.circuit)
+						Sfx.play("paper")
+				"gravity":
+					if p.gravity_dir>0:
+						item.occupants &= ~bit
+					elif item.order==0:
+						section.seal(item.circuit)
+				"cinder":
+					if item.enabled and not item.lit:
+						section.seal(item.circuit)
+						game.sound.play("flutter",item.midpoint().x,-16)
+				"pad","pigment":
+					if item.order == 0:
+						section.seal(item.circuit)
+				"ice":
+					if before == 0:
+						Sfx.play("ski",-8)
+		if item.kind == "keys" or (item.kind in ["pad","gravity"] and item.order>0):
+			var hit := item.lit if item.kind == "keys" else item.occupants > 0
+			pairs[item.circuit] = hit and pairs.get(item.circuit,true)
+		update_device(item,dt)
+	for id in pairs:
+		if pairs[id]:
+			section.seal(id)
+
+func update_device(item: CityPiece, dt: float) -> void:
+	var t := game.clock
+	var period := item.period
+	var angle := t * TAU / period
+	match item.kind:
+		"eye":
+			item.progress = sin(angle)
+			item.position.x = item.base.x + item.travel.x * item.progress
+			if item.occupants == 0:
+				item.timer = maxf(0,item.timer - dt * 2)
+		"mover":
+			if item.circuit != "":
+				item.progress = move_toward(item.progress, 1 if game.section.opened(item.circuit) else 0, dt / period)
+			else:
+				item.progress = 0.5 - 0.5 * cos(angle)
+			item.position = item.base + Vector3(item.travel.x,item.travel.y,0) * item.progress
+		"timed":
+			item.progress = fposmod(t + item.order * 0.5,period) / period
+			item.set_solid(item.progress < (0.85 if game.expedition.has(2) else 0.7))
+		"trace","cinder":
+			item.timer = maxf(0,item.timer - dt)
+			if not item.lit and item.timer <= 0 and not item.occupants:
+				item.set_solid(false)
+		"catch":
+			if item.lit or item.order!=lights+1:
+				return
+			item.timer += dt
+			var hang := 1.15 if lights==0 else 0.82
+			item.progress = clampf((item.timer-hang)/1.8,0,1)
+			var target := item.midpoint()
+			target.y += 1.02+4.8*(1.0-item.progress*item.progress)
+			for p in game.players:
+				if p.index!=1 or p.dying or p.hidden_body() or p.gravity_dir<0:
+					continue
+				if absf(p.position.x-target.x)>0.75 or absf(p.position.y+p.def.height_units()/2-target.y)>0.28 or item.progress<0.62:
+					continue
+				lights += 1
+				item.lit = true
+				item.sparked = game.city_time
+				game.sound.play("flutter",target.x,-15)
+				Sfx.play("arrive",-5,0.87+lights*0.08)
+				if lights==3:
+					caught = true
+					game.section.seal(item.circuit)
+					game.toast("这一次，下面有人。")
+				break
+			if item.timer>=hang+2.22:
+				item.timer = 0
+				item.progress = 0
+
+func remember(p: Player) -> void:
+	if p.position.x-game.section.position.x < 5 or p.position.y>4.65 or p.velocity.y>0.06:
+		return
+	var prev: Vector3 = footholds.get(p,p.spawn_pos)
+	if prev.x+3.8 > p.position.x:
+		return
+	for piece in game.section.pieces:
+		if piece.kind!="floor" or not piece.touches(p):
+			continue
+		var x := p.position.x-piece.global_position.x
+		if minf(x,piece.width-x) < 0.74:
+			continue
+		if safe_for(p,p.position):
+			footholds[p] = p.position
+			piece.sparked = game.city_time
+		return
+
+func safe_for(p: Player, pos: Vector3) -> bool:
+	for item in game.section.pieces:
+		var d := pos-item.global_position
+		if item.kind=="eye" and not item.lit and absf(pos.x-item.midpoint().x) <= item.width/2+absf(item.travel.x)*2+0.8:
+			return false
+		if d.x< -0.75 or d.x>item.width+0.75:
+			continue
+		if item.kind in ["wall","door"] and not item.enabled:
+			continue
+		if item.kind in ["wall","door","speed","grey","pad","water","ice","veil"]:
+			return false
+	for mate in game.players:
+		if mate!=p and absf(mate.position.x-pos.x)<0.76 and absf(mate.position.y-pos.y)<1.4:
+			return false
+	return true
+
+func respawn_for(p: Player) -> Vector3:
+	if footholds.has(p) and safe_for(p,footholds[p]):
+		return footholds[p]
+	var occupied := false
+	for mate in game.players:
+		var gap := (mate.def.size.x+p.def.size.x)*0.005+0.04
+		if mate!=p and not mate.dying and absf(mate.position.x-p.spawn_pos.x)<gap and absf(mate.position.y-p.spawn_pos.y)<1.4:
+			occupied = true
+			break
+	if occupied:
+		for n in [1,2,3,-1,-2,4]:
+			var pos := p.spawn_pos+Vector3(n*0.9,0,0)
+			if pos.x<game.section.position.x+0.29 or not safe_for(p,pos):
+				continue
+			for slab in game.section.pieces:
+				var dx := pos.x-slab.global_position.x
+				if slab.kind=="floor" and dx>0.29 and dx<slab.width-0.29 and absf(slab.position.y)<0.04:
+					return pos
+	return p.spawn_pos
