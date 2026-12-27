@@ -175,7 +175,7 @@ circuit = "roll"
 pigment = 3
 
 [node name="22_chime" type="Node3D" parent="."]
-position = Vector3(53, 1.6, 0)
+position = Vector3(51.7, 1.25, 0)
 script = ExtResource("piece")
 kind = "chime"
 width = 1.45

@@ -5,6 +5,7 @@ var game: Main
 # Temporary footholds are per body and per section. Never persist into a new cast.
 var footholds := {}
 var sequence := {}
+var patrols: Array[CityPiece] = []
 # Each bellows recharges independently for each companion.
 var launch_times := {}
 var lights := 0
@@ -13,6 +14,7 @@ var insight := false
 var veiled := false
 
 func reset() -> void:
+	patrols.clear()
 	footholds.clear()
 	sequence.clear()
 	launch_times.clear()
@@ -21,6 +23,7 @@ func reset() -> void:
 
 func step(dt: float) -> void:
 	var section := game.section
+	patrols.clear()
 	insight = game.expedition.has(5)
 	veiled = false
 	for p in game.players:
@@ -58,6 +61,11 @@ func step(dt: float) -> void:
 		if item.kind in ["chime","scale","bellows","stamp","relay","ghost"]:
 			update_fold(item,pairs,power)
 			continue
+		if item.kind=="eye":
+			scan(item,dt)
+			if item.timer>0:
+				patrols.append(item)
+			continue
 		var before := item.occupants
 		item.occupants = 0
 		for p in game.players:
@@ -71,23 +79,13 @@ func step(dt: float) -> void:
 			if p.hidden_body() or p.locked() or (item.pigment >= 0 and p.index != item.pigment):
 				continue
 			var contact := item.touches(p)
-			if item.kind in ["mark","eye","gravity"]:
+			if item.kind in ["mark","gravity"]:
 				contact = item.inside(p,1.15 if item.kind=="mark" and game.expedition.has(6) else 0.0)
 			if not contact:
 				continue
 			var bit := 1 << p.index
 			item.occupants |= bit
 			match item.kind:
-				"eye":
-					if item.lit or section.opened(item.circuit):
-						continue
-					var stage := int(item.timer*5)
-					item.timer += dt*(0.55 if game.expedition.has(2) else 1.0)
-					if before==0 or int(item.timer*5)!=stage:
-						game.sound.play("lamp",item.midpoint().x,-15.0+item.timer*7,0.8+item.timer)
-					if item.timer > 0.75:
-						p.die()
-						item.timer = 0
 				"fold":
 					if not p.is_active or p.gravity_dir<0 or (item.circuit and not section.opened(item.circuit)):
 						continue
@@ -226,16 +224,39 @@ func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
 				Sfx.play("key_press",-5)
 		"relay": power[item.circuit] = count>0 or power.get(item.circuit,false)
 
+func scan(item: CityPiece, dt: float) -> void:
+	var before := item.occupants
+	var stage := int(item.timer*5)
+	item.timer = 0
+	item.occupants = 0
+	if item.lit or game.section.opened(item.circuit):
+		item.exposure.clear()
+		return
+	item.progress = sin(game.clock*TAU/item.period)
+	var gain := dt*(0.55 if game.expedition.has(2) else 1.0)
+	for p in game.players:
+		var elapsed: float = item.exposure.get(p.index,0.0)
+		if p.dying:
+			item.exposure.erase(p.index)
+			continue
+		if not p.hidden_body() and not p.locked() and (item.pigment<0 or item.pigment==p.index) and item.illuminated(p):
+			item.occupants |= 1 << p.index
+			elapsed += gain
+			if elapsed > CityPiece.LOCK_TIME:
+				p.die()
+				elapsed = 0
+		else:
+			elapsed = maxf(0,elapsed-dt*2)
+		item.exposure[p.index] = elapsed
+		item.timer = maxf(item.timer,elapsed)
+	if item.occupants and (not before or int(item.timer*5)>stage):
+		game.sound.play("lamp",item.midpoint().x,-15.0+item.timer*7,0.8+item.timer)
+
 func update_device(item: CityPiece, dt: float) -> void:
 	var t := game.clock
 	var period := item.period
 	var angle := t * TAU / period
 	match item.kind:
-		"eye":
-			item.progress = sin(angle)
-			item.position.x = item.base.x + item.travel.x * item.progress
-			if item.occupants == 0:
-				item.timer = maxf(0,item.timer - dt * 2)
 		"mover":
 			if item.circuit != "":
 				item.progress = move_toward(item.progress, 1 if game.section.opened(item.circuit) else 0, dt / period)
@@ -296,7 +317,7 @@ func remember(p: Player) -> void:
 func safe_for(p: Player, pos: Vector3) -> bool:
 	for item in game.section.pieces:
 		var d := pos-item.global_position
-		if item.kind=="eye" and not item.lit and absf(pos.x-item.midpoint().x) <= item.width/2+absf(item.travel.x)*2+0.8:
+		if item.kind=="eye" and not item.lit and absf(pos.x-item.midpoint().x) <= item.width/2+absf(item.travel.x)+0.8:
 			return false
 		if d.x< -0.75 or d.x>item.width+0.75:
 			continue

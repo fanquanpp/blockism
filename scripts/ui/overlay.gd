@@ -877,26 +877,29 @@ func play() -> void:
 			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),label,17,Ink.MUTED,false,v.size.x-80)
 	var text_size: float = game.settings.option("text_scale")
 	var x := v.get_center().x
-	var y := v.position.y + 42
+	var subtitle := deck.subtitle_area(game.players.size()) if touch() else Rect2(x-400,v.end.y-136,800,100)
+	var y := subtitle.end.y - 26
+	var learning: bool = game.settings.option("notes") and encounter.focus!=null and encounter.page>=0
 	if game.clock < 4 and game.index in [2,3,9,16,23]:
 		var newcomer := game.players[0].def
 		var title: String = newcomer.full_name + "   ·   " + LABELS[newcomer.index]
-		Ink.center(self,Vector2(x,v.end.y-62),title,20,newcomer.color.lightened(0.55),true,380)
+		Ink.center(self,Vector2(x,v.position.y+42),title,20,newcomer.color.lightened(0.55),true,380)
 	if p.speed_buffed and game.city_time-p.wind_start<1.35 and game.settings.option("notes"):
-		var rail_at := Vector2(x,v.end.y-155)
+		var rail_at := Vector2(x,v.position.y+82)
 		draw_rect(Rect2(rail_at-Vector2(91,15),Vector2(182,30)),Color(DARK,0.89))
 		Ink.stamp(self,"speed",rail_at-Vector2(63,0),20,Ink.BLUE)
 		Ink.center(self,rail_at+Vector2(13,0),p.def.name+"  ·  风轨加速",16,Ink.MINT,true,132)
-	var line_top := game.caption if game.caption_time>0 else (game.section.landmark if game.clock<4.6 else "")
-	if line_top:
+	x = subtitle.get_center().x
+	var subtitle_text := game.caption if game.caption_time>0 else (game.section.landmark if game.clock<4.6 else "")
+	if subtitle_text:
 		var font_px := roundi(23*text_size)
-		var title_width := minf(v.size.x-480,Ui.HEAD.get_string_size(line_top,HORIZONTAL_ALIGNMENT_LEFT,-1,font_px).x+54)
+		var title_width := minf(subtitle.size.x,Ui.HEAD.get_string_size(subtitle_text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_px).x+54)
 		var box := Rect2(x-title_width/2,y-24,title_width,48)
 		draw_rect(box,Color(DARK,0.95))
 		draw_rect(Rect2(box.position,Vector2(4,48)),game.paper.accent)
-		Ink.center(self,Vector2(x,y),line_top,font_px,PAPER,true,title_width-34)
+		Ink.center(self,Vector2(x,y),subtitle_text,font_px,PAPER,true,title_width-34)
 	if game.settings.option("notes"):
-		encounter.draw(self,v)
+		encounter.draw(self,v,subtitle)
 		var line := game.section.next_instruction(p.position.x)
 		if p.armed:
 			line = "黄已待命，换人跳到它头顶"
@@ -910,8 +913,8 @@ func play() -> void:
 		var needed := game.still>2.1 or (game.section.mistakes>0 and game.still>0.4)
 		if game.index==32 and game.devices.caught:
 			line = ""
-		if line and (needed or (learn and game.clock<7.0) or p.armed or p.silence>0 or (game.index==32 and not game.devices.caught) or line!=game.section.hint):
-			y = v.end.y - 108 if game.clock>4 or game.index not in [2,3,9,16,23] else v.end.y-158
-			var w := minf(v.size.x-(645 if touch() else 470),Ui.BODY.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(20*text_size)).x+44)
-			draw_rect(Rect2(x-w/2,y+25,w,44),Color(DARK,0.91))
-			Ink.center(self,Vector2(x,y+47),line,roundi(20*text_size),PAPER,false,w-20)
+		if not learning and line and (needed or (learn and game.clock<7.0) or p.armed or p.silence>0 or (game.index==32 and not game.devices.caught) or line!=game.section.hint):
+			y = subtitle.end.y - (76 if subtitle_text else 26)
+			var w := minf(subtitle.size.x,Ui.BODY.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(20*text_size)).x+44)
+			draw_rect(Rect2(x-w/2,y-22,w,44),Color(DARK,0.91))
+			Ink.center(self,Vector2(x,y),line,roundi(20*text_size),PAPER,false,w-20)

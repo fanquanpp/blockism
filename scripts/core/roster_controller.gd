@@ -52,16 +52,12 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool) -> void:
 	var old := players.duplicate()
 	var front := leader() if carry_lead else null
 	var x := clampf(front.position.x - base.x, 1.45, 3.6) if front else 1.45
-	# Keep the controlled body at the front on continuous runs. When a
-	# section introduces a new lead, honour its authored teaching formation.
-	var formation := ids.duplicate()
-	if front and front.index in ids and member(ids[0]) != null:
-		formation.remove_at(formation.find(front.index))
-		formation.insert(0,front.index)
+	# Identity follows the player, positions follow the authored puzzle.
+	var lead := ids.find(front.index) if front and not ids.is_empty() and member(ids[0]) else -1
 	var entry_speed := front.velocity.x if front else 0.0
 	players.clear()
-	active_slot = 0
-	for id in formation:
+	active_slot = maxi(0,lead)
+	for id in ids:
 		var offset := x-players.size()*0.66 if players.size()<3 else x+(players.size()-2)*0.66
 		var spot := base + Vector3(offset, Geometries.get_def(id).height_units() * 0.5 + 0.018, Player.PLANE_Z)
 		var p: Player
@@ -73,7 +69,7 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool) -> void:
 		if not p:
 			p = CharacterManager.I.create_character(Geometries.get_def(id),id,spot)
 			add_child(p)
-		var speed := entry_speed if players.is_empty() else 0.0
+		var speed := entry_speed if players.size()==active_slot else 0.0
 		p.spawn_pos = spot
 		p.recall_to(spot)
 		p.velocity.x = speed

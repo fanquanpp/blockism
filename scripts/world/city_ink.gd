@@ -18,6 +18,7 @@ var high := false
 var quiet := false
 var quality := 1
 var bloom := 0.0
+const Scan = preload("res://scripts/art/scan_ink.gd")
 const Inlays = preload("res://scripts/art/inlays.gd")
 const Machines = preload("res://scripts/art/paper_machines.gd")
 const PAPER := Ink.PAPER
@@ -149,7 +150,8 @@ func _draw() -> void:
 						if base.x> -100 and base.x<extent.x+100:
 							Inlays.arch(self,base,scale_px,0 if quiet else game.city_time,Ink.MINT if side else Ink.GOLD,open,false,side==1,burst)
 					continue
-				if at.x > extent.x+100 or at.x+item.width*scale_px < -100:
+				var pad := 100.0 + (absf(item.travel.x)*scale_px if item.kind=="eye" else 0.0)
+				if at.x > extent.x+pad or at.x+item.width*scale_px < -pad:
 					continue
 				paint(item,at,idx)
 	var active := game.roster.leader()
@@ -194,6 +196,14 @@ func _draw() -> void:
 			Ink.stamp(self,"back" if left else "play",at+Vector2(0,-33),23,Ink.PAPER)
 			continue
 		light.draw(self,p,pos,half,sun_at)
+		for lamp in game.devices.patrols:
+			var exposure: float = lamp.exposure.get(p.index,0.0)
+			if exposure<=0 or lamp.lit:
+				continue
+			var pin := pos-Vector2(0,(half.y+30)*p.gravity_dir)
+			draw_arc(pin,9,0,TAU,24,DARK,5,true)
+			draw_arc(pin,9,-PI/2,-PI/2+TAU*exposure/CityPiece.LOCK_TIME,24,Ink.GOLD,3,true)
+			break
 		if p.is_active:
 			var dot := pos - Vector2(0,(half.y + 15) * p.gravity_dir)
 			var h := 7 * p.gravity_dir
@@ -222,17 +232,14 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 	match item.kind:
 		"chime","ghost":
 			var glyph := mid-Vector2(0,h*0.5)
-			var radius := clampf(minf(w,h)*0.49,15,scale_px*0.5)
 			var tone := Ink.MINT if item.lit else Ink.GOLD
-			if not quiet and not item.lit:
-				glyph.y+=2.6*sin(game.city_time*2.8+idx)
 			var path := PackedVector2Array()
-			for i in 4:
-				path.append(glyph+Vector2.from_angle(i*PI/2)*radius)
-			draw_colored_polygon(path,Color(DARK,0.78))
-			path.append(path[0])
+			for dir in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
+				path.append(glyph+dir*r.size/2)
+			draw_colored_polygon(path.slice(0,4),Color(tone,0.09))
 			draw_polyline(path,tone,1.8,true)
-			Ink.stamp(self,item.kind,glyph,radius*1.15,c.lightened(0.22))
+			var icon := minf(minf(w,h)*0.62,42)
+			Ink.stamp(self,item.kind,glyph,icon,tone.lightened(0.22))
 		"floor","mover":
 			if not game.devices.veiled or high:
 				if quality>0 and not high:
@@ -329,36 +336,37 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			Inlays.tile(self,item,at,scale_px,c,0.0 if quiet else game.city_time,idx==33)
 		"negative":
 			var tone := Ink.MINT if item.lit else (PAPER if item.occupants else c)
-			draw_rect(Rect2(at-Vector2(0,62),Vector2(w,62)),Color(tone,0.16))
-			draw_rect(Rect2(at-Vector2(0,62),Vector2(w,62)),tone,false,2)
-			signage(mid-Vector2(0,93),"negative",tone)
+			var frame_h := scale_px*(Geometries.get_def(item.pigment).height_units()+0.08) if item.pigment>=0 else scale_px
+			draw_rect(Rect2(at-Vector2(0,frame_h),Vector2(w,frame_h)),Color(tone,0.10))
+			draw_rect(Rect2(at-Vector2(0,frame_h),Vector2(w,frame_h)),tone,false,1.5)
+			draw_line(at,at+Vector2(w,0),tone,4,true)
+			signage(mid-Vector2(0,frame_h+29),"negative",tone)
 			if item.occupants and not item.lit:
-				Ink.actor(self,4,mid-Vector2(0,140),36)
+				Ink.actor(self,4,mid-Vector2(0,frame_h+76),36)
 		"grey","veil":
 			draw_rect(Rect2(at-Vector2(0,h),r.size),Color(PAPER,0.11))
 			for i in range(0,int(w),17):
 				Ink.dash(self,at+Vector2(i,0),at+Vector2(i,-h),Color(PAPER,0.23),1.3)
 			signage(mid-Vector2(0,h-35),item.kind,PAPER)
 		"eye":
-			if not item.lit:
-				var glow := PrintArt.RED.lerp(Ink.GOLD,item.timer)
-				draw_rect(Rect2(at-Vector2(0,h),r.size),Color(glow,0.18+item.timer*0.52))
-				draw_line(mid,mid-Vector2(0,h),glow,2,true)
-				signage(mid-Vector2(0,h),"eye",glow)
-				draw_arc(mid-Vector2(0,h),28,-PI/2,-PI/2+item.timer*TAU/0.75,48,glow,3,true)
+			var foot := mid+Vector2(item.sweep_offset()*scale_px,0)
+			Scan.beam(self,mid-Vector2(0,h),foot,w/2,item.timer/CityPiece.LOCK_TIME,clampf(scale_px*0.35,18,30),item.lit)
 		"gravity","swing","rope","knot":
 			var lock := mid
 			if item.kind=="gravity":
-				lock.y += 31
+				lock.y -= h/2
+				var edge := Ink.MINT if item.lit or item.occupants else Ink.GOLD
+				for side in [-1,1]:
+					var corner := mid+Vector2(side*w/2,0)
+					draw_polyline(PackedVector2Array([corner-Vector2(side*10,0),corner,corner-Vector2(0,h),corner-Vector2(side*10,h)]),Color(edge,0.85),2,true)
 			elif item.kind=="rope":
 				lock.y -= 33
 				draw_line(mid,lock,Ink.GOLD,2.5,true)
 			signage(lock,item.kind,Ink.MINT if item.lit or item.occupants else Ink.GOLD)
 		"mark":
 			if not (game.expedition.seals.has(idx) if game.expedition.active else game.settings.cfg.has_section_key("marks",str(idx))):
-				var center := mid-Vector2(0,12 if quiet else 12+sin(game.clock*2)*4)
-				draw_circle(center,24,Color(Ink.GOLD,0.12))
-				Ink.stamp(self,"mark",center,36,Ink.GOLD)
+				var pulse := 0.0 if quiet else sin(game.clock*2)
+				Scan.seal_print(self,mid-Vector2(0,h/2),r.size/2,pulse)
 		"catch":
 			if item.order>game.devices.lights+1:
 				Ink.dash(self,mid-Vector2(36,0),mid+Vector2(36,0),Color(Ink.GOLD,0.64))

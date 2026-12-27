@@ -16,6 +16,9 @@ var stick := Vector2.ZERO
 var prefs: SettingsManager
 var inputs: PlayerInput
 var show_sprint := false
+var subtitle_cache := Rect2()
+var subtitle_count := -1
+var subtitle_sprint := false
 var positions := {}
 var radii := {}
 var valid_drop := true
@@ -61,6 +64,7 @@ func layout(bounds: Rect2) -> void:
 	var custom := prefs.cfg.has_section("layout")
 	if grab.is_empty() and safe==bounds and size_factor==layout_size and lefty==mirrored and custom==saved_layout:
 		return
+	subtitle_count = -1
 	layout_size = size_factor if grab.is_empty() else -1.0
 	mirrored = lefty
 	saved_layout = custom
@@ -138,6 +142,42 @@ func team_offset(i: int, count: int) -> Vector2:
 
 func team_pos(i: int, count: int) -> Vector2:
 	return positions.team + team_offset(i,count)
+
+# Reserve both subtitle lines between mirrored or repositioned controls.
+func subtitle_area(count: int) -> Rect2:
+	if subtitle_count==count and subtitle_sprint==show_sprint:
+		return subtitle_cache
+	subtitle_count = count
+	subtitle_sprint = show_sprint
+	var band := Rect2(safe.position.x+15,safe.end.y-136,safe.size.x-30,100)
+	var best := Rect2()
+	for step in 3:
+		var gaps := [band]
+		for key in NAMES:
+			if key=="sprint" and not show_sprint:
+				continue
+			for i in (count if key=="team" else 1):
+				if key=="team" and count<2:
+					continue
+				var at: Vector2 = team_pos(i,count) if key=="team" else positions[key]
+				var r: float = radii[key]+12
+				var block := Rect2(at-Vector2.ONE*r,Vector2.ONE*2*r)
+				for j in range(gaps.size()-1,-1,-1):
+					var gap: Rect2 = gaps[j]
+					if gap.intersects(block):
+						gaps.remove_at(j)
+						if block.position.x>gap.position.x:
+							gaps.append(Rect2(gap.position,Vector2(block.position.x-gap.position.x,gap.size.y)))
+						if block.end.x<gap.end.x:
+							gaps.append(Rect2(block.end.x,gap.position.y,gap.end.x-block.end.x,gap.size.y))
+		for gap: Rect2 in gaps:
+			if gap.size.x>best.size.x:
+				best=gap
+		if best.size.x>=480:
+			break
+		band.position.y-=54
+	subtitle_cache = best if best.has_area() else band
+	return subtitle_cache
 
 func hit(at: Vector2, count: int, edit := false) -> String:
 	for i in (count if count>1 else 0):

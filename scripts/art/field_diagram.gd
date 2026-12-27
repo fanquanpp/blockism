@@ -59,7 +59,7 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 						g.draw_polyline(PackedVector2Array([Vector2(-23,y),Vector2(0,y-9),Vector2(23,y)]),Color(ink,1-up),3)
 					Ink.actor(g,0,Vector2(lerpf(-112,0,minf(1,u*2.5))+up*110,46-149*sin(PI*up)),45)
 				"ghost":
-					g.draw_rect(Rect2(-33,-20,66,85),ink,false,2)
+					g.draw_polyline(PackedVector2Array([Vector2(0,-20),Vector2(33,22),Vector2(0,65),Vector2(-33,22),Vector2(0,-20)]),ink,2,true)
 					Ink.actor(g,3,point,46,Color(PAPER,1-0.72*arch))
 				"chime":
 					for i in 3:
@@ -113,7 +113,8 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 					g.draw_arc(Vector2(0,30),10,0,TAU,28,MINT,2,true)
 					g.draw_circle(Vector2(0,30),4,MINT)
 			elif key=="mark":
-				Ink.stamp(g,"mark",Vector2(0,-90),47,Color(GOLD,0.28 if u>0.52 else 1))
+				if u<=0.52:
+					preload("res://scripts/art/scan_ink.gd").seal_print(g,Vector2(0,-90),Vector2(17,23),arch)
 				if u>0.42:
 					for j in 10:
 						var d := Vector2.from_angle(j*TAU/10.0)
@@ -142,10 +143,7 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 			var v := lerpf(0.32,1.0,smoothstep(58,78,absf(stride)))
 			if key=="eye":
 				var dx := sin(t*TAU)*39
-				PrintArt.face(g,[dx,-69,dx-50,70,dx+50,70],Color(RED,0.27))
-				g.draw_line(Vector2(dx,-68),Vector2(dx,70),RED,1.6)
-				Ink.stamp(g,key,Vector2(dx,-85),54,RED)
-				g.draw_arc(Vector2(dx,-85),28,-PI/2,-PI/2+TAU*0.69*arch,42,RED,2,true)
+				preload("res://scripts/art/scan_ink.gd").beam(g,Vector2(0,-85),Vector2(dx,70),50,arch*0.69,24)
 			elif key in ["wall","door"]:
 				var h := 153.0
 				if key=="door":

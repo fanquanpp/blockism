@@ -27,6 +27,7 @@ func reset() -> void:
 	circuits.clear()
 	for piece in pieces:
 		piece.timer = 0
+		piece.exposure.clear()
 		piece.lit = false
 		piece.sparked = -1.0
 		piece.occupants = 0

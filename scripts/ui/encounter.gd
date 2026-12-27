@@ -17,7 +17,7 @@ const TIPS := {
 	"wall":"紫隐没能穿过斜纹墙",
 	"door":"门上的标记对应还需点亮的机关",
 	"grey":"灰幕内会隐没，踏板不再受力",
-	"eye":"红环填满前离开，紫也能隐没通过",
+	"eye":"离开光束可消除锁定，紫能隐没通过",
 	"trace":"用白描边，趁亮起时踩稳固化",
 	"veil":"颜色褪去后，沿细白边找落点",
 	"water":"蓝在水槽旁用能力，全队一起倒转",
@@ -90,15 +90,15 @@ func clear() -> void:
 	last=null
 	page=-1
 
-func draw(ui, bounds: Rect2) -> void:
+func draw(ui, bounds: Rect2, subtitle: Rect2) -> void:
 	if not focus or page<0:
 		return
 	var game: Main = ui.game
-	var head := bounds.get_center().x
-	var y := bounds.position.y + (107 if game.clock<4.6 or game.caption_time>0 else 47)
+	var head := subtitle.get_center().x
+	var y := subtitle.end.y - (76 if game.caption_time>0 or (game.clock<4.6 and not game.section.landmark.is_empty()) else 26)
 	var size := roundi(18.0*game.settings.option("text_scale"))
 	var info: String = FieldGuide.ITEMS[page][1]+"   /   "+TIPS[focus.kind]
-	var w := minf(bounds.size.x-412,Ui.BODY.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x+99)
+	var w := minf(subtitle.size.x,Ui.BODY.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x+99)
 	var show := 1.0 if SettingsManager.reduced_motion else smoothstep(0,0.27,3.45-life)*smoothstep(0,0.22,life)
 	var at := Vector2(head-w/2,y-22+(1-show)*7)
 	var dye := Color(Ink.GOLD,show)
@@ -113,7 +113,9 @@ func draw(ui, bounds: Rect2) -> void:
 	var point: Vector2 = game.paper.screen(focus.midpoint())
 	if focus.kind in ["door","wall"]:
 		point.y+=game.paper.scale_px*focus.height-90
-	elif focus.kind in ["ghost","chime"]:
+	elif focus.kind=="eye":
+		point.x+=focus.sweep_offset()*game.paper.scale_px
+	elif focus.kind in ["ghost","chime","mark","gravity"]:
 		point.y-=game.paper.scale_px*focus.height/2
 	elif focus.kind in CityPiece.INLAYS:
 		point.y+=game.paper.scale_px*0.2

@@ -225,7 +225,7 @@ s.door(29,"photo")
 s.leaves((39,42,4.1),(42.9,45.3,5.1))
 s.stamp(44,5.65)
 s.add("chime",46,.8,1.6,1.55,"roll",3,note="A3")
-s.add("chime",53,1.6,1.45,1.65,"roll",3,note="G4")
+s.add("chime",51.7,1.25,1.45,1.65,"roll",3,note="G4")
 s.add("chime",59.8,1.05,1.45,1.65,"roll",3,note="E4")
 s.door(65.5,"roll")
 s.finish("2 flip m13 3 m20.3 a m27.9 a m29.6 d33.4 m35.1 d39 m43.5 j46.9",

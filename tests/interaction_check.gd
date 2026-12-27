@@ -349,7 +349,7 @@ func universal_motion() -> void:
 	g.roster.assemble(cast,g.section.position,false)
 	g.roster.switch_to(5)
 	g.roster.assemble(cast,g.section.position,true)
-	verify(g.roster.leader().index==5 and g.roster.slots==cast,"retain lead and identity order")
+	verify(g.roster.leader().index==5 and g.roster.slots==cast and g.players[0].index==0,"retain lead without reordering the puzzle")
 	var tile := CityPiece.new()
 	tile.kind = "ice"
 	tile.width = 5.6

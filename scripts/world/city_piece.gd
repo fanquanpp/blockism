@@ -27,6 +27,43 @@ var occupants := 0
 var preview: MeshInstance3D
 var caption: Label3D
 var last_stamp := ""
+const LOCK_TIME := 0.75
+var exposure := {}
+
+# Fixed pupil above the authored midpoint. Only the footprint sweeps.
+func sweep_offset() -> float:
+	return travel.x * progress
+
+func illuminated(p: Player) -> bool:
+	var half := p.def.size * 0.005
+	var d := p.global_position - midpoint()
+	if d.y+half.y<=0 or d.y-half.y>=height:
+		return false
+	# Clip the triangle to the body's vertical span before testing its
+	# horizontal projection. Both edges may lean in the same direction.
+	var near_tip := maxf(0,1-(d.y+half.y)/height)
+	var near_floor := minf(1,1-(d.y-half.y)/height)
+	var left := sweep_offset()-width*0.5
+	var right := sweep_offset()+width*0.5
+	if d.x+half.x<=minf(left*near_tip,left*near_floor) or d.x-half.x>=maxf(right*near_tip,right*near_floor):
+		return false
+	if p.def.shape in [GeometryDef.Shape.DIAMOND, GeometryDef.Shape.NOTCHED]:
+		return silhouette_hit(p,Vector2(d.x,d.y),PackedVector2Array([Vector2(0,height),Vector2(left,0),Vector2(right,0)]))
+	return true
+
+# Ignore the transparent corners of White and the open side of Orange.
+# Local coordinates avoid precision loss far along the journey.
+func silhouette_hit(p: Player, center: Vector2, sensor: PackedVector2Array) -> bool:
+	var outline := PackedVector2Array()
+	var half := p.def.size * 0.005
+	if p.def.shape==GeometryDef.Shape.DIAMOND:
+		for point in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+			outline.append(center+point*half)
+	else:
+		for point in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,-0.36),Vector2(0.2,-0.36),Vector2(0.2,0.36),Vector2(1,0.36),Vector2(1,1),Vector2(-1,1)]:
+			outline.append(center+point*half)
+	return not Geometry2D.intersect_polygons(sensor,outline).is_empty()
+
 
 func _ready() -> void:
 	base = position
@@ -60,13 +97,35 @@ func _ready() -> void:
 func _process(_dt: float) -> void:
 	if not Engine.is_editor_hint():
 		return
-	var stamp := str([width, height, kind, pigment, circuit, note, order])
+	var stamp := str([width, height, kind, pigment, circuit, note, order, travel])
 	if stamp == last_stamp:
 		return
 	last_stamp = stamp
 	var solid := kind in SOLID
 	var inset := kind in INLAYS
 	var depth := (0.53 if kind=="water" else 0.4) if inset else height
+	if kind in ["eye","mark","chime","ghost"]:
+		# Front elevation and sweep extremes for hand placement in the editor.
+		var lines := ImmediateMesh.new()
+		lines.surface_begin(Mesh.PRIMITIVE_LINES)
+		var points := PackedVector3Array()
+		if kind=="eye":
+			for slide in [-travel.x,0.0,travel.x]:
+				points.append_array([Vector3(0,depth,0),Vector3(slide-width/2,0,0),Vector3(slide+width/2,0,0),Vector3(0,depth,0)])
+		else:
+			points.append_array([Vector3(0,depth,0),Vector3(width/2,depth/2,0),Vector3.ZERO,Vector3(-width/2,depth/2,0),Vector3(0,depth,0)])
+		for i in range(1,points.size()):
+			lines.surface_add_vertex(points[i-1])
+			lines.surface_add_vertex(points[i])
+		lines.surface_end()
+		preview.mesh = lines
+		preview.position = Vector3(width/2,0,0.5)
+		preview.material_override.albedo_color = PrintArt.RED if kind=="eye" else Ink.GOLD
+		caption.position = Vector3(width/2,depth+0.24,1.12)
+		caption.text = kind+" / "+circuit
+		return
+	if not preview.mesh is BoxMesh:
+		preview.mesh = BoxMesh.new()
 	preview.mesh.size = Vector3(width,depth,1.81 if inset else 1.0)
 	preview.position = Vector3(width / 2, depth * (-0.5 if solid or inset else 0.5), 0.5)
 	preview.material_override.albedo_color = Ink.BLUE if inset else (Color("375067") if solid else Color("ee9e44"))
@@ -86,6 +145,15 @@ func midpoint() -> Vector3:
 func inside(p: Player, margin := 0.0) -> bool:
 	var delta := p.global_position - global_position
 	var half := p.def.size * 0.005
+	if kind in ["mark","chime","ghost"]:
+		var x := maxf(0,absf(delta.x-width/2)-half.x-margin)
+		var y := maxf(0,absf(delta.y-height/2)-half.y-margin)
+		if x/(width/2)+y/(height/2)>1.0:
+			return false
+		if margin==0 and p.def.shape in [GeometryDef.Shape.DIAMOND,GeometryDef.Shape.NOTCHED]:
+			var sensor := PackedVector2Array([Vector2(0,height/2),Vector2(width/2,0),Vector2(width,height/2),Vector2(width/2,height)])
+			return silhouette_hit(p,Vector2(delta.x,delta.y),sensor)
+		return true
 	return delta.x > -half.x - margin and delta.x < width + half.x + margin and delta.y > -half.y - margin and delta.y < height + half.y + margin
 
 func touches(p: Player) -> bool:
