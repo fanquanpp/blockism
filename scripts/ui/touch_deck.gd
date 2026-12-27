@@ -30,14 +30,24 @@ func setup(g) -> void:
 	prefs = g.game.settings
 	inputs = g.game.controls
 
+const SCALE_MIN := 0.7
+const SCALE_MAX := 1.4
+const SCALE_STEP := 0.05
+
+func scale_stops() -> int:
+	return 1+roundi((SCALE_MAX-SCALE_MIN)/SCALE_STEP)
+
+func scale_index() -> int:
+	return roundi((scale_for(selected)-SCALE_MIN)/SCALE_STEP)
+
 func scale_for(key: String) -> float:
 	var raw = prefs.cfg.get_value("layout","scale_"+key,1.0)
-	return clampf(raw,0.7,1.4) if (raw is float or raw is int) and is_finite(raw) else 1.0
+	return clampf(raw,SCALE_MIN,SCALE_MAX) if (raw is float or raw is int) and is_finite(raw) else 1.0
 
 func resize_step(direction: int) -> void:
 	if grab:
 		return
-	var value := clampf(snappedf(scale_for(selected)+direction*0.05,0.05),0.7,1.4)
+	var value := clampf(snappedf(scale_for(selected)+direction*SCALE_STEP,SCALE_STEP),SCALE_MIN,SCALE_MAX)
 	prefs.cfg.set_value("layout","scale_"+selected,value)
 	layout_size = -1.0
 	layout(safe)

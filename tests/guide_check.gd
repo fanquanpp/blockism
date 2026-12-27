@@ -77,11 +77,13 @@ func start() -> void:
 	await process_frame
 	await process_frame
 	await shot("guide-sizing")
+	verify(deck.scale_stops()==15 and deck.scale_index()==10,"120 percent mark")
 	var saved := ConfigFile.new()
 	verify(saved.load(game.save_path)==OK and is_equal_approx(saved.get_value("layout","scale_skill",0.0),1.2),"size saved")
 	o.trigger("reset")
 	deck.layout(o.bounds)
 	verify(is_equal_approx(deck.radii.skill,old_skill),"reset individual sizing")
+	verify(deck.scale_index()==6,"default scale mark")
 	o.open("play")
 	for size in [Vector2(960,720),Vector2(1280,720),Vector2(1750,720),Vector2(1280,960)]:
 		for left in [false,true]:

@@ -436,6 +436,7 @@ func _process(dt: float) -> void:
 		boot += dt
 		moved += dt
 		prefs.confirm = maxf(0,prefs.confirm-dt)
+		prefs.pulse = maxf(0,prefs.pulse-dt)
 		if screen=="play":
 			pad_idle += dt
 			encounter.tick(game,dt)
@@ -464,7 +465,8 @@ func _draw() -> void:
 			chip(Rect2(hub+Vector2(-201,-138),Vector2(74,68)),"缩小","smaller")
 			chip(Rect2(hub+Vector2(127,-138),Vector2(74,68)),"放大","larger")
 			var caption: String = deck.CAPTIONS[deck.NAMES.find(deck.selected)]
-			Ink.center(self,hub-Vector2(0,104),caption+"   "+str(roundi(deck.scale_for(deck.selected)*100))+"%",25,Ink.GOLD,true,240)
+			Ink.center(self,hub-Vector2(0,110),caption+"   "+str(roundi(deck.scale_for(deck.selected)*100))+"%",25,Ink.GOLD,true,240)
+			prefs.marks(self,hub-Vector2(0,85),deck.scale_stops(),deck.scale_index(),Ink.GOLD)
 			chip(Rect2(bounds.get_center()-Vector2(204,36),Vector2(188,72)),"恢复默认","reset")
 			chip(Rect2(bounds.get_center()+Vector2(14,-36),Vector2(188,72)),"完成","back",true)
 			deck.draw(self,true)

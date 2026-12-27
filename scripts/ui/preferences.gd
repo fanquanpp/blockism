@@ -141,6 +141,42 @@ func capture(g, code: int) -> void:
 	warning = "按键已占用或被保留，请换一个键"
 	Sfx.play("ui_error")
 
+const CHOICES := {
+	"window_mode":["窗口","无边框全屏","独占全屏"],
+	"quality":["省电","标准","精细"]
+}
+var changed_key := ""
+var pulse := 0.0
+
+func stop_count(key: String) -> int:
+	if key in CHOICES:
+		return CHOICES[key].size()
+	if key=="resolution":
+		return SettingsManager.RESOLUTIONS.size()
+	if key=="frames":
+		return SettingsManager.CAPS.size()
+	if key in SettingsManager.RANGES:
+		var r: Array = SettingsManager.RANGES[key]
+		return 1+roundi((r[1]-r[0])/r[2])
+	return 2 if SettingsManager.DEFAULTS.get(key) is bool else 0
+
+func stop_index(s: SettingsManager, key: String) -> int:
+	if key in SettingsManager.RANGES:
+		var r: Array = SettingsManager.RANGES[key]
+		return roundi((s.option(key)-r[0])/r[2])
+	return int(s.option(key))
+
+func marks(g: CanvasItem, center: Vector2, total: int, current: int, tint: Color, emphasis := 0.0) -> void:
+	var pitch := floorf(minf(16,180.0/(total+1)))
+	var gap := roundf(pitch*0.4)
+	var x := roundf(center.x-total*pitch*0.5)
+	for i in total:
+		var selected := i==current
+		var w := pitch if selected else pitch-gap
+		var h := 4+2*roundf(emphasis) if selected else 2.0
+		g.draw_rect(Rect2(x,roundf(center.y-h*0.5),w,h),tint if selected else Color(Ink.MUTED,0.6))
+		x += w+gap
+
 func step(g, key: String, direction: int) -> void:
 	confirm = 0
 	if key in SettingsManager.KEY_DEFAULTS:
@@ -155,12 +191,10 @@ func step(g, key: String, direction: int) -> void:
 		var r: Array = SettingsManager.RANGES[key]
 		value = clampf(snappedf(value+direction*r[2],r[2]),r[0],r[1])
 	else:
-		var total := 3
-		if key=="resolution":
-			total = SettingsManager.RESOLUTIONS.size()
-		if key=="frames":
-			total = SettingsManager.CAPS.size()
-		value = posmod(value+direction,total)
+		value = posmod(value+direction,stop_count(key))
+	if value!=s.option(key):
+		changed_key = key
+		pulse = 0.16
 	s.change(key,value)
 	if key=="sfx":
 		Sfx.play("ui_slider")
@@ -171,9 +205,9 @@ func label(s: SettingsManager, key: String) -> String:
 	if key=="layout":
 		return "编辑"
 	var v = s.option(key)
+	if key in CHOICES:
+		return CHOICES[key][v]
 	match key:
-		"window_mode": return ["窗口","无边框全屏","独占全屏"][v]
-		"quality": return ["省电","标准","精细"][v]
 		"resolution":
 			var sz: Vector2i = SettingsManager.RESOLUTIONS[v]
 			return "%d × %d"%[sz.x,sz.y]
@@ -223,16 +257,34 @@ func draw(g) -> void:
 			x += 7*g.ease_in()
 		Ink.text(g,Vector2(x+24,mid+8),LABEL[key],22,PAPER,active)
 		var value := label(s,key)
+		var total := stop_count(key)
+		var current := stop_index(s,key) if total else -1
+		var ink := color if active else PAPER
+		var y := mid
+		var previous_color := Ink.MUTED
+		var next_color := color
 		if key in SettingsManager.RANGES:
 			var ra: Array = SettingsManager.RANGES[key]
 			var p: float = inverse_lerp(ra[0],ra[1],s.option(key))
 			g.draw_rect(Rect2(TRACK_X,mid-2,TRACK_LEN,4),DARK)
 			g.draw_rect(Rect2(TRACK_X,mid-2,TRACK_LEN*p,4),color)
 			g.draw_rect(Rect2(TRACK_X-5+TRACK_LEN*p,mid-10,9,20),PAPER)
-		if key not in SettingsManager.KEY_DEFAULTS and key!="layout":
-			Ink.stamp(g,"back",Vector2(975,mid),22,Ink.MUTED)
-		Ink.stamp(g,"play",Vector2(1168,mid),22,color)
-		Ink.center(g,Vector2(1071,mid),value,20,color if active else PAPER,true,156)
+			for j in total:
+				var tick := roundf(TRACK_X+TRACK_LEN*j/(total-1))
+				var h := 6 if j==current else 3
+				g.draw_rect(Rect2(tick-1,roundf(mid+12),2,h),ink if j==current else Color(Ink.MUTED,0.6))
+			if current==0:
+				previous_color = Color(Ink.MUTED,0.3)
+			if current==total-1:
+				next_color = Color(Ink.MUTED,0.3)
+		elif total:
+			y -= 5
+			var bump := pulse/0.16 if key==changed_key and not SettingsManager.reduced_motion else 0.0
+			marks(g,Vector2(1071,mid+15),total,current,ink,bump)
+		if total:
+			Ink.stamp(g,"back",Vector2(975,mid),22,previous_color)
+		Ink.stamp(g,"play",Vector2(1168,mid),22,next_color)
+		Ink.center(g,Vector2(1071,y),value,20,ink,true,156)
 		g.register(r,key)
 	g.divider()
 	Ink.text(g,Vector2(66,660),NOTES.get(list[index],"确认后按下新按键。方向键等备用操作仍然可用。"),19,Ink.MUTED,false,876)
