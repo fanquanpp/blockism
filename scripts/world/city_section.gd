@@ -26,6 +26,8 @@ func reset() -> void:
 		piece.occupants = 0
 		piece.progress = 0
 		piece.position = piece.base
+		if piece.kind=="mover":
+			piece.reset_physics_interpolation()
 		piece.set_solid(piece.kind not in ["trace","lift","cinder"])
 
 func opened(id: String) -> bool:

@@ -94,7 +94,7 @@ func step(dt: float) -> void:
 					p.recall_to(dst)
 					p.reset_physics_interpolation()
 					item.sparked = game.city_time
-					game.camera.position.x = dst.x+2.1
+					game.follow.reset()
 					game.trail.clear()
 					Sfx.play("arrive",-5)
 				"speed":

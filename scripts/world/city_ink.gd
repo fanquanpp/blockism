@@ -121,7 +121,7 @@ func _draw() -> void:
 			for item in strip.pieces:
 				if deck != (2 if item.kind in CityPiece.INLAYS else (0 if item.kind in ["floor","mover"] else 1)):
 					continue
-				var at := screen(item.global_position)
+				var at := screen(item.get_global_transform_interpolated().origin if item.kind=="mover" else item.global_position)
 				if item.kind=="fold":
 					var open := not item.circuit or strip.opened(item.circuit)
 					var burst := maxf(0,1.0-(game.city_time-item.sparked)*1.7) if item.sparked>=0 and not quiet else 0.0

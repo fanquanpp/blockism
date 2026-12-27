@@ -74,6 +74,10 @@ func start() -> void:
 				verify(not deck.count_overlaps(),"non-intersecting controls")
 				for i in 3:
 					verify(deck.hit(deck.team_pos(i,3),3)=="slot"+str(i),"distinct slot")
+				for side in [-1,1]:
+					deck.press(o,1,deck.positions.stick+Vector2(side*deck.radii.stick*0.82,0),false)
+					verify(game.controls.move_axis()*side>0.99,"direct arrow press")
+					deck.release(1)
 				deck.press(o,1,deck.positions.stick,false)
 				deck.move(1,deck.positions.stick+Vector2(60,-160))
 				verify(game.controls.move_axis()>0.72,"thumb drift compensated")

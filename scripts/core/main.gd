@@ -19,6 +19,7 @@ func era() -> int:
 	return int(Chapters.data[index].get("after",index+1))-1
 
 static var I: Main
+var follow := preload("res://scripts/core/follow_camera.gd").new()
 var expedition := preload("res://scripts/journey/expedition.gd").new()
 var sound := preload("res://scripts/fx/paper_sound.gd").new()
 var controls := PlayerInput.new()
@@ -103,6 +104,7 @@ func enter(n: int, seamless: bool) -> void:
 	section.mistakes = 0
 	roster.assemble(section.cast,section.position,seamless)
 	if not seamless:
+		follow.reset()
 		camera.position = Vector3(section.position.x + 5.6,2.15,16)
 		camera.reset_physics_interpolation()
 	still = 0
@@ -123,6 +125,7 @@ func enter(n: int, seamless: bool) -> void:
 	paper.refresh()
 
 func recall() -> void:
+	follow.reset()
 	abilities.reset()
 	devices.reset()
 	section.reset()
@@ -198,14 +201,7 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void:
 	if not running:
 		return
-	var p := roster.leader()
-	var pos := p.get_global_transform_interpolated().origin
-	var lead := 0.0 if SettingsManager.reduced_motion else clampf(p.velocity.x*0.16,-1.05,1.3)
-	var target := Vector3(maxf(section.position.x + 4.2,pos.x + 2.05 + lead), clampf(pos.y*0.40+1.59, 1.38, 3.60),16)
-	var distance := absf(camera.position.x-target.x)
-	var ease := 1.0 if distance> (4.0 if SettingsManager.reduced_motion else 10.0) else 1.0-exp(-dt*(11 if distance>5 else 7))
-	camera.position = camera.position.lerp(target,ease)
-	camera.size = maxf(10.65 if overlay.touch() else 10.2, 15.5 * get_viewport().get_visible_rect().size.aspect() ** -1)
+	follow.update(self,dt)
 
 func nearby() -> Array:
 	if expedition.active:

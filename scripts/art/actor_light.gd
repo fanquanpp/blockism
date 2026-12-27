@@ -32,10 +32,11 @@ func footing(game: Main, p: Player, foot: Vector3) -> Vector3:
 				continue
 			if part.kind in CityPiece.THIN and (p.gravity_dir<0 or (part.pigment>=0 and part.pigment!=p.index)):
 				continue
-			var left := part.global_position.x
+			var surface := part.get_global_transform_interpolated().origin if part.kind=="mover" else part.global_position
+			var left := surface.x
 			if foot.x<left or foot.x>left+part.width:
 				continue
-			var y := part.global_position.y-(part.height if p.gravity_dir<0 else 0.0)
+			var y := surface.y-(part.height if p.gravity_dir<0 else 0.0)
 			var gap := (foot.y-y)*p.gravity_dir
 			if gap>= -0.065 and gap<best.x:
 				best=Vector3(maxf(0,gap),left,left+part.width)

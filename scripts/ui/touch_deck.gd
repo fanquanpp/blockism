@@ -1,5 +1,7 @@
 class_name TouchDeck
 extends RefCounted
+const Keys = preload("res://scripts/ui/paper_keys.gd")
+var pressure := {"jump":0.0,"skill":0.0}
 const NAMES := ["stick","jump","skill","team","recall","pause","book"]
 const BASE := [77.0,61.0,48.0,36.0,30.0,30.0,30.0]
 var safe := Rect2(0,0,1280,720)
@@ -37,7 +39,7 @@ func layout(bounds: Rect2) -> void:
 	saved_layout = custom
 	safe = bounds
 	var s := safe.size
-	var edge := [Vector2(163,s.y-119),s-Vector2(118,112),s-Vector2(260,100),Vector2(s.x-76,s.y*0.395),Vector2(144,56),Vector2(61,56),Vector2(s.x-61,56)]
+	var edge := [Vector2(163,s.y-119),s-Vector2(123,137),s-Vector2(255,94),Vector2(s.x-76,s.y*0.395),Vector2(144,56),Vector2(61,56),Vector2(s.x-61,56)]
 	var factor := minf(1.0,minf(s.y/720.0,s.x/1130.0))
 	for i in NAMES.size():
 		var key: String = NAMES[i]
@@ -128,6 +130,8 @@ func hit(at: Vector2, count: int, edit := false) -> String:
 func clear() -> void:
 	layout_size = -1.0
 	contacts.clear()
+	pressure.jump = 0.0
+	pressure.skill = 0.0
 	grab = ""
 	drag_id = -10
 	finger = -10
@@ -168,8 +172,14 @@ func press(g, id: int, at: Vector2, editing: bool) -> void:
 			if finger != -10:
 				return
 			finger = id
-			touch_center = positions.stick if prefs.option("fixed") else at
+			# The printed arrows accept a direct tap even in floating mode.
+			var local: Vector2 = (at-positions.stick)/radii.stick
+			var arrow := absf(local.y)<0.40 and absf(local.x)>=0.61 and absf(local.x)<=1.08
+			touch_center = positions.stick if prefs.option("fixed") or arrow else at
 			origin = bounded("stick",touch_center)
+			# Float the input from the real contact, keep the print in the thumb lane.
+			if not prefs.option("fixed"):
+				origin.y = maxf(origin.y,positions.stick.y-radii.stick*0.48)
 			move(id,at)
 		"pause","book":
 			g.open(target)
@@ -199,22 +209,6 @@ func release(id: int) -> void:
 	contacts.erase(id)
 	inputs.release("touch"+str(id))
 
-## Faces follow the same two clipped corners and diagonal grain as the paper menu.
-## Keep the actual hit radii generous even when the visible print is compact.
-func facet(g, at: Vector2, r: float, c: Color, on: bool, opacity: float, cut := 0.48) -> void:
-	var d := r*(0.77 if on else 0.81)
-	var m := d*(1.0-cut)
-	var poly := PackedVector2Array([at+Vector2(-d,-m),at+Vector2(-m,-d),at+Vector2(d,-d),at+Vector2(d,m),at+Vector2(m,d),at+Vector2(-d,d)])
-	g.draw_colored_polygon(poly,Color(Ink.NIGHT,opacity*0.84))
-	g.draw_colored_polygon(poly,Color(c,opacity*(0.32 if on else 0.055)))
-	g.draw_colored_polygon(PackedVector2Array([poly[0],poly[1],poly[2],poly[5]]),Color(c,opacity*0.065))
-	g.draw_line(poly[4],poly[5],Color(c,opacity*0.40),2,true)
-	g.draw_line(poly[5],poly[0],Color(c,opacity*0.53),2,true)
-	g.draw_polyline(poly.slice(0,5),Color(c,opacity*0.85),2 if on else 1.6,true)
-	g.draw_line(poly[0]+Vector2(-3,-3),poly[1]+Vector2(-3,-3),Color(c,opacity),3,true)
-	if on:
-		g.draw_line(poly[3]+Vector2(3,3),poly[4]+Vector2(3,3),Color(Ink.PAPER,opacity),3,true)
-
 func meter_line(g, at: Vector2, r: float, ratio: float) -> void:
 	var left := at+Vector2(-r*0.82,r*0.96)
 	var width := r*1.5
@@ -223,26 +217,13 @@ func meter_line(g, at: Vector2, r: float, ratio: float) -> void:
 
 func draw(g, edit: bool) -> void:
 	var alpha: float = 1 if edit else prefs.option("alpha")
+	if prefs.option("contrast"):
+		alpha = maxf(alpha,0.92)
 	var c := Ink.PAPER
 	var at: Vector2 = positions.stick if finger == -10 else origin
 	var r: float = radii.stick
 	var axis := inputs.stick.x
-	var track := PackedVector2Array()
-	for v in [Vector2(-1,0),Vector2(-0.63,-0.42),Vector2(0.63,-0.42),Vector2(1,0),Vector2(0.63,0.42),Vector2(-0.63,0.42)]:
-		track.append(at+v*r)
-	g.draw_colored_polygon(track,Color(Ink.NIGHT,alpha*0.63))
-	g.draw_line(track[1],track[2],Color(c,alpha*0.43),1.5,true)
-	g.draw_line(track[4],track[5],Color(c,alpha*0.43),1.5,true)
-	for i in [-1,1]:
-		var hi: bool = i*axis>0.0
-		for j in 2:
-			var pt := at+Vector2(r*(0.97-j*0.16)*i,0)
-			g.draw_polyline(PackedVector2Array([pt+Vector2(-i*0.20*r,-0.235*r),pt,pt+Vector2(-i*0.20*r,0.235*r)]),Color(Ink.GOLD if hi else c,alpha*(1.0 if hi else 0.7)),3 if j==0 else 1.6,true)
-		var a := at+Vector2(0,r*i*0.42)
-		g.draw_line(a,a+Vector2(axis*r*0.58,0),Color(Ink.GOLD,alpha),3,true)
-	var knob := at+Vector2(axis*r*0.5,0)
-	facet(g,knob,r*0.405,Ink.GOLD if finger!=-10 else c,finger!=-10,alpha)
-	g.draw_rect(Rect2(knob-Vector2(r*0.107,r*0.16),Vector2(r*0.214,r*0.32)),Color(c,alpha))
+	Keys.slider(g,at,r,axis,alpha,finger!=-10)
 	var p: Player = null if edit else g.game.roster.leader()
 	for key in ["jump","skill","recall","pause","book"]:
 		at = positions[key]
@@ -266,19 +247,27 @@ func draw(g, edit: bool) -> void:
 					gauge = p.silence/(1.5 if g.game.expedition.has(3) else 3.0) if p.silence>0 else clampf(p.charging,0,1)
 				2:
 					ready = g.game.abilities.still_water or g.game.abilities.nearest(p,["water"],2.4)!=null
-					lit = g.game.abilities.still_water
-				3: lit = p.hidden_body()
+					lit = lit or g.game.abilities.still_water
+				3: lit = lit or p.hidden_body()
 				4: ready = g.game.abilities.can_ink(p)
 				5:
-					lit = g.game.abilities.owner == p
+					lit = lit or g.game.abilities.owner == p
 					ready = lit or g.game.abilities.nearest(p,["knot","rope","swing"],g.game.abilities.reach())!=null
 		if p and key=="jump":
 			ready = p.has_leap()
-		var opacity: float = alpha if ready or lit else alpha*0.46
+		var opacity: float = alpha if ready or lit else alpha*0.58
 		if edit and grab==key and not valid_drop:
 			color = PrintArt.RED
-		facet(g,at,r,color,lit,opacity,0.65 if key=="jump" else 0.43)
-		Ink.stamp(g,icon,at,r*(0.83 if lit else 0.97),Color(color,opacity))
+		if key not in pressure:
+			Keys.utility(g,at,r,key,opacity,lit)
+			continue
+		var depth := 1.0 if lit else 0.0
+		if not SettingsManager.reduced_motion:
+			depth = move_toward(pressure[key],depth,g.get_process_delta_time()*(18 if lit else 9))
+			at.y += 3*depth
+			r *= 1.0-0.07*depth
+		pressure[key] = depth
+		Keys.action(g,at,r,key=="jump",icon,color,opacity,depth)
 		if gauge>0:
 			meter_line(g,at,r,gauge)
 		var charges := 0
@@ -290,8 +279,9 @@ func draw(g, edit: bool) -> void:
 			charges = 2
 			left = int(p.dash_ready)+int(p.wind)
 		for i in charges:
-			var stride := 0.72*r/charges
-			g.draw_rect(Rect2(at+Vector2(i*stride-0.43*r,r*0.58),Vector2(stride-3,4)),color if left>i else Color(color,0.21))
+			var stride := 0.83*r/charges
+			var meter := Keys.INK if key=="jump" or depth>0.5 else color
+			g.draw_rect(Rect2(at+Vector2(i*stride-0.43*r,r*0.58),Vector2(stride-3,4)),Color(meter,alpha if left>i else alpha*0.22))
 	var count: int = 3 if edit else g.game.players.size()
 	if count < 2:
 		return
@@ -300,7 +290,7 @@ func draw(g, edit: bool) -> void:
 		var active: bool = i == 0 if edit else g.game.players[i] == p
 		at = team_pos(i,count)
 		r = radii.team
-		facet(g,at,r,geo.color.lightened(0.4) if active else c,active,alpha)
+		Keys.tab(g,at,r,geo.color.lightened(0.21),active,alpha)
 		Ink.actor(g,geo.index,at,r*1.06,Color(Color.WHITE,alpha))
 		if active:
 			var sign_x := 1.0 if prefs.option("lefty") else -1.0

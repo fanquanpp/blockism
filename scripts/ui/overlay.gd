@@ -628,17 +628,16 @@ func play() -> void:
 		for i in game.players.size():
 			var mate: Player = game.players[i]
 			var pos := at + Vector2(i*81,0)
-			draw_rect(Rect2(pos,Vector2(75,61)),Color(DARK,0.84))
+			deck.Keys.tab(self,pos+Vector2(31,29),35,mate.def.color,p==mate,0.96)
 			Ink.actor(self,mate.index,pos+Vector2(31,29),40)
 			if not pad:
-				Ink.text(self,pos+Vector2(57,22),str(i+1),15)
+				Ink.text(self,pos+Vector2(63,18),str(i+1),15)
 			if p == mate:
-				draw_rect(Rect2(pos+Vector2(0,59),Vector2(75,4)),color)
+				draw_rect(Rect2(pos+Vector2(2,59),Vector2(46,3)),color)
 			register(Rect2(pos,Vector2(75,62)),"slot"+str(i))
 		for i in (0 if pad else 2):
 			var pos := v.position+Vector2(v.size.x-53-i*62,59)
-			facet(Rect2(pos-Vector2(23,23),Vector2(46,46)),Color(DARK,0.83))
-			Ink.stamp(self,["pause","book"][i],pos,24)
+			deck.Keys.utility(self,pos,29,["pause","book"][i],0.96)
 			register(Rect2(pos-Vector2(30,30),Vector2(60,60)),["pause","book"][i])
 		if game.settings.option("notes") and (not game.settings.option("auto_hide") or pad_idle<5.2):
 			var s := game.settings
