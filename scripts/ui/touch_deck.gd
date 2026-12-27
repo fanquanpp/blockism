@@ -7,6 +7,7 @@ const BASE := [77.0,61.0,48.0,36.0,30.0,30.0,30.0]
 var safe := Rect2(0,0,1280,720)
 var contacts := {}
 var grab := ""
+var start_drag := Vector2.ZERO
 var drag := Vector2.ZERO
 var drag_id := -10
 var origin := Vector2.ZERO
@@ -18,6 +19,8 @@ var positions := {}
 var radii := {}
 var valid_drop := true
 var touch_center := Vector2.ZERO
+const CAPTIONS := ["移动","跳跃","能力","同伴","召回","暂停","图鉴"]
+var selected := "jump"
 var layout_size := -1.0
 var mirrored := false
 var saved_layout := false
@@ -26,6 +29,19 @@ var grab_offset := Vector2.ZERO
 func setup(g) -> void:
 	prefs = g.game.settings
 	inputs = g.game.controls
+
+func scale_for(key: String) -> float:
+	var raw = prefs.cfg.get_value("layout","scale_"+key,1.0)
+	return clampf(raw,0.7,1.4) if (raw is float or raw is int) and is_finite(raw) else 1.0
+
+func resize_step(direction: int) -> void:
+	if grab:
+		return
+	var value := clampf(snappedf(scale_for(selected)+direction*0.05,0.05),0.7,1.4)
+	prefs.cfg.set_value("layout","scale_"+selected,value)
+	layout_size = -1.0
+	layout(safe)
+	prefs.commit()
 
 func layout(bounds: Rect2) -> void:
 	# Overlay asks every frame. Re-evaluate geometry only when its inputs change.
@@ -49,7 +65,7 @@ func layout(bounds: Rect2) -> void:
 			at = saved*s
 		if prefs.option("lefty"):
 			at.x = s.x-at.x
-		var radius: float = BASE[i]*factor*(size_factor if i<4 else 1.0)
+		var radius: float = BASE[i]*factor*clampf(scale_for(key)*(size_factor if i<4 else 1.0),0.7,1.68)
 		radii[key] = radius
 		positions[key] = bounded(key,at+safe.position)
 	if grab:
@@ -162,7 +178,9 @@ func press(g, id: int, at: Vector2, editing: bool) -> void:
 		return
 	if editing:
 		if grab.is_empty():
+			selected = target
 			grab = target
+			start_drag = positions[target]
 			grab_offset = positions[target]-at
 			drag = at+grab_offset
 			drag_id = id
@@ -192,7 +210,9 @@ func release(id: int) -> void:
 	if drag_id == id:
 		layout_size = -1.0
 		var dest := bounded(grab,drag)
-		if clear_space(grab,dest):
+		if dest.distance_to(start_drag)<4.0:
+			pass
+		elif clear_space(grab,dest):
 			var saved := (dest-safe.position)/safe.size
 			if prefs.option("lefty"):
 				saved.x = 1.0-saved.x
@@ -220,6 +240,11 @@ func draw(g, edit: bool) -> void:
 	if prefs.option("contrast"):
 		alpha = maxf(alpha,0.92)
 	var c := Ink.PAPER
+	if edit:
+		var top: Vector2 = team_pos(0,3) if selected=="team" else positions[selected]
+		var y := maxf(safe.position.y+12,top.y-radii[selected]-10.0)
+		var tag := Vector2(top.x,y)
+		Keys.plate(g,tag,10,[-0.8,-0.5,0.8,-0.5,0,0.5],Ink.GOLD)
 	var at: Vector2 = positions.stick if finger == -10 else origin
 	var r: float = radii.stick
 	var axis := inputs.stick.x
@@ -279,9 +304,10 @@ func draw(g, edit: bool) -> void:
 			charges = 2
 			left = int(p.dash_ready)+int(p.wind)
 		for i in charges:
-			var stride := 0.83*r/charges
+			var stride := 0.21*r
 			var meter := Keys.INK if key=="jump" or depth>0.5 else color
-			g.draw_rect(Rect2(at+Vector2(i*stride-0.43*r,r*0.58),Vector2(stride-3,4)),Color(meter,alpha if left>i else alpha*0.22))
+			var pip := at+Vector2((i-(charges-1)*0.5)*stride,r*0.51)
+			Keys.plate(g,pip,r,[0,-0.067,0.068,0,0,0.067,-0.068,0],Color(meter,alpha if left>i else alpha*0.22))
 	var count: int = 3 if edit else g.game.players.size()
 	if count < 2:
 		return

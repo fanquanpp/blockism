@@ -65,7 +65,25 @@ func start() -> void:
 	for k in 45:
 		await process_frame
 	await shot("guide-touch")
-	for size in [Vector2(1280,720),Vector2(1750,720),Vector2(1280,960)]:
+	o.open("layout")
+	await process_frame
+	var old_jump: float = deck.radii.jump
+	var old_skill: float = deck.radii.skill
+	deck.press(o,5,deck.positions.skill,true)
+	deck.release(5)
+	for step in 4:
+		o.trigger("larger")
+	verify(is_equal_approx(deck.radii.skill,old_skill*1.2) and deck.radii.jump==old_jump,"independent skill size")
+	await process_frame
+	await process_frame
+	await shot("guide-sizing")
+	var saved := ConfigFile.new()
+	verify(saved.load(game.save_path)==OK and is_equal_approx(saved.get_value("layout","scale_skill",0.0),1.2),"size saved")
+	o.trigger("reset")
+	deck.layout(o.bounds)
+	verify(is_equal_approx(deck.radii.skill,old_skill),"reset individual sizing")
+	o.open("play")
+	for size in [Vector2(960,720),Vector2(1280,720),Vector2(1750,720),Vector2(1280,960)]:
 		for left in [false,true]:
 			for scale in [0.8,1.0,1.2]:
 				game.settings.cfg.set_value("access","lefty",left)
@@ -86,6 +104,13 @@ func start() -> void:
 				verify(game.controls.held("skill") and not game.controls.held("jump"),"slide from jump to skill")
 				deck.release(2)
 				verify(not game.controls.held("skill") and game.controls.move_axis()>0.72,"second thumb independent")
+				deck.clear()
+				for key in deck.NAMES:
+					game.settings.cfg.set_value("layout","scale_"+key,1.4)
+				deck.layout_size = -1.0
+				deck.layout(deck.safe)
+				verify(not deck.count_overlaps(),"maximum sizes fit")
+				game.settings.cfg.erase_section("layout")
 				deck.clear()
 	var path := game.save_path
 	game.queue_free()

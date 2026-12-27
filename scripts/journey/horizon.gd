@@ -51,8 +51,8 @@ static func inverted(g, rng: RandomNumberGenerator, ink: Color, sky: Color) -> v
 		var length := rng.randi_range(18, 155)
 		var y := 126 + length
 		var tint := sky.lerp(ink, 0.12)
-		g.draw_rect(Rect2(x, 0, w, y), tint)
-		g.draw_rect(Rect2(x, 0, 8, y), tint.darkened(0.28))
+		g.draw_rect(Rect2(x, -40, w, y+40), tint)
+		g.draw_rect(Rect2(x, -40, 8, y+40), tint.darkened(0.28))
 		g.draw_rect(Rect2(x + 9, y, 3, 19), tint)
 		g.draw_rect(Rect2(x + 8, y + 17, 5, 5), Color(ink, 0.6))
 		for j in 4:
@@ -101,17 +101,15 @@ static func crossing(g, ink: Color, sky: Color, n: int) -> void:
 					1.5,
 					true
 				)
-	g.draw_rect(Rect2(-480, 412, 2240, 16), black)
-	g.draw_rect(Rect2(-480,416,2240,4), black.darkened(0.43))
+	g.draw_rect(Rect2(-146, 412, 1572, 16), black)
+	g.draw_rect(Rect2(-146,416,1572,4), black.darkened(0.43))
 
 
-static func draw(
+static func distant(
 	g, rng: RandomNumberGenerator, ink: Color, sky: Color, act: int, n: int, p: Vector2
 ) -> void:
 	if act == 1:
 		score(g, ink, n)
-	if act == 2:
-		inverted(g, rng, ink, sky)
 	if act == 5:
 		for k in 36:
 			var v := Vector2.from_angle(k * TAU / 36)
@@ -120,32 +118,31 @@ static func draw(
 			g.draw_rect(Rect2(-9, -12, 18, 24), Color(ink, 0.29))
 			g.draw_line(Vector2(0, 18), Vector2(0, 108), Color(ink, 0.23), 2)
 		g.draw_set_transform(Vector2.ZERO)
-	if act in [3, 5, 6]:
-		folded(g, rng, ink, sky, act)
-	else:
-		skyline(g, rng, ink, sky, act)
-	if act == 4:
-		crossing(g, ink, sky, n)
-	bleed(g,ink,sky,act)
 
-
-## Continue the city through the lower edge. Dark folded roofs are a separate
-## foreground cutout below the skyline, behind all playable pieces.
-static func bleed(g: Node2D, ink: Color, sky: Color, act: int) -> void:
+# The same silhouettes repeat at a fixed world spacing. Three copies cover
+# both sides of the wrapped origin even in landscape ultra-wide mode.
+static func city(g: Node2D, act: int, ink: Color, sky: Color, state: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 2493+act*97
-	var mountains := act in [3,5,6]
-	var tone := sky.lerp(ink,0.155)
-	for edge in [-1,1]:
-		var x := -144 if edge<0 else 1432
-		for i in 10:
-			var h := rng.randi_range(352,562)
-			if mountains:
-				g.draw_colored_polygon(PackedVector2Array([Vector2(x-130,835),Vector2(x,h),Vector2(x+130,835)]),tone)
-			else:
-				g.draw_rect(Rect2(x-24,h,48,845-h),tone)
-				g.draw_rect(Rect2(x-17,h+20,5,35),Color(ink,0.34))
-			x += 52*edge
+	for tile in range(-1,2):
+		g.draw_set_transform(Vector2(tile*1584,0))
+		rng.state = state
+		if act==2:
+			inverted(g,rng,ink,sky)
+		if act in [3,5,6]:
+			folded(g,rng,ink,sky,act)
+		else:
+			skyline(g,rng,ink,sky,act)
+	g.draw_set_transform(Vector2.ZERO)
+
+static func foreground(g: Node2D, act: int, ink: Color, sky: Color) -> void:
+	for tile in range(-1,2):
+		g.draw_set_transform(Vector2(tile*2310,0))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 2493+act*97
+		roofs(g,rng,ink)
+	g.draw_set_transform(Vector2.ZERO)
+
+static func roofs(g: Node2D, rng: RandomNumberGenerator, ink: Color) -> void:
 	for layer in 2:
 		var x := -487.0
 		while x<1860:

@@ -68,6 +68,30 @@ func run() -> void:
 		g.follow.reset()
 		var portal := sample(Vector2(53,3.5),dt)
 		check(absf(portal.x-55.05)<0.01 and g.follow.speed.length()<0.001,"portal reset")
+	# Measure composed offsets, including the parent sky, through one camera step.
+	g.enter(27,false)
+	g.camera.position.x = g.paper.reference_x
+	g.paper._process(0.016)
+	var starts := PackedFloat32Array()
+	for sheet in g.paper.layers:
+		starts.append(sheet.global_position.x)
+	var far: float = g.paper.sky.position.x
+	g.camera.position.x += 4.0
+	g.paper._process(0.016)
+	var prior: float = far-g.paper.sky.position.x
+	check(prior>0,"distant paper drift")
+	for i in starts.size():
+		var span: float = starts[i]-g.paper.layers[i].global_position.x
+		check(span>prior,"near sheet overtakes distant sheet")
+		print("parallax ",i," moved ",span)
+		prior = span
+	SettingsManager.reduced_motion = true
+	g.paper._process(0.016)
+	var fixed: float = g.paper.layers.back().global_position.x
+	g.camera.position.x += 5.0
+	g.paper._process(0.016)
+	check(is_equal_approx(fixed,g.paper.layers.back().global_position.x),"quiet mode holds background")
+	SettingsManager.reduced_motion = false
 	g.queue_free()
 	await process_frame
 	for ext in ["",".bak",".tmp"]:

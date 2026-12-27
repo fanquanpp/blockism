@@ -146,7 +146,9 @@ func trigger(action: String, step := 1) -> void:
 		"cancel_capture": prefs.capture(self,KEY_ESCAPE)
 		"defaults": prefs.reset(self)
 		"diagram": guide.toggle()
+		"smaller","larger": deck.resize_step(1 if action=="larger" else -1)
 		"reset":
+			deck.layout_size = -1.0
 			if game.settings.cfg.has_section("layout"):
 				game.settings.cfg.erase_section("layout")
 			game.settings.commit()
@@ -390,6 +392,10 @@ func navigate(key: int) -> void:
 	if screen in ["help","ending","layout"]:
 		if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 			back()
+		elif screen=="layout" and key in [KEY_LEFT,KEY_RIGHT]:
+			deck.resize_step(1 if key==KEY_RIGHT else -1)
+		elif screen=="layout" and key in [KEY_UP,KEY_DOWN,KEY_TAB]:
+			deck.selected = deck.NAMES[posmod(deck.NAMES.find(deck.selected)+(-1 if key==KEY_UP else 1),deck.NAMES.size())]
 		elif key==KEY_R and screen=="layout":
 			trigger("reset")
 		return
@@ -453,7 +459,12 @@ func _draw() -> void:
 		"help": help()
 		"layout":
 			draw_rect(bounds, Color(DARK,0.82))
-			Ink.center(self,bounds.get_center()-Vector2(0,160),"拖动按键  ·  松手自动保存",25,PAPER,true,490)
+			var hub := bounds.get_center()
+			Ink.center(self,hub-Vector2(0,181),"点选调大小  ·  拖动调位置  ·  自动保存",21,PAPER,true,470)
+			chip(Rect2(hub+Vector2(-201,-138),Vector2(74,68)),"缩小","smaller")
+			chip(Rect2(hub+Vector2(127,-138),Vector2(74,68)),"放大","larger")
+			var caption: String = deck.CAPTIONS[deck.NAMES.find(deck.selected)]
+			Ink.center(self,hub-Vector2(0,104),caption+"   "+str(roundi(deck.scale_for(deck.selected)*100))+"%",25,Ink.GOLD,true,240)
 			chip(Rect2(bounds.get_center()-Vector2(204,36),Vector2(188,72)),"恢复默认","reset")
 			chip(Rect2(bounds.get_center()+Vector2(14,-36),Vector2(188,72)),"完成","back",true)
 			deck.draw(self,true)

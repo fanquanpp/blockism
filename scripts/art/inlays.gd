@@ -11,11 +11,10 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 	var h := 37.0 if k.kind=="water" else 28.0
 	var center := Vector2(w/2,h/2)
 	g.draw_set_transform(at,0,Vector2.ONE*(unit/70))
-	PrintArt.face(g,[0,0,w,0,w,h-6,w-6,h,6,h,0,h-6],CUT)
-	PrintArt.face(g,[3,3,w-3,3,w-3,h-8,w-8,h-3,8,h-3,3,h-8],D.lerp(ink,0.31 if active else 0.12))
-	g.draw_line(Vector2(1,1.6),Vector2(w-1,1.6),ink,3)
-	for x in [4,w-4]:
-		g.draw_line(Vector2(x,3),Vector2(x,h-8),ink,2)
+	var fold := minf(12.0,w*0.2)
+	PrintArt.face(g,[0,0,w,0,w-fold,h,fold*0.6,h],D.lerp(ink,0.36 if active else 0.22))
+	PrintArt.face(g,[0,0,w*0.7,0,fold*0.6,h],Color(W,0.09))
+	g.draw_line(Vector2(0,1.5),Vector2(w,1.5),W.lerp(ink,0.5),3)
 	match k.kind:
 		"water":
 			# Three refracted cuts. Only the reflected light moves, never the platform edge.
@@ -32,11 +31,13 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 				g.draw_line(Vector2(x,9),Vector2(x+8,9),W,1.4)
 			Ink.stamp(g,"water",center,25,W)
 		"speed":
-			var n := maxi(1,floori((w-9)/22))
+			var n := maxi(1,floori((w-8)/40))
 			for i in n:
 				var p := Vector2(w*(i+0.5)/n,h*0.5)
 				var intensity := 0.25+0.75*pow(0.5+0.5*cos(i*1.6-t*5),2)
-				g.draw_polyline(PackedVector2Array([p+Vector2(-6,-8),p+Vector2(3,0),p+Vector2(-6,8)]),ink.lerp(W,intensity),4,true)
+				var wing := ink.lerp(W,intensity)
+				PrintArt.face(g,[p.x-10,5,p.x+12,13,p.x-4,14],wing)
+				PrintArt.face(g,[p.x-4,14,p.x+12,13,p.x-10,23],wing.darkened(0.24))
 		"ice":
 			for j in maxi(1,int(w/18)):
 				var x := 7+j*18

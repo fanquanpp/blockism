@@ -39,9 +39,9 @@ static func world(g: Node2D, n: int, leaf: int) -> void:
 	var sky := DARK.lerp(ink, 0.055)
 	g.draw_rect(Rect2(-480,-150,2240,1010), sky)
 	for i in range(-8,29):
-		band(g, Vector2(i * 64, -120), Vector2(i * 64, 812), 1, Color(PAPER, 0.045))
+		band(g, Vector2(i * 64, -120), Vector2(i * 64, 812), 1, Color(PAPER, 0.024))
 	for i in range(-3,12):
-		band(g, Vector2(-480,128+i*64), Vector2(1760,128+i*64), 1, Color(PAPER, 0.045))
+		band(g, Vector2(-480,128+i*64), Vector2(1760,128+i*64), 1, Color(PAPER, 0.024))
 	g.draw_circle(p, 135, ink.darkened(0.37), true, -1, true)
 	# A narrow second impression and two paper planes on the solar disc.
 	# Keep the original RNG sequence so skyline silhouettes remain identical.
@@ -68,7 +68,23 @@ static func world(g: Node2D, n: int, leaf: int) -> void:
 		g.draw_set_transform(pos, PI / 4)
 		g.draw_rect(Rect2(-2, -2, 4, 4), Color(PAPER, 0.65))
 	g.draw_set_transform(Vector2.ZERO)
-	Horizon.draw(g, rng, ink, sky, a, leaf, p)
+	Horizon.distant(g,rng,ink,sky,a,leaf,p)
+	# Preserve the skyline seed after drawing the original stars and rays.
+	g.set_meta("skyline_state",rng.state)
+
+static func scenery(g: Node2D, layer: int, act_id: int) -> void:
+	var ink := Color(TINT[act_id])
+	var sky := DARK.lerp(ink,0.055)
+	match layer:
+		0:
+			Horizon.city(g,act_id,ink,sky,g.get_parent().get_meta("skyline_state",1037))
+		1:
+			for i in range(-1,2):
+				g.draw_set_transform(Vector2(i*1572,0))
+				Horizon.crossing(g,ink,sky,act_id)
+			g.draw_set_transform(Vector2.ZERO)
+		2:
+			Horizon.foreground(g,act_id,ink,sky)
 
 
 static func slab(g: Node2D, r: Rect2, accent := BLUE) -> void:
@@ -76,37 +92,20 @@ static func slab(g: Node2D, r: Rect2, accent := BLUE) -> void:
 	var y := r.position.y
 	var end := r.end.x
 	var z := r.end.y
-	var beam := DARK.lerp(accent, 0.26)
-	var deep := DARK.lerp(accent, 0.075)
-	# Continuous ivory lip is the sole collision edge.
-	# Folded lip, with the cast shadow on the underside, never above a jump surface.
-	g.draw_rect(Rect2(x+4,y+8,r.size.x,r.size.y),Color("090d17",0.47))
-	g.draw_rect(r, deep)
-	g.draw_rect(Rect2(x, y, r.size.x, 4), PAPER)
-	g.draw_rect(Rect2(x, y + 4, r.size.x, 3), PAPER.darkened(0.32))
-	var panels := maxi(1, roundi(r.size.x / 118))
-	var unit := r.size.x / panels
-	for i in panels:
-		var l := x + i * unit
-		var u := l + unit
-		face(g, [l + 1, y + 7, u - 1, y + 7, u - 10, z - 2, l + 1, z - 2], beam)
-		face(
-			g,
-			[l + 1, z - 2, l + unit * 0.4, y + 7, u - 1, y + 7, u - 10, z - 2],
-			beam.darkened(0.31)
-		)
-		if r.size.y >= 20:
-			g.draw_rect(Rect2(l + 12, y + 11, unit * 0.32, 2), Color(PAPER, 0.35))
-			g.draw_rect(Rect2(u - 25, y + 11, 9, 3), accent)
-			band(g, Vector2(u - 7, y + 8), Vector2(u - 17, z - 2), 1, Color(PAPER, 0.4))
-	if r.size.y > 14:
-		for edge in [x, end - 16]:
-			g.draw_rect(Rect2(edge, y, 16, 5), accent)
-			g.draw_rect(Rect2(edge + 6, y + 6, 4, r.size.y - 8), accent.darkened(0.28))
-	band(g, Vector2(x, z - 1), Vector2(end, z - 1), 2, beam.lightened(0.14))
-	if r.size.y>20:
-		face(g,[x,z, x+23,z, x+7,z+13],beam.darkened(0.3))
-		face(g,[end,z, end-23,z, end-17,z+13],beam.darkened(0.3))
+	var w := r.size.x
+	var h := r.size.y
+	var edge := minf(5.0,h*0.24)
+	var paper := PAPER.lerp(accent,0.08)
+	var shade := DARK.lerp(accent,0.19).lerp(PAPER,0.085)
+	var tuck := minf(w*0.19,h*0.85)
+	# One folded sheet, continuous at the collision edge, with a loose underside.
+	face(g,[x,y, end,y, end-tuck*0.62,z, x+tuck,z],shade)
+	face(g,[x,y, x+w*0.61,y, x+tuck,z],shade.lightened(0.082))
+	face(g,[end-tuck*0.62,z, end,y, end-w*0.52,y],Color(DARK,0.29))
+	face(g,[x,y, x+tuck,z, x+tuck*1.31,y],paper.darkened(0.34))
+	face(g,[end-tuck*1.24,y, end,y, end-tuck*0.62,z],shade.lightened(0.22))
+	face(g,[x,y, end,y, end-tuck*0.25,y+edge, x+tuck*0.34,y+edge*1.18],paper)
+	band(g,Vector2(x,y+0.75),Vector2(end,y+0.75),1.5,PAPER)
 
 
 static func face(g: Node2D, pts: Array, c: Color) -> void:

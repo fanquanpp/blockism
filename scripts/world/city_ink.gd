@@ -10,10 +10,13 @@ var extent := Vector2.ZERO
 var accent := PrintArt.RED
 var current_act := -1
 var sky: Node2D
+var layers: Array[Node2D] = []
+var reference_x := 0.0
+const SPACING := [1584.0,1572.0,2310.0]
+const SCROLL := [7.0,13.0,21.0]
 var high := false
 var quiet := false
 var quality := 1
-var depth_x := 0.0
 var bloom := 0.0
 const Inlays = preload("res://scripts/art/inlays.gd")
 const Machines = preload("res://scripts/art/paper_machines.gd")
@@ -33,6 +36,15 @@ func refresh() -> void:
 	var record := game.index
 	sky.draw.connect(PrintArt.world.bind(sky,record,act))
 	add_child(sky)
+	reference_x = game.section.position.x
+	layers.clear()
+	for i in 3:
+		var sheet := Node2D.new()
+		sheet.name = ["Silhouette","Bridge","FoldedRoofs"][i]
+		sky.add_child(sheet)
+		layers.append(sheet)
+		if i!=1 or act==4:
+			sheet.draw.connect(PrintArt.scenery.bind(sheet,i,act))
 	if not shade:
 		shade = ColorRect.new()
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,9 +78,14 @@ func _process(dt: float) -> void:
 	sky.scale = Vector2(z,extent.y / 720.0)
 	sky.position = Vector2((extent.x - 1280*z)/2,0)
 	var cx := game.camera.position.x
-	depth_x = cx if quiet or absf(depth_x-cx)>8.0 else lerpf(depth_x,cx,1.0-exp(-dt*7.5))
-	if not quiet:
-		sky.position.x -= sin(depth_x/20)*52*z
+	var shift := 0.0 if quiet else cx-reference_x
+	var rise := 0.0 if quiet else game.camera.position.y-1.96
+	var solar := Vector2(-56.0*tanh(shift/128.0),rise*0.9)
+	sky.position += solar*sky.scale
+	for i in layers.size():
+		var span: float = SPACING[i]
+		var x := wrapf(-shift*SCROLL[i],-span*0.5,span*0.5)
+		layers[i].position = Vector2(x,rise*SCROLL[i]*0.45)-solar
 	sun_at = sky.position+Vector2(800-145*(current_act%3),284)*sky.scale
 	shade.visible = quality>0 and not high
 	if shade.visible:
@@ -85,7 +102,7 @@ func _draw() -> void:
 	if not game or not game.running or not game.section:
 		return
 	if not high and quality>0:
-		Machines.panorama(self,current_act,depth_x,0.0 if quiet else game.city_time,extent,game.section.circuits.size())
+		Machines.panorama(self,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size())
 		if not game.devices.veiled:
 			for id in game.nearby():
 				if id<34:
