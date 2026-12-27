@@ -346,7 +346,15 @@ func wind_rail() -> void:
 	e.pressed=true
 	root.push_input(e,true)
 	await frames(3)
-	verify(red.dash>0 and red.velocity.x>9.0,"Shift triggers red dash")
+	verify(red.sprinting and red.dash==0 and red.dash_ready,"Shift runs without spending dash")
+	e.pressed=false
+	root.push_input(e,true)
+	e.keycode=KEY_F
+	e.physical_keycode=KEY_F
+	e.pressed=true
+	root.push_input(e,true)
+	await frames(3)
+	verify(not red.sprinting and red.dash>0 and red.velocity.x>9.0,"F dashes without running")
 	e.pressed=false
 	root.push_input(e,true)
 	await frames(14)

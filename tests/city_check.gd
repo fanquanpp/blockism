@@ -35,7 +35,7 @@ func run() -> void:
 	game.overlay._input(key)
 	await frames(4)
 	check(game.running,"keyboard launch")
-	for pair in [[KEY_A,"left"],[KEY_D,"right"],[KEY_SHIFT,"skill"],[KEY_F,"skill"],[KEY_SPACE,"jump"],[KEY_W,"jump"],[KEY_UP,"jump"],[KEY_R,"recall"],[KEY_1,"slot0"],[KEY_TAB,"next"]]:
+	for pair in [[KEY_A,"left"],[KEY_D,"right"],[KEY_SHIFT,"sprint"],[KEY_F,"skill"],[KEY_SPACE,"jump"],[KEY_W,"jump"],[KEY_UP,"jump"],[KEY_R,"recall"],[KEY_1,"slot0"],[KEY_TAB,"next"]]:
 		key.physical_keycode = pair[0]
 		key.keycode = pair[0]
 		key.pressed = true

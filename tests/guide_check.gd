@@ -65,6 +65,13 @@ func start() -> void:
 	for k in 45:
 		await process_frame
 	await shot("guide-touch")
+	deck.press(o,8,deck.positions.sprint,false)
+	verify(game.controls.held("sprint") and not game.controls.held("skill"),"sprint button isolated")
+	deck.press(o,9,deck.positions.skill,false)
+	deck.release(9)
+	verify(game.controls.held("sprint"),"other finger release keeps sprint")
+	deck.release(8)
+	verify(not game.controls.held("sprint"),"release sprint")
 	o.open("layout")
 	await process_frame
 	var old_jump: float = deck.radii.jump

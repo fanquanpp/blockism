@@ -53,6 +53,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	get_window().title = "方块主义   /   BLOCKISM"
+	get_tree().auto_accept_quit = false
+	get_tree().quit_on_go_back = false
 	Sfx.init(self)
 	add_child(sound)
 	settings.restore(save_path)

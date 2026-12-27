@@ -18,6 +18,13 @@ var expedition:
 	get: return game.expedition
 var game: Main
 var screen := "title"
+var leave_from := ""
+var quit_app := false
+var discard_warning := false
+var blocked_keys := {}
+var last_back_ms := -1000
+var rt_down := {}
+
 var focus := 0
 var elapsed := 0.0
 var age := 0.0
@@ -104,16 +111,18 @@ func open(next: String) -> void:
 		remembered[screen] = focus
 	# Coming back from a sub-page retains its row. After resuming the run, a
 	# fresh pause always offers Continue before any action that can reset it.
-	if next=="pause" and screen=="play":
+	if screen=="play" and next not in ["play","leave"]:
+		game.settings.flush()
+	if next=="pause" and screen in ["play","leave"]:
 		remembered["pause"] = 0
-	if next=="book":
+	if next=="book" and screen!="leave":
 		book_from = screen
 		if screen=="play" and encounter.focus:
 			guide.choose(1)
 			guide.pick(encounter.page)
 	if next=="title":
 		encounter.clear()
-		if screen in ["play","pause","ending"]:
+		if screen in ["play","pause","ending"] or (screen=="leave" and leave_from!="title"):
 			turn_cover()
 	screen = next
 	plate.visible = next == "title"
@@ -134,11 +143,41 @@ func open(next: String) -> void:
 	adjust()
 	queue_redraw()
 
+func ask_leave(quit: bool) -> void:
+	if screen=="leave":
+		return
+	leave_from = "pause" if screen=="play" else screen
+	quit_app = quit
+	discard_warning = false
+	open("leave")
+	game.settings.flush()
+	Sfx.play("ui_open",-5)
+
+func finish_leave() -> void:
+	if screen!="leave":
+		return
+	if not discard_warning and not game.settings.flush():
+		discard_warning = true
+		focus = 0
+		hot = ""
+		held.clear()
+		widgets.clear()
+		Sfx.play("ui_error")
+		return
+	if quit_app:
+		get_tree().quit()
+	else:
+		game.to_title()
+
 func back() -> void:
 	if prefs.key_capture:
 		prefs.capture(self,KEY_ESCAPE)
 		return
 	match screen:
+		"leave":
+			open(leave_from)
+			if screen=="title" and actions()[focus]=="exit":
+				focus = 0
 		"pause": open("play")
 		"play": open("pause")
 		"layout": open("settings")
@@ -149,7 +188,7 @@ func back() -> void:
 				open("pause" if game.running else "title")
 		"book": open(book_from if book_from in ["title","pause","play"] else ("pause" if game.running else "title"))
 		"settings","help": open("pause" if game.running else "title")
-		"ending": game.to_title()
+		"ending": ask_leave(false)
 		"title": return
 	Sfx.play("ui_back")
 
@@ -180,8 +219,10 @@ func trigger(action: String, step := 1) -> void:
 		"inspect": open("book")
 		"start": game.play()
 		"resume": open("play")
-		"exit": get_tree().quit()
-		"title": game.to_title()
+		"exit": ask_leave(true)
+		"stay": back()
+		"depart": finish_leave()
+		"title": ask_leave(false)
 		"recall":
 			game.recall()
 			open("play")
@@ -219,10 +260,22 @@ var pause_on_blur := true
 func _notification(what: int) -> void:
 	if not game or not is_inside_tree():
 		return
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		ask_leave(true)
+		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		back()
+		var now := Time.get_ticks_msec()
+		var fresh := now-last_back_ms>480
+		last_back_ms = now
+		if fresh:
+			back()
+		return
 	if (pause_on_blur and what == NOTIFICATION_APPLICATION_FOCUS_OUT) or what == NOTIFICATION_APPLICATION_PAUSED:
 		prefs.release(self,true)
+		if game.running:
+			game.settings.flush()
+		blocked_keys.clear()
+		rt_down.clear()
 		game.settings.unfocused = true
 		game.settings.mix()
 		deck.clear()
@@ -237,6 +290,12 @@ func _notification(what: int) -> void:
 		game.settings.mix()
 
 func _on_pad(_id: int,connected: bool) -> void:
+	if not connected:
+		rt_down.erase(_id)
+		game.controls.release("rt"+str(_id))
+		for source in blocked_keys.keys():
+			if str(source).begins_with("pad"+str(_id)+"."):
+				blocked_keys.erase(source)
 	if not connected and pad:
 		deck.clear()
 		pad = false
@@ -263,7 +322,7 @@ func pointer(at: Vector2, dragged := false) -> void:
 			expedition.book.focus = entry
 			Sfx.play("ui_hover",-6)
 		return
-	if screen not in ["title","pause","settings"]:
+	if screen not in ["title","pause","settings","leave"]:
 		return
 	var index := actions().find(item)
 	if index>=0:
@@ -273,6 +332,17 @@ func ease_in() -> float:
 	return 1.0 if SettingsManager.reduced_motion else smoothstep(0.0,0.16,moved)
 
 func joystick(e: InputEventJoypadMotion) -> void:
+	if e.axis==JOY_AXIS_TRIGGER_RIGHT:
+		var source := "rt"+str(e.device)
+		if e.axis_value<0.28:
+			rt_down.erase(e.device)
+			game.controls.release(source)
+		elif e.axis_value>0.55 and not rt_down.has(e.device):
+			rt_down[e.device] = true
+			pad = true
+			if screen=="play":
+				game.controls.press(source,"sprint")
+		return
 	if e.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:
 		return
 	var x := e.axis_value
@@ -373,8 +443,13 @@ func _input(e: InputEvent) -> void:
 		key = e.keycode if e.keycode else e.physical_keycode
 	var source := ("pad"+str(e.device)+"."+str(e.button_index)) if using_pad else "key"+str(key)
 	if not e.pressed:
+		blocked_keys.erase(source)
 		game.controls.release(source)
 		return
+	if key in [KEY_ESCAPE,KEY_P,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_B]:
+		if blocked_keys.has(source):
+			return
+		blocked_keys[source] = true
 	pad = using_pad
 	hot = ""
 	boot = 1
@@ -387,6 +462,12 @@ func _input(e: InputEvent) -> void:
 			prefs.capture(self,e.physical_keycode if e.physical_keycode else key)
 		elif key==KEY_ESCAPE:
 			prefs.capture(self,KEY_ESCAPE)
+		return
+	if screen=="leave":
+		if key==KEY_ESCAPE or key==KEY_P:
+			back()
+		else:
+			navigate(key)
 		return
 	if key == KEY_F11 and OS.has_feature("pc"):
 		trigger("fullscreen")
@@ -407,7 +488,7 @@ func _input(e: InputEvent) -> void:
 		var action := "default" if using_pad else game.settings.mapped_key(e.physical_keycode if e.physical_keycode else key)
 		if action=="default":
 			action = ""
-			for binding in ["left","right","jump","skill","next","prev","slot0","slot1","slot2","slot3","slot4","slot5","recall"]:
+			for binding in ["left","right","jump","skill","sprint","next","prev","slot0","slot1","slot2","slot3","slot4","slot5","recall"]:
 				if e.is_action(binding):
 					action = binding
 					break
@@ -423,6 +504,16 @@ func _input(e: InputEvent) -> void:
 	navigate(key)
 
 func navigate(key: int) -> void:
+	if screen=="leave":
+		if key in [KEY_LEFT,KEY_A,KEY_UP]:
+			aim(0)
+		elif key in [KEY_RIGHT,KEY_D,KEY_DOWN]:
+			aim(1)
+		elif key==KEY_TAB:
+			aim(1-focus)
+		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+			trigger(actions()[focus])
+		return
 	if screen == "book":
 		match key:
 			KEY_LEFT,KEY_A: guide.turn(-1)
@@ -466,6 +557,8 @@ func navigate(key: int) -> void:
 		open("help")
 
 func actions() -> Array:
+	if screen=="leave":
+		return ["stay","depart"]
 	if screen == "pause":
 		return ["resume","recall","book","expedition","settings","help","title"]
 	if screen=="settings":
@@ -507,6 +600,7 @@ func _draw() -> void:
 		"play": play()
 		"book": guide.draw(self)
 		"pause": pause_panel()
+		"leave": leave_panel()
 		"settings": preferences()
 		"expedition":
 			if expedition:
@@ -657,11 +751,34 @@ func title() -> void:
 	if pad:
 		Ink.text(self,Vector2(661,677),"A   确认         B   返回         方向键   选择",18,Ink.MUTED)
 
+func leave_panel() -> void:
+	draw_rect(Rect2(-1400,-900,4096,2700),Color(DARK,0.97))
+	var verb := "退出游戏" if quit_app else "返回标题"
+	var note := "设置已保存"
+	if game.running:
+		note = "主线已保存，继续时从当前段落入口出发。" if leave_from!="ending" else "主线已完成，刻印和图鉴会保留。"
+	if expedition.active:
+		note = "本局挑战将结束，主线进度保留。"
+	if expedition.in_race:
+		note = "将离开房间，本局竞速无法继续。"
+	if game.settings.failed:
+		note = "存档写入失败，离开会失去未保存的进度。"
+	Ink.center(self,Vector2(640,198),"确认"+verb+"？",40,PAPER,true,900)
+	Ink.center(self,Vector2(640,281),note,23,Ink.GOLD if game.settings.failed or expedition.active else Ink.MUTED,false,1000)
+	if game.settings.failed:
+		verb = "仍然"+verb if discard_warning else "重试保存"
+	chip(Rect2(306,369,305,78),"取消","stay",focus==0)
+	chip(Rect2(667,369,305,78),verb,"depart",focus==1)
+	draw_rect(Rect2(667,369,5,78),PrintArt.RED)
+	Ink.center(self,Vector2(640,518),"返回可取消" if touch() else ("B   取消" if pad else "Esc   取消"),18,Ink.MUTED)
+
 func pause_panel() -> void:
 	draw_rect(Rect2(-550,-450,2380,1620),Color(DARK,0.8))
 	draw_rect(Rect2(0,0,536,720),DARK)
 	draw_rect(Rect2(64,63,50,5),Ink.GOLD)
 	Ink.text(self,Vector2(63,132),"稍作停留",48,PAPER,true)
+	if not game.settings.failed and not expedition.active:
+		Ink.text(self,Vector2(320,129),"进度已保存",18,Ink.MINT)
 	Ink.text(self,Vector2(66,182),game.title_text()+"   /   "+game.section.landmark,20,Ink.MUTED)
 	var list := actions()
 	for i in list.size():
@@ -676,22 +793,23 @@ func preferences() -> void:
 
 func help() -> void:
 	paper_header("操作指南","CONTROLS")
-	var rows := [["移动","A / D   或   方向键","左摇杆","移动摇杆"],["跳跃 / 翻转","空格   或   W","A","跳跃主键"],["角色能力","F   或   Shift","X","跳跃旁的副键"],["切换同伴","Q / E   或   1 – 6","LB / RB","轻触同伴"],["召回全队","R","Y","回转箭头"],["图鉴 / 暂停","B   /   Esc","Back / Start","书页 / 暂停"]]
+	var rows := [["移动","A / D   或   方向键","左摇杆","移动摇杆"],["跳跃 / 翻转","空格   或   W","A","跳跃主键"],["角色能力","F","X","跳跃旁的副键"],["切换同伴","Q / E   或   1 – 6","LB / RB","轻触同伴"],["召回全队","R","Y","回转箭头"],["图鉴 / 暂停","B   /   Esc","Back / Start","书页 / 暂停"]]
 	var bind := game.settings
 	rows[0][1] = bind.binding("left")+" / "+bind.binding("right")+"   或   方向键"
 	rows[1][1] = bind.binding("jump")+"   或   W"
-	rows[2][1] = bind.binding("skill")+"   或   Shift"
+	rows[2][1] = bind.binding("skill")
 	rows[3][1] = bind.binding("prev")+" / "+bind.binding("next")+"   或   1 – 6"
 	rows[4][1] = bind.binding("recall")
+	rows.insert(3,["红块疾跑","按住 "+bind.binding("sprint"),"按住 RT","按住三箭头"])
 	if bind.option("swap_buttons"):
 		rows[1][2] = "X"
 		rows[2][2] = "A"
 	for i in 4:
 		Ink.text(self,Vector2([86,370,730,972][i],184),["动作","键盘","手柄","触屏"][i],20,BLUE,true)
 	for j in rows.size():
-		draw_rect(Rect2(62,206+j*62,1144,56),Color("222833"))
+		draw_rect(Rect2(62,202+j*55,1144,49),Color("222833"))
 		for i in 4:
-			Ink.text(self,Vector2([86,370,730,972][i],242+j*62),rows[j][i],21,PAPER,false,[260,345,214,225][i])
+			Ink.text(self,Vector2([86,370,730,972][i],234+j*55),rows[j][i],21,PAPER,false,[260,345,214,225][i])
 	divider()
 	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。浅色同伴从入口加入，换人后原同伴仍能承重。可从跳跃滑向能力。",21,Ink.MUTED)
 
@@ -725,9 +843,9 @@ func play() -> void:
 			var move := "左摇杆" if pad else s.binding("left")+" "+s.binding("right")
 			var jump := ("X" if s.option("swap_buttons") else "A") if pad else s.binding("jump")
 			var skill := ("A" if s.option("swap_buttons") else "X") if pad else s.binding("skill")
-			if p.index==0 and not pad:
-				skill+=" / Shift"
-			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else ("点按横冲 · 按住疾跑" if p.index==0 else LABELS[p.index])]
+			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else LABELS[p.index]]
+			if p.index==0:
+				label += "     "+("RT" if pad else s.binding("sprint"))+"   按住疾跑"
 			if game.roster.slots.size()>1:
 				label += "     LB / RB   换人" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   换人"
 			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),label,17,Ink.MUTED,false,v.size.x-80)

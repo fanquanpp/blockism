@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var vel := _planar_velocity()
 	var move_input := Vector2(controls.move_axis() if is_active else 0.0, 0.0)
-	sprinting = is_active and (index==2 or (index==0 and holding))
+	sprinting = is_active and (index==2 or (index==0 and controls.held("sprint")))
 	var jump_pressed := is_active and controls.take("jump")
 	var jump_held := is_active and controls.held("jump")
 	if index == 2 and is_active and controls.take("flip"):

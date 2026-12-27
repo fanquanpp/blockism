@@ -71,7 +71,6 @@ func options() -> Array:
 		"connect": return ["1","2","3","4","5","6","7","8","9",".","0","erase","field","submit"]
 		"waiting": return ["cancel"]
 		"result": return ["return"] if xp.in_race else ["retry","return"]
-		"confirm": return ["resume","return"]
 	return []
 
 func back(ui) -> void:
@@ -83,7 +82,7 @@ func back(ui) -> void:
 			var row := pending
 			page(ui,"files")
 			focus = maxi(row,0)
-		"confirm","network","files","seed": page(ui,"home")
+		"network","files","seed": page(ui,"home")
 		"connect": page(ui,"network")
 		"draft":
 			trigger(ui,"xp_skip")
@@ -168,7 +167,7 @@ func trigger(ui,action: String) -> void:
 			xp.message = "已删除旅程 %d，设置已保留"%(row+1) if ok else "无法删除，请检查存档"
 			Sfx.play("paper" if ok else "ui_error")
 		"resume": ui.open("play")
-		"leave": page(ui,"confirm")
+		"leave": ui.ask_leave(false)
 		"return":
 			game.to_title()
 			page(ui,"home")
@@ -258,7 +257,6 @@ func draw(ui) -> void:
 		"draft": top = "挑选回响"
 		"network","connect","waiting": top = "双人竞速"
 		"result": top = "穿过纸城"
-		"confirm": top = "返回标题"
 	ui.paper_header(top,"B L O C K I S M     /     R E L A Y")
 	var foot := "方向键选择    ·    确定进入    ·    返回退出" if not ui.touch() else "轻触纸签选择"
 	var pt := Vector2(91,188)
@@ -355,10 +353,7 @@ func draw(ui) -> void:
 				Ink.center(ui,Vector2(640,306),host_text,26,WHITE,false,990)
 				Ink.center(ui,Vector2(640,389),"房间码   "+str(xp.link.pin),38,Ink.GOLD,true,880)
 			button(ui,Rect2(475,493,330,78),"离开房间",0)
-		"confirm":
-			Ink.center(ui,Vector2(640,274),"本局计时和回响会清空。主线进度仍保留。" if xp.active else "已记录主线位置，可以从标题继续。",26,WHITE,true,1020)
-			button(ui,Rect2(210,388,410,84),"继续行走",0)
-			button(ui,Rect2(658,388,410,84),"返回标题",1)
+		# Results are already committed when the run ends.
 		"result":
 			Ink.center(ui,Vector2(640,211),"路线   %08d     /     八折共鸣"%xp.course,22,Ink.MUTED,false,920)
 			Ink.center(ui,Vector2(640,299),xp.time_text(xp.score),65,Ink.GOLD,true,870)

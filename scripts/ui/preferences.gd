@@ -8,7 +8,7 @@ const GROUPS := [
 	["deadzone","swap_buttons","stick_nav","auto_hide"],
 	["touch","lefty","fixed","size","alpha","layout"],
 	["notes","text_scale","contrast","reveal","echo","reduce"],
-	["left","right","jump","skill","prev","next","recall"]
+	["left","right","jump","skill","sprint","prev","next","recall"]
 ]
 const LABEL := {
 	"window_mode":"窗口模式","resolution":"窗口分辨率","quality":"渲染品质","frames":"帧率上限","vsync":"垂直同步",
@@ -16,7 +16,7 @@ const LABEL := {
 	"deadzone":"手柄摇杆死区","swap_buttons":"互换手柄跳跃与能力","stick_nav":"左摇杆浏览菜单","auto_hide":"自动隐藏按键提示",
 	"touch":"用鼠标模拟触控","lefty":"左手操作","fixed":"固定摇杆","size":"按键大小","alpha":"按键不透明度","layout":"编辑位置和大小",
 	"notes":"动作与机关提示","text_scale":"提示文字大小","contrast":"高对比","reveal":"常显隐桥","echo":"失足残影","reduce":"减弱动态",
-	"left":"向左","right":"向右","jump":"跳跃 / 翻转","skill":"角色能力","prev":"上一个同伴","next":"下一个同伴","recall":"召回全队"
+	"left":"向左","right":"向右","jump":"跳跃 / 翻转","skill":"角色能力","sprint":"红块疾跑","prev":"上一个同伴","next":"下一个同伴","recall":"召回全队"
 }
 const NOTES := {
 	"window_mode":"F11 可在窗口与全屏间切换。",

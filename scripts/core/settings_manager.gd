@@ -17,16 +17,18 @@ const RANGES := {
 	"size":[0.8,1.2,0.1],"alpha":[0.4,1.0,0.1],"deadzone":[0.05,0.40,0.05],
 	"text_scale":[0.9,1.3,0.1],"music":[0,1,0.05],"master":[0,1,0.05],"sfx":[0,1,0.05]
 }
-const KEY_DEFAULTS := {"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"skill":KEY_F,"prev":KEY_Q,"next":KEY_E,"recall":KEY_R}
+const KEY_DEFAULTS := {"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"skill":KEY_F,"sprint":KEY_SHIFT,"prev":KEY_Q,"next":KEY_E,"recall":KEY_R}
 var unfocused := false
 static var reduced_motion := false
 var progress := Save.new()
 var cfg := ConfigFile.new()
 var path: String
 var failed := false
+var last_saved := ""
 
 func restore(file := PATH) -> void:
 	path = file
+	last_saved = ""
 	if file == PATH and not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path + ".tmp"):
 		import_journey("user://journey_v04.cfg")
 	else:
@@ -88,7 +90,7 @@ func binding(action: String) -> String:
 	return "空格" if code==KEY_SPACE else OS.get_keycode_string(code)
 
 func rebind(action: String, physical_code: int) -> bool:
-	if action not in KEY_DEFAULTS or physical_code in [0,KEY_ESCAPE,KEY_B,KEY_P,KEY_F11,KEY_H,KEY_G,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_META,KEY_ALT,KEY_CTRL,KEY_W,KEY_UP,KEY_SHIFT,KEY_TAB,KEY_LEFT,KEY_RIGHT]:
+	if action not in KEY_DEFAULTS or physical_code in [0,KEY_ESCAPE,KEY_B,KEY_P,KEY_F11,KEY_H,KEY_G,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_META,KEY_ALT,KEY_CTRL,KEY_ENTER,KEY_KP_ENTER,KEY_DOWN,KEY_W,KEY_UP,KEY_TAB,KEY_LEFT,KEY_RIGHT]:
 		return false
 	for key in KEY_DEFAULTS:
 		if physical(key)==physical_code and key!=action:
@@ -150,6 +152,14 @@ func commit() -> void:
 	if not cfg.has_section("story"):
 		cfg.set_value("story", "next", 0)
 	failed = not progress.commit(cfg, path)
+	if not failed:
+		last_saved = cfg.encode_to_text()
+
+func flush() -> bool:
+	if not failed and (cfg.get_sections().is_empty() or (last_saved==cfg.encode_to_text() and FileAccess.file_exists(path))):
+		return true
+	commit()
+	return not failed
 
 func checkpoint() -> int:
 	return cfg.get_value("story", "next", 0)
