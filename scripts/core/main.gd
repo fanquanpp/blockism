@@ -3,6 +3,21 @@ extends Node3D
 
 const Chapters = preload("res://scripts/journey/chapters.json")
 const SCORE := ["prologue","act1","act2","act3","act4","prologue","act1"]
+static var order: Array[int] = []
+
+static func itinerary() -> Array[int]:
+	if order.is_empty():
+		order.resize(Chapters.data.size())
+		for i in order.size():
+			order[int(Chapters.data[i].rank)] = i
+	return order
+
+static func following(n: int) -> int:
+	return itinerary()[int(Chapters.data[n].rank)+1] if n!=33 else -1
+
+func era() -> int:
+	return int(Chapters.data[index].get("after",index+1))-1
+
 static var I: Main
 var expedition := preload("res://scripts/journey/expedition.gd").new()
 var sound := preload("res://scripts/fx/paper_sound.gd").new()
@@ -175,10 +190,10 @@ func _physics_process(dt: float) -> void:
 			if not section.opened("A"):
 				return
 			Sfx.play("complete",-6)
-			settings.advance(34)
+			settings.advance(Chapters.data.size())
 			overlay.open("ending")
 		else:
-			enter(index + 1,true)
+			enter(following(index),true)
 
 func _process(dt: float) -> void:
 	if not running:
@@ -195,4 +210,5 @@ func _process(dt: float) -> void:
 func nearby() -> Array:
 	if expedition.active:
 		return expedition.neighbors()
-	return range(maxi(0,index-1),mini(index+2,city.get_child_count()))
+	var rank := int(Chapters.data[index].rank)
+	return itinerary().slice(maxi(0,rank-1),rank+2)

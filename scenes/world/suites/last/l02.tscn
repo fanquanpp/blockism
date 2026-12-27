@@ -1,0 +1,148 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="积水的信箱" type="Node3D"]
+script = ExtResource("root")
+length = 68.0
+cast = PackedInt32Array(2, 4)
+hint = "蓝在水边带白倒转。白沿顶面过河后，让蓝放下它。"
+landmark = "积水的信箱"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 8
+height = 0.55
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(19, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 9
+height = 0.55
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(36, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(48, 1.3, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.55
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(54.5, 0.4, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.0
+height = 0.55
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(60, 1.45, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3
+height = 0.55
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(64.5, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.5
+height = 0.55
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(0, 6.23, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 29
+height = 0.55
+
+[node name="09_gravity" type="Node3D" parent="."]
+position = Vector3(13.54, 4.72, 0)
+script = ExtResource("piece")
+kind = "gravity"
+width = 1.92
+height = 1.25
+circuit = "sky"
+pigment = 2
+
+[node name="10_water" type="Node3D" parent="."]
+position = Vector3(4, 0, 0)
+script = ExtResource("piece")
+kind = "water"
+width = 2
+height = 0.16
+circuit = "tide"
+
+[node name="11_door" type="Node3D" parent="."]
+position = Vector3(24, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "sky"
+
+[node name="12_pad" type="Node3D" parent="."]
+position = Vector3(24.97, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.66
+height = 0.18
+circuit = "wax"
+pigment = 4
+
+[node name="13_door" type="Node3D" parent="."]
+position = Vector3(27.3, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "wax"
+
+[node name="14_trace" type="Node3D" parent="."]
+position = Vector3(28, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 8
+height = 0.18
+circuit = "stamp"
+instruction = "让白描出纸面。先踏实第一封信，再跳上高处的第二封。"
+
+[node name="15_trace" type="Node3D" parent="."]
+position = Vector3(41, 1.3, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 5.7
+height = 0.18
+circuit = "letter"
+
+[node name="16_door" type="Node3D" parent="."]
+position = Vector3(51.9, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "letter"
+
+[node name="17_thin" type="Node3D" parent="."]
+position = Vector3(44, 3.38, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 4.9
+height = 0.18
+
+[node name="18_mark" type="Node3D" parent="."]
+position = Vector3(46.38, 4.04, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

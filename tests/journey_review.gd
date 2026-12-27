@@ -4,18 +4,23 @@ extends "res://tests/play_desk.gd"
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var take := args[0]
-	var montage := args.size()>1
+	var resume := args.size()==2 and args[1].begins_with("resume=")
+	var montage := args.size()>1 and not resume
 	var numbers := PackedInt32Array()
 	if montage:
 		for i in range(1,args.size()):
 			numbers.append(args[i].to_int())
 	else:
-		for i in 34:
-			numbers.append(i+1)
+		for i in Main.itinerary():
+			if not resume or not numbers.is_empty() or i+1==args[1].get_slice("=",1).to_int():
+				numbers.append(i+1)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.shots/pov"))
 	g = load("res://scenes/Main.tscn").instantiate()
 	g.save_path = path
 	root.add_child(g)
+	g.overlay.pause_on_blur = false
+	if resume:
+		g.settings.advance(numbers[0]-1)
 	pack = "res://.shots/pov/"+take
 	stride = 110 if montage else 211
 	await frames(110)

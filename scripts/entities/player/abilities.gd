@@ -176,7 +176,7 @@ func launch(p: Player, spring: Player) -> void:
 
 func top_jump() -> float:
 	var bonus := 1.25 if chorus > 0 else 1.0
-	if game.index >= 28:
+	if game.era() >= 28:
 		chorus = 3.0
 	game.section.seal("boost")
 	Sfx.play_note("D4")
@@ -207,7 +207,7 @@ func platform(x: float, y: float, w: float) -> CityPiece:
 	return piece
 
 func trail(p: Player) -> void:
-	if game.index < 27 or absf(last_trail - p.position.x) < 0.34:
+	if game.era() < 27 or absf(last_trail - p.position.x) < 0.34:
 		return
 	for paper in game.section.pieces:
 		if paper.kind!="cinder" or paper.lit:

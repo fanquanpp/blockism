@@ -143,3 +143,48 @@ static func blossom(g: Node2D, base: Vector2, size: float, t: float, count: int,
 		PrintArt.face(g,[0,0,0,-1.1,0.16,-0.74],Color("b3b07e"))
 	g.draw_set_transform(Vector2.ZERO)
 	flower(g,center,size*(0.46+0.54*opened)/105.0,t,count,0.91)
+
+## Suspended paper mobiles at each long passage. Draw in world space, behind collision edges.
+static func mobile(g: Node2D, pos: Vector2, px: float, t: float, style: int, dye: Color) -> void:
+	var unit := px/70.0
+	var fold := DARK.lerp(dye,0.34)
+	var wing := fold.lerp(CREAM,0.19)
+	var shade := DARK.lerp(dye,0.12)
+	g.draw_line(Vector2(pos.x,-4),pos,fold,1.5)
+	g.draw_set_transform(pos,0.05*sin(t*0.72+style),Vector2.ONE*unit)
+	match style%4:
+		0: # Press samples, clipped at the corners.
+			for i in 3:
+				var x := (i-1)*62
+				var y := 29+18*sin(i+style)+4*sin(t+i)
+				g.draw_line(Vector2(x,0),Vector2(x,y),fold,1)
+				PrintArt.face(g,[x-24,y,x+24,y,x+24,y+69,x,y+89,x-24,y+69],shade)
+				PrintArt.face(g,[x-24,y,x,y+89,x-24,y+69],fold)
+				g.draw_line(Vector2(x-16,y+12),Vector2(x+16,y+12),wing,2)
+				Ink.stamp(g,"mark",Vector2(x,y+42),26,fold)
+		1: # A folded bird.
+			var tip := -48-19*sin(t*1.15)
+			PrintArt.face(g,[-108,12,-28,33,39,38,-21,53],fold)
+			PrintArt.face(g,[-12,47,64,-4,93,8,61,7,38,39],wing)
+			PrintArt.face(g,[-24,47,-67,tip,26,27],shade)
+			PrintArt.face(g,[-24,47,-37,tip+5,26,27],wing)
+			PrintArt.face(g,[-24,47,-7,14,26,27],fold)
+		2: # Suspended angular lantern.
+			PrintArt.face(g,[0,0,51,47,0,106,-51,47],shade)
+			PrintArt.face(g,[0,0,51,47,8,36],wing)
+			PrintArt.face(g,[-51,47,8,36,0,106],fold)
+			for i in 5:
+				var a := Vector2((i-2)*9,106-absi(i-2)*10)
+				g.draw_line(a,a+Vector2(4*sin(t+i*0.2),22+i*4),fold,2)
+		3: # Harbour pennants.
+			for i in 5:
+				var x := i*42-84
+				var h := 81+29*cos(i+style)
+				var tail := x+9*sin(t+i*0.5)
+				PrintArt.face(g,[x-17,0,x+17,0,tail,h],shade)
+				PrintArt.face(g,[x-17,0,x,0,tail,h],fold)
+				g.draw_line(Vector2(x-11,11),Vector2(x+10,11),wing,2)
+	if style%4 in [0,3]:
+		g.draw_line(Vector2(-106,0),Vector2(106,0),fold,4)
+	g.draw_circle(Vector2.ZERO,4,wing)
+	g.draw_set_transform(Vector2.ZERO)

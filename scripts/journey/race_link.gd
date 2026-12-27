@@ -2,11 +2,13 @@ extends RefCounted
 ## Opt-in two-player LAN transport. Only fixed-size, bounded numeric samples.
 ## No SceneMultiplayer authority, user files, remote procedure calls or object decoding.
 const PORT := 36429
-const MAGIC := 0x424c9301
+const MAGIC := 0x424c9401
 const HELLO := 1
 const START := 2
 const STATE := 3
 const DONE := 4
+const SPLIT := 5
+var splits: Array[int] = []
 var peer: ENetMultiplayerPeer
 var host := false
 var pending := false
@@ -63,6 +65,7 @@ func open(server: bool, ip: String, code: int, route: int, port := PORT) -> void
 	host = server
 	course = route
 	pin = code
+	splits.clear()
 	part = -1
 	rival = Vector2.ZERO
 	target = Vector2.ZERO
@@ -175,10 +178,15 @@ func poll(dt: float) -> void:
 			started = true
 			pending = false
 			continue
+		# Reliable handoffs are ordered independently of disposable motion samples.
+		if kind==SPLIT:
+			if end_remote==0 and b[6]==splits.size() and b[6]<8 and value>0 and value<=86400000:
+				splits.append(value)
+			continue
 		if kind not in [STATE,DONE] or end_remote>0 or b.decode_u32(8)<=last_seq or b[5]>5 or b[6]>7 or value>86400000:
 			continue
 		var point := Vector2(b.decode_float(16),b.decode_float(20))
-		if not point.is_finite() or point.x< -4 or point.x>46 or absf(point.y)>12:
+		if not point.is_finite() or point.x< -4 or point.x>120 or absf(point.y)>12:
 			continue
 		if kind==DONE:
 			if b[6]!=7 or value==0:

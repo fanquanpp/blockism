@@ -1,0 +1,180 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="分信转盘" type="Node3D"]
+script = ExtResource("root")
+length = 66
+cast = PackedInt32Array(3)
+hint = "留意脚下的空白。隐没时会穿过纸片，落到梁上再现身。"
+landmark = "分信转盘"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.5
+height = 0.52
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(7.6, 1.22, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.4
+height = 0.52
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(12.4, 2.5, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.6
+height = 0.52
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(16, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 10
+height = 0.52
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(27.4, 0.85, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.6
+height = 0.52
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(33.2, 2.15, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.4
+height = 0.52
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(39.9, 3.48, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.5
+height = 0.52
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(44.4, 0.9, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 12.6
+height = 0.52
+
+[node name="09_floor" type="Node3D" parent="."]
+position = Vector3(58.4, 1.9, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.2
+height = 0.52
+
+[node name="10_floor" type="Node3D" parent="."]
+position = Vector3(62.8, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.2
+height = 0.52
+
+[node name="11_thin" type="Node3D" parent="."]
+position = Vector3(16, 2.5, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 8
+height = 0.18
+
+[node name="12_thin" type="Node3D" parent="."]
+position = Vector3(17, 3.95, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.4
+height = 0.18
+
+[node name="13_pad" type="Node3D" parent="."]
+position = Vector3(19.7, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.6
+height = 0.16
+circuit = "drop"
+pigment = 3
+instruction = "紫走到中间的踏板上方，隐没掉下去。"
+
+[node name="14_door" type="Node3D" parent="."]
+position = Vector3(24.8, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "drop"
+
+[node name="15_mark" type="Node3D" parent="."]
+position = Vector3(18.38, 4.6, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.56
+
+[node name="16_chime" type="Node3D" parent="."]
+position = Vector3(35.5, 2.2, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.2
+height = 2
+note = "A3"
+circuit = "sort"
+pigment = 3
+
+[node name="17_thin" type="Node3D" parent="."]
+position = Vector3(44.4, 3.48, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 10.5
+height = 0.18
+
+[node name="18_thin" type="Node3D" parent="."]
+position = Vector3(44.4, 2.15, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 4
+height = 0.18
+
+[node name="19_ghost" type="Node3D" parent="."]
+position = Vector3(46.1, 1, 0)
+script = ExtResource("piece")
+kind = "ghost"
+width = 2
+height = 2.5
+circuit = "seal"
+pigment = 3
+instruction = "在暗记上方隐没，落到底层再恢复。"
+
+[node name="20_door" type="Node3D" parent="."]
+position = Vector3(49.5, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 9.1
+circuit = "seal"
+
+[node name="21_chime" type="Node3D" parent="."]
+position = Vector3(51.2, 0.9, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.6
+height = 1.2
+note = "D4"
+circuit = "sort"
+pigment = 3
+
+[node name="22_door" type="Node3D" parent="."]
+position = Vector3(55.6, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 9.1
+circuit = "sort"

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Import v0.91 once without modifying its file.
-const SCHEMA := 4
+const SCHEMA := 5
+const BOOK = preload("res://scripts/journey/chapters.json")
 const FLAGS := [
 	"notes", "echo", "reveal", "contrast", "reduce", "muted", "fullscreen", "touch", "lefty", "fixed"
 ]
@@ -16,7 +17,7 @@ static func _valid(c: ConfigFile) -> bool:
 	if not (c.has_section("story") or c.has_section("access") or c.has_section("marks")):
 		return false
 	var index = c.get_value("story", "next", 0)
-	if not index is int or index < 0 or index >= 34:
+	if not index is int or index < 0 or index >= BOOK.data.size():
 		return false
 	if not c.get_value("story", "complete", false) is bool:
 		return false
@@ -30,7 +31,7 @@ static func _valid(c: ConfigFile) -> bool:
 		if not c.has_section(section):
 			continue
 		for k in c.get_section_keys(section):
-			if str(k.to_int()) != k or k.to_int() < 0 or k.to_int() >= 34:
+			if str(k.to_int()) != k or k.to_int() < 0 or k.to_int() >= BOOK.data.size():
 				return false
 			var value = c.get_value(section, k)
 			if not value is bool or not value:

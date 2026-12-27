@@ -1,0 +1,106 @@
+[
+  {
+    "after": 10,
+    "file": "middle/m01.tscn",
+    "title": "检票口",
+    "caption": "第二道墙把它的影子放了过去。",
+    "margin": "检票口只剩四个小孔。第四个，恰好能看见月亮。",
+    "route": "3 m5 a m9.4 a m13.5 j16.8 m19.3 j22.8 m24.4 j27.6 a m32.4 a m34.5 j38 m39.6 d43 m44.4 j47.5 m49 d51 m56.5 j60 end"
+  },
+  {
+    "after": 11,
+    "file": "middle/m02.tscn",
+    "title": "共用雨伞",
+    "caption": "那片雨声里，藏着两双脚步。",
+    "margin": "有人在雨棚下画了两条平行线，出站时却只用了一个箭头。",
+    "route": "3 m8.7 j10.4 m11.5 j14.4 0 m10 m17.4 m24.4 j27 m29.6 d33 m35.6 j39 d42 m45.5 j49 m52.4 j56 m60 d65 end"
+  },
+  {
+    "after": 11,
+    "file": "middle/m03.tscn",
+    "title": "回电",
+    "caption": "电报码里有一格没有声音。",
+    "margin": "第三声来自左边。发报员把纸条折起来，收件人一栏还是空着。",
+    "route": "3 m6.5 j10.8 m12.5 j16 m21.4 d17.1 m18.8 j22 m24.5 d28.4 m29.6 d33.6 m35.5 j39 m47 m49.6 j53 m54.6 j58 m59.5 j63 end"
+  },
+  {
+    "after": 12,
+    "file": "middle/m04.tscn",
+    "title": "盲点",
+    "caption": "灯扫过屋脊，漏掉了它脚下的一小块。",
+    "margin": "紫在灯背后看见了自己的轮廓。灯在纸背写着，今夜无人经过。",
+    "route": "3 m3.1 a m13.3 a m15.5 j19 m22.6 j25.5 a m35.5 a m37.5 j41 m43.6 j47.15 m49.6 d53.4 a m61.5 a m63.4 d67.1 m68.6 j71.6 end"
+  },
+  {
+    "after": 12,
+    "file": "middle/m05.tscn",
+    "title": "底片",
+    "caption": "一盏灯照着天，一盏灯在找地上的人。",
+    "margin": "玻璃上有两幅照片，第一幅缺了天空，第二幅缺了街。",
+    "route": "2 flip m13 3 m20.3 a m27.9 a m29.6 d33.4 m35.1 d39 m43.5 j46.9 m48.6 j51 j53.7 m55.6 d60.5 m61.6 j64.8 end"
+  },
+  {
+    "after": 13,
+    "file": "middle/m06.tscn",
+    "title": "错层",
+    "caption": "寄错的信，一封封从脚下掉下来。",
+    "margin": "转盘收走了最上面一层的名字。紫把手伸向第二层。",
+    "route": "3 m6.1 d9 m10.5 d14.2 m20.5 a wait38 a m25.4 d29.6 m31.55 d35.9 m38.2 d42 m47 a wait39 a m56.5 d60 m61.2 j64.4 end"
+  },
+  {
+    "after": 13,
+    "file": "middle/m07.tscn",
+    "title": "骑缝章",
+    "caption": "两张票叠起来，印章才完整。",
+    "margin": "一半留在下面，另一半带着亮黄的边，越过了围墙。",
+    "route": "1 m9.35 3 m7.3 j9.35 d11.35 m17.6 d21 m22.95 d27 m31.5 j34.5 a m44 a m45.55 d49 m50.8 d54.6 m56.3 j59.4 m61.6 j65 end"
+  },
+  {
+    "after": 14,
+    "file": "middle/m08.tscn",
+    "title": "描图纸",
+    "caption": "纸背的路在紫闭上眼时亮了。",
+    "margin": "红沿着紫看见的空白往前跑。红停下来的时候，紫才睁开眼。",
+    "route": "3 m7 a 0 m13.5 d17.5 m19.55 j23 m26.6 j30 m32.4 d36 m38.4 d39.5 m43.5 d47 m51.9 j54.7 m55.9 j58 m61 d66 m67.6 d72 end"
+  },
+  {
+    "after": 14,
+    "file": "middle/m09.tscn",
+    "title": "停电检修",
+    "caption": "城南的桥一座接一座地熄灭了。",
+    "margin": "检修单写着无人值守。紫从那张单子上站了起来。",
+    "route": "3 m7.25 2 m4 flip m8.8 flip m22 flip m38.3 flip m45 flip m58 flip m65 flip m73.8 flip end"
+  },
+  {
+    "after": 15,
+    "file": "middle/m10.tscn",
+    "title": "门牌",
+    "caption": "同一个门牌号，上下各写了一遍。",
+    "margin": "蓝敲的是门楣，紫敲的是门把手。门里没有人，只有送回来的信。",
+    "route": "2 m3 flip m19.7 3 m10.8 a m15 a m22.5 d26 m28.2 j31.7 m33.8 j37 m38.4 a m44.9 a m47.55 d51 m53.4 d57.2 m59.3 d63 m64.6 j68 m69.6 j73 end"
+  },
+  {
+    "after": 15,
+    "file": "middle/m11.tscn",
+    "title": "称重",
+    "caption": "秤上的数字开始往回走。",
+    "margin": "计数器一直亮着三。可装信的口袋里，怎么会有第四封？",
+    "route": "1 m11.3 0 m7.55 2 flip m9.45 flip 1 m14.5 d18 m20.2 d24 m26.5 d30.1 m34.5 d39.2 m41.3 d45 m49.1 m55.4 d59.8 m61.7 d65.7 end"
+  },
+  {
+    "after": 16,
+    "file": "middle/m12.tscn",
+    "title": "换班",
+    "caption": "守灯人交班了，灯却一直亮着。",
+    "margin": "有人把签到簿上最后一行擦得很薄。薄到对着灯，就能读见背面的字。",
+    "route": "3 m2.7 a m15.25 a 0 m13 j16.5 m18.55 d22.8 m24.9 d28 m29.4 d31 m33.5 j37 m38.4 j42.5 m48.8 m53.55 d57 m58.6 d62 m63.6 d67 m69.4 j73 m74.5 d79 end"
+  },
+  {
+    "after": 16,
+    "file": "middle/m13.tscn",
+    "title": "退件",
+    "caption": "那封没有地址的信，绕了一圈又回来了。",
+    "margin": "信封沿着城墙裂开。里面什么也没写，纸边却有一行细细的白粉。",
+    "route": "1 m6.5 3 m5.5 j8.1 m19.8 a m28.2 0 m5.5 j8.1 m17.6 d20 m21.6 d24.7 m26.2 d29.7 j32 m36.55 d41 m42.6 d47.2 m52.5 d56.4 m58.5 d63.4 m64.55 d68.4 m70.6 j74 m76.5 d81 end"
+  }
+]

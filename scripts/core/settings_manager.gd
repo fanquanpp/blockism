@@ -158,7 +158,7 @@ func finished() -> bool:
 	return cfg.get_value("story", "complete", false)
 
 func advance(index: int) -> void:
-	cfg.set_value("story","next",index % 34)
-	if index >= 34:
+	cfg.set_value("story","next",index % Main.Chapters.data.size())
+	if index >= Main.Chapters.data.size():
 		cfg.set_value("story","complete",true)
 	commit()

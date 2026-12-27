@@ -15,7 +15,8 @@ static func pigment(key: String) -> Color:
 	return GOLD
 
 static func location(game: Main, key: String) -> CitySection:
-	for section in game.city.get_children():
+	for id in Main.itinerary():
+		var section := game.city.get_child(id)
 		if section is CitySection:
 			for item in section.pieces:
 				if item.kind==key:
@@ -207,7 +208,7 @@ static func memory(g: Node2D, center: Vector2, strip: CitySection, time: float, 
 					g.draw_line(Vector2(x,y),Vector2(x+w,y),PAPER,2)
 					if item.kind=="floor":
 						g.draw_line(Vector2(x+3,y+8),Vector2(x+3,65),Color(dye,0.42),3)
-				"keys","gravity","pad","water","rope","swing","knot":
+				"keys","gravity","pad","water","rope","swing","knot","ghost","stamp","scale","relay","bellows","chime":
 					Ink.stamp(g,item.kind,Vector2(x+w/2,y-14),19,PAPER)
 				"mark":
 					crest = Vector2(x+w/2,y-19)

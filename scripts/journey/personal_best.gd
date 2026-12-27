@@ -1,6 +1,6 @@
 extends RefCounted
 ## Fixed 10 Hz shadow, four bytes per sample. Only the best of the day and last course are kept.
-const VERSION := 931
+const VERSION := 941
 const LIMIT := 18000
 var previous := PackedByteArray()
 var samples := PackedByteArray()
@@ -25,7 +25,7 @@ func load_best(file: String, code: int, daily: bool) -> void:
 func sample(player: Player, start: float, cursor: int, t: float) -> void:
 	var frame := mini(floori(t*10),LIMIT-1)
 	while samples.size()<=frame*4:
-		var x := clampi(roundi((player.position.x-start+4)*64),0,4095)
+		var x := clampi(roundi((player.position.x-start+4)*32),0,4095)
 		var y := clampi(roundi((player.position.y+6)*64),0,2047)
 		var bits := x | (y<<12) | (player.index<<23) | (cursor<<26) | (int(player.dying)<<29)
 		var n := samples.size()
@@ -47,7 +47,7 @@ func save_best(code: int, time_ms: int) -> void:
 		best = time_ms
 
 func position(bits: int) -> Vector2:
-	return Vector2((bits&4095)/64.0-4, ((bits>>12)&2047)/64.0-6)
+	return Vector2((bits&4095)/32.0-4, ((bits>>12)&2047)/64.0-6)
 
 func paint(g: Node2D, game: Main, index: int, t: float) -> void:
 	var at := floori(t*10)*4

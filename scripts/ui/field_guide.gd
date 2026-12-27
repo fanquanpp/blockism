@@ -37,7 +37,13 @@ const ITEMS := [
 	["knot","牵引扣","橙连接牵引扣，移动台就会沿着轨道靠岸。","等它就位，让队友从移动台上跳过去。"],
 	["negative","留白框","让紫保持隐没，停在空心方框内。","换白靠近到四格内，按能力给紫描边。方框认出它的轮廓，巡查灯就会熄灭。"],
 	["cinder","火线","让红跳向断口，在虚线上方冲刺。亮起的火线能为橙承重六秒。","换橙跳上火线，踩稳后它就不再熄灭。错过时，换红再次冲刺。"],
-	["catch","微光","落点会提前亮起。跳上纸台，把黄移到光的正下方。","依次用头顶接住三点光。错过时，已经接住的光不会消失。"]
+	["catch","微光","落点会提前亮起。跳上纸台，把黄移到光的正下方。","依次用头顶接住三点光。错过时，已经接住的光不会消失。"],
+	["chime","悬铃","碰触悬在半空的铃片，顺序不限。","同一扇门的铃片全部点亮就会开启。漏掉的铃可以折返补上。"],
+	["scale","合秤","把两名同伴留在秤面上。","空间不足时，让一名同伴跳到另一名头上。秤也能称到上面的重量。"],
+	["stamp","叠印","站在同伴头顶，叠着经过印台。","上层的颜色必须和印台一致。换到底下的同伴带着它走。"],
+	["relay","供电板","让同色的同伴留在板上，换人过桥。","同伴一离开，桥就会收起。先找好下一个落点。"],
+	["ghost","暗记","让紫隐没，穿过空心的菱框。","框内浮出亮色时，暗记已经留下，可以安全现身。"],
+	["bellows","风箱","踩上风箱就会弹向高处。","在空中调整方向，越过高墙。"]
 ]
 const Atlas = preload("res://scripts/art/folio.gd")
 const ROWS := 6
@@ -54,7 +60,7 @@ var changed_at := 0.0
 var previous_age := 0.0
 
 func count() -> int:
-	return [Geometries.ALL.size(),ITEMS.size(),Story.MARGIN.size()][tab]
+	return [Geometries.ALL.size(),ITEMS.size(),Main.itinerary().size()][tab]
 
 func toggle() -> void:
 	if SettingsManager.reduced_motion:
@@ -106,7 +112,8 @@ func draw(g) -> void:
 	previous_age = g.age
 	last_time = g.age
 	var rise := 1.0 if still else smoothstep(0.0,0.19,g.age-changed_at)
-	var badge := Color(SWATCHES[page]) if tab==0 else (Ink.GOLD if tab==1 else Color(PrintArt.TINT[PrintArt.act(page)]))
+	var memory := Main.itinerary()[page] if tab==2 else 0
+	var badge := Color(SWATCHES[page]) if tab==0 else (Ink.GOLD if tab==1 else Color(PrintArt.TINT[PrintArt.act(memory)]))
 	var key: String = ITEMS[page][0] if tab==1 else ""
 	if tab==1:
 		badge = Atlas.pigment(key)
@@ -141,8 +148,8 @@ func draw(g) -> void:
 				title = ITEMS[i][1]
 				Ink.stamp(g,ITEMS[i][0],spot,31,tint if selected else Atlas.pigment(ITEMS[i][0]))
 			2:
-				title = Main.Chapters.data[i].title if data.has_section_key("seen",str(i)) else "未抵达"
-				var found := data.has_section_key("marks",str(i))
+				title = Main.Chapters.data[Main.itinerary()[i]].title if data.has_section_key("seen",str(Main.itinerary()[i])) else "未抵达"
+				var found := data.has_section_key("marks",str(Main.itinerary()[i]))
 				Ink.stamp(g,"mark",spot,28,(Color("984221") if selected else Ink.GOLD) if found else Color(tint,0.34))
 		Ink.text(g,rect.position+Vector2(90,40),title,22,tint,selected,168)
 		g.register(Rect2(61,151+(i-off)*72,314,65),"entry"+str(i))
@@ -152,7 +159,7 @@ func draw(g) -> void:
 	var code: String
 	var stat: String
 	var label: String
-	var seen := data.has_section_key("seen",str(page))
+	var seen := data.has_section_key("seen",str(memory))
 	if tab==0:
 		var geo := Geometries.get_def(page)
 		name_text = geo.full_name
@@ -170,13 +177,13 @@ func draw(g) -> void:
 		label = "动作图解"
 		stat = "初见    /    " + first_strip.landmark if first_strip else "纸城"
 	else:
-		var marked := data.has_section_key("marks",str(page))
+		var marked := data.has_section_key("marks",str(memory))
 		code = "沿途手记    /    MEMORY"
-		name_text = Main.Chapters.data[page].title if seen else "纸上的空白"
-		first = Main.Chapters.data[page].caption if seen else "再往前走，纸上的字会慢慢浮现。"
-		second = Story.MARGIN[page] if marked else "找到此处的刻印后，另一行字会显现。"
+		name_text = Main.Chapters.data[memory].title if seen else "纸上的空白"
+		first = Main.Chapters.data[memory].caption if seen else "再往前走，纸上的字会慢慢浮现。"
+		second = (Story.MARGIN[memory] if memory<34 else Main.Chapters.data[memory].margin) if marked else "找到此处的刻印后，另一行字会显现。"
 		stat = "已拾取 %d / %d 枚刻印" % [SettingsManager.Save.count(data,"marks"),count()]
-		label = g.game.city.get_child(page).landmark if seen else "未抵达"
+		label = g.game.city.get_child(memory).landmark if seen else "未抵达"
 	var shift := Vector2(0,roundf((1-rise)*9))
 	var frame := Rect2(Vector2(402,151)+shift,Vector2(808,424))
 	Atlas.binding(g,frame,badge,tab,page)
@@ -188,7 +195,7 @@ func draw(g) -> void:
 	elif tab==1:
 		FieldDiagram.draw(g,key,center,play_time)
 	else:
-		Atlas.memory(g,center,g.game.city.get_child(page),play_time,badge,seen,data.has_section_key("marks",str(page)))
+		Atlas.memory(g,center,g.game.city.get_child(memory),play_time,badge,seen,data.has_section_key("marks",str(memory)))
 	Ink.text(g,origin+Vector2(25,39),label,18,ink,true,206)
 	Ink.text(g,origin+Vector2(240,37),"FIG.   %02d" % (page+1),15,Color(ink,0.78),false,133,HORIZONTAL_ALIGNMENT_RIGHT)
 	Ink.center(g,origin+Vector2(196,339),stat,16,ink,false,360)

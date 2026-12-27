@@ -23,6 +23,45 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 	else:
 		PrintArt.slab(g,Rect2(-154,70,308,27),BLUE)
 	match key:
+		"chime","ghost","bellows","scale","stamp","relay":
+			var active := smoothstep(0.43,0.56,u)
+			var ink := GOLD.lerp(MINT,active)
+			g.draw_line(Vector2(-52,66),Vector2(52,66),ink,5)
+			Ink.stamp(g,key,Vector2(0,-62),55,ink)
+			match key:
+				"scale":
+					var press := lerpf(-116,24,smoothstep(0.08,0.64,u))
+					Ink.actor(g,1,Vector2(-24,45),51)
+					Ink.actor(g,0,Vector2(press,47-71*sin(PI*smoothstep(0.08,0.64,u))),43)
+					for side in [-1,1]:
+						g.draw_rect(Rect2(side*24-11,76,22,5),MINT if side<0 or u>0.61 else GOLD)
+				"stamp":
+					var base := lerpf(-66,84,smoothstep(0.30,0.88,u))
+					var land := smoothstep(0.0,0.30,u)
+					Ink.actor(g,1,Vector2(base,45),51)
+					Ink.actor(g,0,Vector2(lerpf(-122,base,land),46-47*land-60*sin(PI*land)),44)
+				"relay":
+					Ink.actor(g,1,Vector2(lerpf(-84,0,smoothstep(0,0.39,u)),45),52)
+					Ink.actor(g,0,Vector2(stride,46-110*arch),44)
+					for j in 6:
+						g.draw_line(Vector2(44+13*j,66),Vector2(52+13*j,66),ink,4)
+				"bellows":
+					var up := smoothstep(0.40,1.0,u)
+					for j in 3:
+						var y := 47-j*16-up*40
+						g.draw_polyline(PackedVector2Array([Vector2(-23,y),Vector2(0,y-9),Vector2(23,y)]),Color(ink,1-up),3)
+					Ink.actor(g,0,Vector2(lerpf(-112,0,minf(1,u*2.5))+up*110,46-149*sin(PI*up)),45)
+				"ghost":
+					g.draw_rect(Rect2(-33,-20,66,85),ink,false,2)
+					Ink.actor(g,3,point,46,Color(PAPER,1-0.72*arch))
+				"chime":
+					for i in 3:
+						var x := i*77-77
+						var y := 46-107*sin(PI*(x+115)/230.0)
+						if i!=1:
+							Ink.stamp(g,key,Vector2(x,y),30,MINT if stride>x else GOLD)
+					Ink.actor(g,0,Vector2(stride,46-107*arch),43)
+			g.draw_line(Vector2(141,-107),Vector2(141,66-141*smoothstep(0.50,0.76,u)),ink,7)
 		"negative":
 			var lit := u>0.53
 			var pos := Vector2(58,32)

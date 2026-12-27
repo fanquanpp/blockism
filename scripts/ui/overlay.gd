@@ -160,12 +160,16 @@ func trigger(action: String, step := 1) -> void:
 			elif action in SettingsManager.DEFAULTS or action in SettingsManager.KEY_DEFAULTS:
 				prefs.step(self,action,step)
 
+## Offline playback tools can run in the background without consuming the next
+## simulated gameplay event as a menu selection. Normal windows always pause.
+var pause_on_blur := true
+
 func _notification(what: int) -> void:
 	if not game or not is_inside_tree():
 		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		back()
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+	if (pause_on_blur and what == NOTIFICATION_APPLICATION_FOCUS_OUT) or what == NOTIFICATION_APPLICATION_PAUSED:
 		prefs.release(self,true)
 		game.settings.unfocused = true
 		game.settings.mix()

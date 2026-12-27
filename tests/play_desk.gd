@@ -16,6 +16,7 @@ func run() -> void:
 	g = load("res://scenes/Main.tscn").instantiate()
 	g.save_path = "user://.hand_%s.cfg" % OS.get_process_id()
 	root.add_child(g)
+	g.overlay.pause_on_blur = false
 	pack = "res://.shots/pov/" + OS.get_cmdline_user_args()[0]
 	path = g.save_path
 	await frames(28)

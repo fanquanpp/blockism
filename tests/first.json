@@ -1,0 +1,74 @@
+[
+  {
+    "after": 1,
+    "file": "first/f01.tscn",
+    "title": "漏印",
+    "caption": "滚筒过去了，纸上剩下一个红点。",
+    "margin": "它跑了两步。原来句号也可以往前走。",
+    "route": "0 m6.4 j9.8 m11.5 j15 m17 j20.4 m24.4 j27.7 m30.4 j33.8 m36 j39.6 m42.5 d47.1 m50.35 j53 m54.6 j58.6 end"
+  },
+  {
+    "after": 1,
+    "file": "first/f02.tscn",
+    "title": "向光那面",
+    "caption": "高处有一小片纸比别处亮。",
+    "margin": "天窗开过一次，落下的灰尘还在慢慢排队。",
+    "route": "0 m9 j12.7 m15.5 j19.1 m21 j24.8 m27 j30.2 m32.2 j35 m36.1 j38.7 m39.6 j42.8 m44 j47.1 m49.5 j53 m54.1 j57.8 m59.5 j62.5 end"
+  },
+  {
+    "after": 2,
+    "file": "first/f03.tscn",
+    "title": "锯齿",
+    "caption": "刀口每过一次，屋顶就矮一截。",
+    "margin": "红贴上断口，才发现每一道切痕都能借力。",
+    "route": "0 m6.4 d9 m10.7 j14.6 m16.1 j20 m22.5 d25 m26.25 j30 m31.6 d35.6 m38.6 j42.1 m44.4 d46.5 m48.8 d53.5 m55.5 d60.7 m62.6 j66 end"
+  },
+  {
+    "after": 2,
+    "file": "first/f04.tscn",
+    "title": "把风借来",
+    "caption": "有人把一张旧纸条塞进了风口。",
+    "margin": "纸条上只有一条红线，从左边一直画到了右边。",
+    "route": "0 m7.5 d13.3 m18.15 b27.2 m32.6 d35.5 m36.7 j39.6 d40.6 m42 m45.4 j49.2 m50.4 j53.5 m56 d62.2 end"
+  },
+  {
+    "after": 3,
+    "file": "first/f05.tscn",
+    "title": "多出来的重量",
+    "caption": "秤盘等了很久，指针总是差一点。",
+    "margin": "黄让出一半位置。指针终于抵到了墨线。",
+    "route": "1 m9.45 0 m7.35 j11.55 m20 d22.6 m25 1 m20 j23.4 j26.7 m29.6 d33 m38.5 d42.5 m44.45 d48.1 m50 j54.35 m57 d60.6 m62 j65.9 end"
+  },
+  {
+    "after": 3,
+    "file": "first/f06.tscn",
+    "title": "叠在一起",
+    "caption": "纸上的空格只够写一个名字。",
+    "margin": "它们把两个名字叠在一起，印章落下，谁也没被盖住。",
+    "route": "1 m6.5 0 m4.5 j6.5 1 m17.4 0 d19.2 m21 j24.2 m25.3 j28.5 m29.7 j33.2 m35.6 j39 m41.6 j44.6 m46.5 j50 m52.25 d56.9 m58.55 j62 end"
+  },
+  {
+    "after": 3,
+    "file": "first/f07.tscn",
+    "title": "先别松手",
+    "caption": "黄刚一抬脚，桥就缩了回去。",
+    "margin": "红在对面踩下另一个开关。这次黄可以走了。",
+    "route": "1 j3.6 m6 0 m4.1 j8 m10 j12.45 m14.1 j17.45 m19.75 j23 1 m30.1 m33.55 d37.2 m39.55 d43 m45.35 j49 m50.9 d56 m58.5 d62.6 m64.8 j68.8 end"
+  },
+  {
+    "after": 4,
+    "file": "first/f08.tscn",
+    "title": "明暗相间",
+    "caption": "对岸有一串脚印，倒挂在水面上。",
+    "margin": "每经过一扇窗，蓝都能看见另一个自己从头顶经过。",
+    "route": "2 m5 flip m16.5 flip m22 flip m33.8 flip m40 flip m52.1 flip m54.9 flip m64 flip end"
+  },
+  {
+    "after": 4,
+    "file": "first/f09.tscn",
+    "title": "鸟的高度",
+    "caption": "蓝在天上找路，红在地上追着它的影子。",
+    "margin": "地上的字要倒过来看。那是一张写给河对面的请柬。",
+    "route": "2 flip m21 0 m11.45 j15 m17.3 j21 m23.1 j26.5 m29.5 d32.75 m34.6 j38 m39.5 j43.5 m45 d47.9 m52.9 d56.9 m59.2 d64.3 end"
+  }
+]

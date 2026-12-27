@@ -68,6 +68,17 @@ func _draw() -> void:
 		return
 	if not high and quality>0:
 		Machines.panorama(self,current_act,depth_x,0.0 if quiet else game.city_time,extent,game.section.circuits.size())
+		if not game.devices.veiled:
+			for id in game.nearby():
+				if id<34:
+					continue
+				var strip: CitySection = game.city.get_child(id)
+				for j in 3:
+					if j==1 and quality==1:
+						continue
+					var pos := screen(strip.position+Vector3(strip.length*(0.13+j*0.36),6.25+(id+j)%3*0.43,0))
+					if pos.x> -2*scale_px and pos.x<extent.x+2*scale_px:
+						Machines.mobile(self,pos,scale_px,0.0 if quiet else game.city_time,id+j,accent)
 	if current_act==6:
 		var base := screen(game.section.position+Vector3(game.section.length-2.45,0.0,0.0))
 		var notes: int = game.devices.sequence.get("A",0)
@@ -167,6 +178,23 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				var tip := root + ray*(22+u*(44+(i%3)*14))
 				draw_line(tip,tip-ray*11,Color(Ink.GOLD,1-u),3,true)
 	match item.kind:
+		"chime","ghost","bellows","scale","stamp","relay":
+			var hanging := item.kind in ["ghost","chime"]
+			var level := h*0.5 if hanging else 37.0
+			var glyph := mid-Vector2(0,level)
+			if hanging:
+				draw_rect(Rect2(at-Vector2(0,h),Vector2(w,h)),Color(c,0.10))
+				draw_rect(Rect2(at-Vector2(0,h),Vector2(w,h)),Color(c,0.65),false,1.7)
+			else:
+				draw_rect(Rect2(at-Vector2(0,8),Vector2(w,10)),DARK)
+				draw_line(at-Vector2(0,5),at+Vector2(w,-5),c,4)
+			if not quiet and not item.lit:
+				glyph.y+=3*sin(game.city_time*2.8+idx)
+			signage(glyph,item.kind,c)
+			if item.kind=="scale":
+				for j in maxi(2,item.order):
+					var tick := mid+Vector2((j-0.5)*16,10)
+					draw_rect(Rect2(tick,Vector2(12,5)),Ink.MINT if item.progress*maxi(2,item.order)>j else PAPER)
 		"floor","mover":
 			if not game.devices.veiled or high:
 				PrintArt.slab(self,r,accent)
@@ -211,7 +239,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				if item.kind=="door":
 					var j := 0
 					for source in item.get_parent().pieces:
-						if source==item or source.circuit!=item.circuit or source.kind not in ["pad","pigment","gravity","trace","cinder","negative","keys","catch"]:
+						if source==item or source.circuit!=item.circuit or source.kind not in ["pad","pigment","gravity","trace","cinder","negative","keys","catch","ghost","chime","stamp","scale","bellows","relay"]:
 							continue
 						var icon_at := mid+Vector2(0,h-119-j*42)
 						var lit: bool = source.occupants!=0 or source.lit

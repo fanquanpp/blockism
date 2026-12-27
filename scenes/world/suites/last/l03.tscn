@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="雾港" type="Node3D"]
+script = ExtResource("root")
+length = 74.0
+cast = PackedInt32Array(5, 3)
+hint = "橙在第一道岸边拉起缆绳。紫走过缆绳后隐没，从仓库里打开滑轨。"
+landmark = "雾港"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 8
+height = 0.55
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(14.7, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 17.3
+height = 0.55
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(34, 1.15, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.8
+height = 0.55
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(39.4, 2.4, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.6
+height = 0.55
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(46, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.4
+height = 0.55
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(51, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.55
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(57.5, -0.85, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.5
+height = 0.55
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(64, 0.52, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="09_floor" type="Node3D" parent="."]
+position = Vector3(69.5, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.5
+height = 0.55
+
+[node name="10_rope" type="Node3D" parent="."]
+position = Vector3(14.7, 0, 0)
+script = ExtResource("piece")
+kind = "rope"
+width = 0.55
+height = 0.5
+
+[node name="11_wall" type="Node3D" parent="."]
+position = Vector3(19, 9, 0)
+script = ExtResource("piece")
+kind = "wall"
+width = 0.39
+height = 10
+circuit = "dock"
+
+[node name="12_eye" type="Node3D" parent="."]
+position = Vector3(20.1, 0, 0)
+script = ExtResource("piece")
+kind = "eye"
+width = 4.2
+height = 5.2
+circuit = "dock"
+travel = Vector2(0.95, 0)
+
+[node name="13_pad" type="Node3D" parent="."]
+position = Vector3(26.67, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.66
+height = 0.18
+circuit = "dock"
+pigment = 3
+
+[node name="14_door" type="Node3D" parent="."]
+position = Vector3(30.4, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "dock"
+
+[node name="15_thin" type="Node3D" parent="."]
+position = Vector3(38, 4.5, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 4
+height = 0.18
+
+[node name="16_mark" type="Node3D" parent="."]
+position = Vector3(40.18, 5.2, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6
+
+[node name="17_ice" type="Node3D" parent="."]
+position = Vector3(46.2, 1.2, 0)
+script = ExtResource("piece")
+kind = "ice"
+width = 2.9
+height = 0.18
+
+[node name="18_pigment" type="Node3D" parent="."]
+position = Vector3(52, 2.65, 0)
+script = ExtResource("piece")
+kind = "pigment"
+width = 3.5
+height = 0.18
+circuit = "exit"
+pigment = 3
+
+[node name="19_door" type="Node3D" parent="."]
+position = Vector3(60.7, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "exit"
+instruction = "在滑轨下方找紫色纸片，点亮后再出港。"

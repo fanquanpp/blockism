@@ -14,6 +14,13 @@ const GIFTS := [
 	["余白","白的描边距离增加，持续时间翻倍。"],
 	["纸翼","离开边缘后有更长的起跳宽限。"]
 ]
+var handoffs: Array[int] = []
+var split_start := 0
+var goal := 0
+var goals_met := 0
+var clean_start := 0
+var streak := 0
+var goal_time := 0.0
 var game: Main
 var book := RouteBook.new()
 var link := Race.new()
@@ -119,10 +126,16 @@ func courses(number: int) -> Array[int]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = number
 	var selected: Array[int] = []
-	for pool in POOLS:
-		var left := (pool as Array).duplicate()
-		for i in 2:
-			selected.append(left.pop_at(rng.randi_range(0,left.size()-1)))
+	# Each pair alternates a sprint and a longer ensemble passage.
+	for tier in POOLS.size():
+		var long_routes := []
+		for n in range(34,Main.Chapters.data.size()):
+			var after := int(Main.Chapters.data[n].after)
+			if int(after>=5)+int(after>=13)+int(after>=20)==tier:
+				long_routes.append(n)
+		var pool: Array = POOLS[tier]
+		selected.append(pool[rng.randi_range(0,pool.size()-1)])
+		selected.append(long_routes[rng.randi_range(0,long_routes.size()-1)])
 	return selected
 
 func launch(number: int, race := false) -> void:
@@ -137,6 +150,10 @@ func launch(number: int, race := false) -> void:
 	phase = "home"
 	seals.clear()
 	perks.clear()
+	handoffs.clear()
+	split_start = 0
+	goals_met = 0
+	goal_time = 0
 	falls = 0
 	elapsed = 0
 	furthest = -10
@@ -163,6 +180,7 @@ func launch(number: int, race := false) -> void:
 	game.running = true
 	game.overlay.open("play")
 	game.enter(route.front(),false)
+	begin_goal()
 	game.toast("八折共鸣    /    %08d"%course)
 	Sfx.play("start",-7)
 
@@ -200,12 +218,47 @@ func landed(p: Player) -> void:
 	speed_chain = speed_chain+1 if elapsed-last_landing<=1.85 else 1
 	last_landing = elapsed
 	furthest = p.position.x
+	streak = maxi(streak,speed_chain)
 	best_chain = maxi(speed_chain,best_chain)
 	if speed_chain>=3:
 		bonus += 300
 		flow_label = 1.1
 
+func begin_goal() -> void:
+	clean_start = falls
+	streak = 0
+	speed_chain = 0
+	goal = (course+cursor)%3
+	if goal==2:
+		var runner := false
+		for id in game.section.cast:
+			if id in [0,1,3]:
+				runner = true
+		if not runner:
+			goal = 0
+
+func baton() -> bool:
+	return (cursor%2==0)==link.host
+
+func team_score() -> int:
+	if link.splits.size()!=8 or handoffs.size()!=8:
+		return 0
+	var total := 0
+	for i in 8:
+		total+=handoffs[i] if (i%2==0)==link.host else link.splits[i]
+	return total
+
 func advance() -> void:
+	if [clean_start==falls,seals.has(game.index),streak>=3][goal]:
+		goals_met+=1
+		bonus+=1500
+		goal_time=1.6
+	var now := milliseconds()
+	var split := maxi(1,now-split_start)
+	handoffs.append(split)
+	split_start = now
+	if in_race:
+		link.send(Race.SPLIT,Vector2.ZERO,0,cursor,split)
 	if cursor==route.size()-1:
 		finish()
 		return
@@ -246,6 +299,7 @@ func roll() -> void:
 	phase = "home"
 	game.overlay.open("play")
 	game.enter(route[cursor],true)
+	begin_goal()
 	game.toast(game.section.landmark)
 
 func finish() -> void:
@@ -253,7 +307,7 @@ func finish() -> void:
 	record = score
 	phase = "result"
 	var cfg := game.settings.cfg
-	var records := "relay"
+	var records := "relay94"
 	var daily_key := str(daily())
 	if course==daily() and cfg.get_value(records,"date","")==daily_key:
 		record = mini(record,int(cfg.get_value(records,"daily",score)))
@@ -305,6 +359,7 @@ func _process(dt: float) -> void:
 				link.interval = 0.05
 				var p := game.roster.leader()
 				link.send(Race.STATE,Vector2(p.position.x-game.section.position.x,p.position.y),p.index,cursor,milliseconds())
+	goal_time = maxf(0,goal_time-dt)
 	flow_label = maxf(0,flow_label-dt)
 	queue_redraw()
 
@@ -322,8 +377,17 @@ func _draw() -> void:
 	Ink.center(self,at,label,19,Ink.PAPER,true,378)
 	if ready_time>0:
 		Ink.center(self,area.get_center(),str(ceili(ready_time)),78,Ink.GOLD,true)
+	var mission: String = ["零失足","取刻印","三连跳"][goal]
+	if goal_time>0:
+		mission = "达成   −1.5 秒"
+	elif goal==0 and clean_start!=falls:
+		mission = "已失足"
+	if in_race and link.connected:
+		mission = ("我方接棒    " if baton() else "对方接棒    ")+mission
+	if game.caption_time<=0 or goal_time>0:
+		Ink.center(self,at+Vector2(0,38),mission,17,Ink.MINT,true,330)
 	if flow_label>0:
-		Ink.center(self,at+Vector2(0,42),"%d 连跳   -0.3 秒"%speed_chain,19,Ink.GOLD,true,320)
+		Ink.center(self,at+Vector2(0,62),"%d 连跳   -0.3 秒"%speed_chain,19,Ink.GOLD,true,320)
 	if not in_race and game.settings.option("echo"):
 		ghost.paint(self,game,cursor,elapsed)
 	if link.connected and link.part==cursor and link.end_remote==0:

@@ -23,7 +23,7 @@ func start() -> void:
 	var book: FieldGuide = o.guide
 	o.open("book")
 	var pages := 0
-	for i in 34:
+	for i in Main.itinerary():
 		game.settings.cfg.set_value("seen",str(i),true)
 		game.settings.cfg.set_value("marks",str(i),true)
 	for i in 3:
@@ -41,11 +41,11 @@ func start() -> void:
 			if i==0 or i==1 or j in [0,5,6,9,16,19,23,29,32]:
 				await shot("guide-%d-%02d" % [i,j])
 			pages += 1
-	verify(pages==66,"archive size")
+	verify(pages==38+Main.itinerary().size(),"archive size")
 	book.choose(0)
 	verify(book.page==5,"remember last companion")
 	book.choose(1)
-	verify(book.page==25,"remember last mechanism")
+	verify(book.page==31,"remember last mechanism")
 	verify(book.swipe(Vector2(-94,-12)) and book.page==0,"swipe to next")
 	verify(not book.swipe(Vector2(-7,-100)) and book.page==0,"vertical drag ignored")
 	await process_frame

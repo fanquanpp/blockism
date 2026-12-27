@@ -19,6 +19,7 @@ const ACT = [
 
 
 static func act(n: int) -> int:
+	n = int(preload("res://scripts/journey/chapters.json").data[n].get("after",n+1))-1
 	return int(n >= 2) + int(n >= 9) + int(n >= 16) + int(n >= 23) + int(n >= 30) + int(n >= 33)
 
 

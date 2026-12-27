@@ -2,7 +2,7 @@
 class_name CityPiece
 extends Node3D
 ## Platforms start at their upper left. Sensor origins sit on the ground.
-@export_enum("floor","thin","wall","grey","memory","trace","mover","ice","timed","speed","keys","pad","gravity","door","eye","rope","swing","pigment","veil","catch","mark","water","lift","knot","negative","cinder") var kind := "floor"
+@export_enum("floor","thin","wall","grey","memory","trace","mover","ice","timed","speed","keys","pad","gravity","door","eye","rope","swing","pigment","veil","catch","mark","water","lift","knot","negative","cinder","chime","scale","bellows","stamp","relay","ghost") var kind := "floor"
 @export_range(0.05, 80, 0.05) var width := 1.0
 @export_range(0.05, 16, 0.05) var height := 0.3
 @export var circuit := ""

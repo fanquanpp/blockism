@@ -61,19 +61,22 @@ func run() -> void:
 	check(not host or link.peer.refuse_new_connections,"room locked for the race")
 	var incoming := 0
 	for frame in 64:
-		var x := frame*0.125
+		var x := 70+frame*0.125
 		link.send(Race.STATE,Vector2(x,0.5 if host else -0.5),1 if host else 4,3,4000+frame)
 		var prev := link.last_seq
 		await process_frame
 		link.poll(1.0/120.0)
 		if link.last_seq>prev:
 			incoming+=1
-	check(incoming>25 and link.part==3 and link.actor_id==(4 if host else 1) and link.rival.x>3.0 and link.target.x>5.0 and link.target.y==(-0.5 if host else 0.5),"remote motion packets %d at %s"%[incoming,link.rival])
+	check(incoming>25 and link.part==3 and link.actor_id==(4 if host else 1) and link.rival.x>3.0 and link.target.x>75.0 and link.target.y==(-0.5 if host else 0.5),"remote motion packets %d at %s"%[incoming,link.rival])
+	for i in 8:
+		link.send(Race.SPLIT,Vector2.ZERO,0,i,4000+i)
 	link.send(Race.DONE,Vector2.ZERO,0,7,64501 if host else 61890)
 	var terminal_seq := link.seq
 	link.send(Race.STATE,Vector2.ZERO,1,0,500)
 	check(link.sent_finish and link.seq==terminal_seq,"finished stream is immutable")
 	await wait_for(func(): return link.end_remote>0,900)
+	check(link.splits.size()==8 and link.splits[7]==4007,"eight reliable handoffs")
 	check(link.end_remote==(61890 if host else 64501),"reliable finish %d ms"%link.end_remote)
 	for i in 22:
 		await process_frame
@@ -92,7 +95,7 @@ func real_session() -> void:
 	var xp = game.expedition
 	xp.link = link
 	link.open(host,LOOP,PIN,COURSE+1 if host else 0,port)
-	check(link.pending and link.end_remote==0 and link.part==-1 and link.rival==Vector2.ZERO and not link.sent_finish,"reused same port and cleared old scores")
+	check(link.pending and link.splits.is_empty() and link.end_remote==0 and link.part==-1 and link.rival==Vector2.ZERO and not link.sent_finish,"reused same port and cleared old scores")
 	await wait_for(func(): return xp.active,4200,false)
 	if check(xp.active and game.running and xp.in_race and xp.course==COURSE+1 and xp.route==xp.courses(COURSE+1),"real run launched %s"%[xp.route]):
 		await wait_for(func(): return link.part==0,1400,false)

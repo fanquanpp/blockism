@@ -1,0 +1,162 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="高架信道" type="Node3D"]
+script = ExtResource("root")
+length = 70
+cast = PackedInt32Array(2, 0)
+hint = "蓝接通屋顶两只铃。让红沿下层走到缺口，向上跳出井口。"
+landmark = "高架信道"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.58
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(23.5, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.5
+height = 0.58
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(31, 1.5, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.58
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(36.5, 2.3, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.5
+height = 0.58
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(42, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 11.5
+height = 0.58
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(55, 2.8, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.7
+height = 0.58
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(62.7, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7.3
+height = 0.58
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(0, 6.23, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 26.6
+height = 0.53
+
+[node name="09_chime" type="Node3D" parent="."]
+position = Vector3(8.7, 5, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.4
+height = 0.85
+pigment = 2
+circuit = "wire"
+
+[node name="10_chime" type="Node3D" parent="."]
+position = Vector3(18.1, 5, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.4
+height = 0.85
+pigment = 2
+circuit = "wire"
+
+[node name="11_lift" type="Node3D" parent="."]
+position = Vector3(7, 0, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 5
+height = 0.21
+circuit = "wire"
+
+[node name="12_lift" type="Node3D" parent="."]
+position = Vector3(13.5, 0.65, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 4.2
+height = 0.21
+circuit = "wire"
+
+[node name="13_lift" type="Node3D" parent="."]
+position = Vector3(19.4, 0.9, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 4.1
+height = 0.21
+circuit = "wire"
+
+[node name="14_door" type="Node3D" parent="."]
+position = Vector3(25.6, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.36
+height = 11.4
+circuit = "wire"
+
+[node name="15_thin" type="Node3D" parent="."]
+position = Vector3(12, 2.5, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.6
+height = 0.16
+
+[node name="16_thin" type="Node3D" parent="."]
+position = Vector3(16.1, 3.3, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2
+height = 0.16
+
+[node name="17_thin" type="Node3D" parent="."]
+position = Vector3(39.1, 4.1, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.4
+height = 0.16
+
+[node name="18_mark" type="Node3D" parent="."]
+position = Vector3(17.23, 3.5, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.62
+
+[node name="19_pigment" type="Node3D" parent="."]
+position = Vector3(45.5, 3.55, 0)
+script = ExtResource("piece")
+kind = "pigment"
+width = 4.2
+height = 0.2
+pigment = 0
+circuit = "source"
+
+[node name="20_door" type="Node3D" parent="."]
+position = Vector3(51.2, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.36
+height = 11.4
+circuit = "source"

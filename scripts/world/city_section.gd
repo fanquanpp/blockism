@@ -48,6 +48,12 @@ func seal(id: String) -> void:
 				Main.I.sound.play("latch",piece.midpoint().x,-12)
 
 func next_instruction(x: float) -> String:
+	for gate in pieces:
+		if gate.kind!="door" or gate.lit or absf(x-gate.global_position.x)>3.2:
+			continue
+		for source in pieces:
+			if source.circuit==gate.circuit and not source.lit and source.kind=="chime":
+				return "漏了一枚悬铃   ·   向左找" if source.global_position.x<x else "前方还有一枚悬铃"
 	for item in pieces:
 		if item.instruction and (not item.circuit or not opened(item.circuit)) and x <= item.global_position.x + item.width + 0.2:
 			return item.instruction

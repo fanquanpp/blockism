@@ -54,9 +54,9 @@ func run() -> void:
 		game.overlay._input(button)
 		check(not game.controls.held(pair[1]),"pad release "+pair[1])
 	game.controls.clear()
-	check(game.city.get_child_count()==34,"all narrative beats")
+	check(game.city.get_child_count()==Main.itinerary().size(),"all narrative beats")
 	var kinds := {}
-	for i in 34:
+	for i in Main.itinerary():
 		game.enter(i,false)
 		await frames(8)
 		var s := game.section
@@ -70,7 +70,7 @@ func run() -> void:
 			if item.kind=="door":
 				var writable := item.circuit in ["boost","gift"]
 				for other in s.pieces:
-					if other != item and other.circuit == item.circuit and other.kind in ["keys","gravity","trace","pad","pigment","catch","knot","water","negative","cinder"]:
+					if other != item and other.circuit == item.circuit and other.kind in ["keys","gravity","trace","pad","pigment","catch","knot","water","negative","cinder","chime","scale","relay","ghost","bellows","stamp"]:
 						writable = true
 				check(writable,"orphan door "+str(i))
 		check(marks==1,"one mark per strip")
@@ -80,11 +80,11 @@ func run() -> void:
 			check(p.is_on_floor() and not p.dying,"stable spawn %d, %d" % [i,p.index])
 		var saved := ConfigFile.new()
 		check(SettingsManager.Save.read(saved,path) and saved.get_value("story","next")==i,"load progress")
-		if i < 33:
-			check(is_equal_approx(game.city.get_child(i+1).position.x,s.position.x+s.length),"continuous space")
+		if i != 33:
+			check(is_equal_approx(game.city.get_child(Main.following(i)).position.x,s.position.x+s.length),"continuous space")
 			place(game.roster.leader(),s.length+1.48)
 			await frames(7)
-			check(game.index==i+1,"no break at "+str(i))
+			check(game.index==Main.following(i),"no break at "+str(i))
 	for entry in FieldGuide.ITEMS:
 		check(kinds.has(entry[0]), "retired entry "+str(entry[0]))
 	check(kinds.size()==FieldGuide.ITEMS.size(),"all components documented")

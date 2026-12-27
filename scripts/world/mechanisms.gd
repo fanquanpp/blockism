@@ -50,7 +50,11 @@ func step(dt: float) -> void:
 		if p.rider_of and (p.rider_of.dying or p.rider_of.collision_layer == 0):
 			p.rider_of = null
 	var pairs := {}
+	var power := {}
 	for item in section.pieces:
+		if item.kind in ["chime","scale","bellows","stamp","relay","ghost"]:
+			update_fold(item,pairs,power)
+			continue
 		var before := item.occupants
 		item.occupants = 0
 		for p in game.players:
@@ -128,9 +132,80 @@ func step(dt: float) -> void:
 			var hit := item.lit if item.kind == "keys" else item.occupants > 0
 			pairs[item.circuit] = hit and pairs.get(item.circuit,true)
 		update_device(item,dt)
+	for circuit in power:
+		if section.opened(circuit)!=power[circuit]:
+			if power[circuit]:
+				section.seal(circuit)
+			else:
+				section.circuits.erase(circuit)
+				for device in section.pieces:
+					if device.circuit==circuit:
+						device.lit=false
+						if device.kind=="lift":
+							device.set_solid(false)
+				Sfx.play("bridge_off",-5)
 	for id in pairs:
 		if pairs[id]:
 			section.seal(id)
+
+func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
+	var count := 0
+	var before := item.occupants
+	item.occupants=0
+	for p in game.players:
+		if p.dying:
+			continue
+		if item.pigment>=0 and item.pigment!=p.index:
+			continue
+		if item.kind=="ghost":
+			if p.hidden_body() and item.inside(p):
+				item.occupants |= 1<<p.index
+				game.section.seal(item.circuit)
+			continue
+		if p.hidden_body() or p.locked():
+			continue
+		var base := p
+		var touch := item.touches(p)
+		match item.kind:
+			"stamp":
+				touch = p.rider_of!=null and item.touches(p.rider_of)
+			"scale":
+				for depth in 2:
+					if base.rider_of==null:
+						break
+					base=base.rider_of
+				touch=item.touches(base)
+			"chime": touch=item.inside(p)
+		if not touch:
+			continue
+		item.occupants |= 1<<p.index
+		count+=1
+		match item.kind:
+			"stamp": game.section.seal(item.circuit)
+			"chime":
+				if not item.lit:
+					item.lit=true
+					item.sparked=game.city_time
+					Sfx.play_note(item.note,true,0.53)
+			"bellows":
+				if not item.lit:
+					item.lit=true
+					item.sparked=game.city_time
+					p.velocity.y=GeometryDef.jump_v_for(item.travel.y if item.travel.y>0 else 5.0)/Geometries.UNIT_PX
+					p.spring_jump = true
+					p.rider_of = null
+					game.section.seal(item.circuit)
+					game.sound.play("rush",p.position.x,-9)
+					PlayerCosmetics.air_burst(p)
+	match item.kind:
+		"chime": pairs[item.circuit] = item.lit and pairs.get(item.circuit,true)
+		"scale":
+			item.progress = count/float(maxi(2,item.order))
+			if count>=maxi(2,item.order):
+				game.section.seal(item.circuit)
+			elif count>0 and before!=item.occupants:
+				Sfx.play("key_press",-5)
+		"relay": power[item.circuit] = count>0 or power.get(item.circuit,false)
 
 func update_device(item: CityPiece, dt: float) -> void:
 	var t := game.clock
@@ -208,7 +283,7 @@ func safe_for(p: Player, pos: Vector3) -> bool:
 			continue
 		if item.kind in ["wall","door"] and not item.enabled:
 			continue
-		if item.kind in ["wall","door","speed","grey","pad","water","ice","veil"]:
+		if item.kind in ["wall","door","speed","grey","pad","water","ice","veil","bellows","relay","scale","stamp"]:
 			return false
 	for mate in game.players:
 		if mate!=p and absf(mate.position.x-pos.x)<0.76 and absf(mate.position.y-pos.y)<1.4:

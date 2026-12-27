@@ -11,6 +11,17 @@ func run() -> void:
 	root.add_child(g)
 	var xp := g.expedition
 	var ui = g.overlay
+	xp.link.host = true
+	for i in 8:
+		xp.handoffs.append(3000+i)
+		xp.link.splits.append(5000-i)
+	verify(xp.team_score()==31996,"host odd and guest even legs")
+	xp.link.host = false
+	xp.handoffs.assign(xp.link.splits)
+	for i in 8:
+		xp.link.splits[i]=3000+i
+	verify(xp.team_score()==31996,"both peers agree on team score")
+	xp.link.splits.clear()
 	await pause_frames(12)
 	g.settings.advance(9)
 	var args := OS.get_cmdline_user_args()
@@ -18,6 +29,8 @@ func run() -> void:
 		args = PackedStringArray(["118502","724344","20261227"])
 	for i in 300:
 		var route := xp.courses(i)
+		for j in 8:
+			verify((route[j]>=34)==(j%2==1),"sprint and expedition alternate")
 		verify(route==xp.courses(i) and route.size()==8 and route.all(func(id): return route.count(id)==1),"stable, no repeats")
 	ui.trigger("expedition")
 	await frames(5)
@@ -54,6 +67,7 @@ func run() -> void:
 				await pause_frames(3)
 				verify(xp.picks.size()==3,"three cards")
 				ui.trigger("xp_gift0")
+		verify(xp.handoffs.size()==8 and xp.goals_met<=8,"one contract per leg")
 		verify(xp.phase=="result" and xp.score>0 and xp.perks.size()==3,"result")
 		var history := preload("res://scripts/journey/personal_best.gd").new()
 		history.load_best(g.settings.path,number,number==xp.daily())
@@ -63,7 +77,7 @@ func run() -> void:
 		failed = false
 		await pause_frames(4)
 		verify(g.settings.checkpoint()==9,"unmodified progress")
-		for i in 34:
+		for i in Main.itinerary():
 			verify(g.city.get_child(i).position==xp.original[i],"restore city")
 	for i in 3:
 		for ext in ["",".bak",".tmp",".profile",".last",".today"]:
