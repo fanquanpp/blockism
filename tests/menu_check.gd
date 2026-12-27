@@ -62,7 +62,8 @@ func suite() -> void:
 	ui = game.overlay
 	await frames(3)
 	await shot("intro")
-	await frames(40)
+	while ui.opening.active():
+		await process_frame
 	await shot("cover")
 	check(not auto_accept_quit and not quit_on_go_back,"OS close is guarded")
 	ui.trigger("exit")

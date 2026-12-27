@@ -23,6 +23,7 @@ func check() -> void:
 	g.save_path = "user://.route_screen_%d.cfg"%OS.get_process_id()
 	root.add_child(g)
 	var ui = g.overlay
+	ui.opening.finish()
 	await process_frame
 	var xp := g.expedition
 	verify(MechanismSurface.vertical_face(Vector3.LEFT) and MechanismSurface.vertical_face(Vector3.RIGHT),"climb vertical walls")

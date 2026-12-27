@@ -8,7 +8,7 @@ const LABELS := ["冲刺","蓄力","翻转","隐没","描边","系线"]
 var prefs := preload("res://scripts/ui/preferences.gd").new()
 var remembered := {}
 var moved := 1.0
-var boot := 0.0
+var opening := preload("res://scripts/journey/opening.gd").new()
 var nav_state := Vector2i.ZERO
 var swipe_from := {}
 var pad_idle := 0.0
@@ -106,6 +106,8 @@ func adjust() -> void:
 		position = bounds.get_center() - Vector2(640,360)*fit
 
 func open(next: String) -> void:
+	if next!="title":
+		opening.finish()
 	prefs.release(self,true)
 	if screen in ["title","pause","settings"]:
 		remembered[screen] = focus
@@ -268,7 +270,10 @@ func _notification(what: int) -> void:
 		var fresh := now-last_back_ms>480
 		last_back_ms = now
 		if fresh:
-			back()
+			if screen=="title" and opening.active():
+				opening.skip()
+			else:
+				back()
 		return
 	if (pause_on_blur and what == NOTIFICATION_APPLICATION_FOCUS_OUT) or what == NOTIFICATION_APPLICATION_PAUSED:
 		prefs.release(self,true)
@@ -355,7 +360,6 @@ func joystick(e: InputEventJoypadMotion) -> void:
 	if absf(x)<0.59:
 		return
 	pad = true
-	boot = 1
 	hot = ""
 	if nav_state[axis]==signi(roundi(x)):
 		return
@@ -363,8 +367,28 @@ func joystick(e: InputEventJoypadMotion) -> void:
 	if screen!="play" and not prefs.key_capture and not prefs.slider and game.settings.option("stick_nav"):
 		navigate((KEY_LEFT if x<0 else KEY_RIGHT) if axis==0 else (KEY_UP if x<0 else KEY_DOWN))
 
+func button_source(e: InputEvent) -> String:
+	if e is InputEventJoypadButton:
+		return "pad"+str(e.device)+"."+str(e.button_index)
+	return "key"+str(e.keycode if e.keycode else e.physical_keycode)
+
 func _input(e: InputEvent) -> void:
 	if not game:
+		return
+	if screen=="title" and opening.active():
+		if e is InputEventScreenTouch and e.pressed:
+			detected = true
+			pad = false
+			opening.skip()
+		elif e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+			pad = false
+			opening.skip()
+		elif (e is InputEventKey or e is InputEventJoypadButton) and e.pressed and not e.is_echo():
+			pad = e is InputEventJoypadButton
+			blocked_keys[button_source(e)] = true
+			opening.skip()
+		elif (e is InputEventKey or e is InputEventJoypadButton) and not e.pressed:
+			blocked_keys.erase(button_source(e))
 		return
 	if e is InputEventJoypadMotion:
 		joystick(e)
@@ -395,11 +419,10 @@ func _input(e: InputEvent) -> void:
 				guide.turn(1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 			return
 		pad = false
-		boot = 1
 		var action := over(point)
 		if e.pressed:
 			pointer(point)
-			if screen!="play" or action or (touch() and deck.positions.has("stick") and deck.hit(point,Geometries.PATHS.size(),false)!=""):
+			if screen!="play" or action or (touch() and deck.positions.has("stick") and deck.hit(point,game.roster.slots.size(),false)!=""):
 				impression(e.position)
 				Sfx.play("key_press",-13 if screen=="play" else -9)
 			if screen=="settings" and (prefs.slider or prefs.grab(self,action,id,point)):
@@ -441,18 +464,17 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN}.get(e.button_index,0)
 	else:
 		key = e.keycode if e.keycode else e.physical_keycode
-	var source := ("pad"+str(e.device)+"."+str(e.button_index)) if using_pad else "key"+str(key)
+	var source := button_source(e)
 	if not e.pressed:
 		blocked_keys.erase(source)
 		game.controls.release(source)
 		return
+	if blocked_keys.has(source):
+		return
 	if key in [KEY_ESCAPE,KEY_P,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_B]:
-		if blocked_keys.has(source):
-			return
 		blocked_keys[source] = true
 	pad = using_pad
 	hot = ""
-	boot = 1
 	if prefs.slider:
 		if key==KEY_ESCAPE:
 			prefs.release(self,true)
@@ -580,7 +602,11 @@ func _process(dt: float) -> void:
 			if cover_time>=27.0:
 				turn_cover()
 		age += dt
-		boot += dt
+		if screen=="title" and opening.active():
+			opening.quiet = SettingsManager.reduced_motion
+			opening.tick(dt)
+			if opening.t>=opening.END:
+				cover_time = maxf(cover_time,1.1)
 		moved += dt
 		prefs.confirm = maxf(0,prefs.confirm-dt)
 		prefs.pulse = maxf(0,prefs.pulse-dt)
@@ -694,11 +720,12 @@ func title() -> void:
 			draw_set_transform(pos,elapsed*0.27+i)
 			draw_rect(Rect2(-3,-1,6,2),Color(PAPER,glow))
 		draw_set_transform(Vector2.ZERO)
-	Cover.ramp(self,cover_act)
+	if not opening.quiet and opening.t<2.06:
+		opening.draw(self,cover_act,elapsed)
+		return
 	for i in Geometries.PATHS.size():
 		draw_rect(Rect2(76+i*10,70,7,24),Geometries.get_def(i).color)
 	Ink.text(self,Vector2(144,90),"B L O C K I S M      /      存在与连接",20,PAPER)
-	draw_string(Ui.TITLE,Vector2(68,217),"方块主义",HORIZONTAL_ALIGNMENT_LEFT,-1,94,PAPER)
 	Ink.text(self,Vector2(78,266),"一群被画错的几何体，沿着彼此留下的路前行。",20,Ink.MUTED)
 	var next := game.settings.checkpoint()
 	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if next>0 or game.settings.cfg.has_section("seen") else "开始旅程")
@@ -726,28 +753,10 @@ func title() -> void:
 		Ink.text(self,r.position+Vector2(69,36)+offset,labels[i],23,color,true)
 		Ink.text(self,r.position+Vector2(257,35)+offset,extra[i],16 if i>0 else 18,Color(color,0.72),false,196,HORIZONTAL_ALIGNMENT_RIGHT)
 		register(Rect2(r.position,Vector2(r.size.x+12,62)),list[i])
-	for i in Geometries.PATHS.size():
-		var height := Geometries.get_def(i).height_units()*144
-		var time := 1.0 if SettingsManager.reduced_motion else boot
-		var rise := pow(maxf(0,sin(elapsed*1.65-i*0.85)),5)*14+88*(1-smoothstep(0.08*i,0.46+0.08*i,time))
-		draw_set_transform(Cover.ORIGIN+Vector2([-198,-120,-54,7,83,177][i],-height*0.49-rise).rotated(Cover.ANGLE),Cover.ANGLE)
-		draw_rect(Rect2(-height*0.18,height*0.49+rise,height*0.46,5),Color(DARK,0.35/(1+rise*0.1)))
-		Ink.actor(self,i,Vector2.ZERO,height)
-		draw_set_transform(Vector2.ZERO)
-		draw_circle(Vector2(942,317)+Vector2.from_angle(elapsed*0.15+i*TAU/Geometries.PATHS.size())*266,6,Geometries.get_def(i).color)
-
-	if boot<0.68 and not SettingsManager.reduced_motion:
-		# The press opens from the central crease, with no full-screen flash.
-		var reveal := smoothstep(0.04,0.68,boot)
-		var edge := 630+990*reveal
-		var shade := Color(DARK,(1.0-reveal)*0.94)
-		var fold := PackedVector2Array([Vector2(edge,-110),Vector2(3200,-110),Vector2(3200,940),Vector2(edge-340,940)])
-		draw_colored_polygon(fold,shade)
-		draw_line(fold[0],fold[3],Color(PAPER,0.5-0.5*reveal),3,true)
-		for j in Geometries.PATHS.size():
-			var tint: Color = Geometries.get_def(j).color
-			var offset := Vector2(12+j*17,0)
-			draw_line(fold[0]+offset,fold[3]+offset,Color(tint,0.85*(1-reveal)),9,true)
+	opening.draw(self,cover_act,elapsed)
+	if opening.active():
+		widgets.clear()
+		return
 	if pad:
 		Ink.text(self,Vector2(661,677),"A   确认         B   返回         方向键   选择",18,Ink.MUTED)
 
@@ -811,7 +820,7 @@ func help() -> void:
 		for i in 4:
 			Ink.text(self,Vector2([86,370,730,972][i],234+j*55),rows[j][i],21,PAPER,false,[260,345,214,225][i])
 	divider()
-	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。浅色同伴从入口加入，换人后原同伴仍能承重。可从跳跃滑向能力。",21,Ink.MUTED)
+	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。只能切换在场同伴，换人后原同伴仍能承重。可从跳跃滑向能力。",21,Ink.MUTED)
 
 func play() -> void:
 	if game.players.is_empty():
@@ -824,16 +833,18 @@ func play() -> void:
 		deck.draw(self,false)
 	else:
 		for i in game.roster.slots.size():
-			var mate := game.roster.member(i)
-			var geo := Geometries.get_def(game.roster.slots[i])
+			var id := game.roster.slots[i]
+			var mate := game.roster.member(id)
+			var geo := Geometries.get_def(id)
 			var pos := at + Vector2((i%3)*74,floori(i/3.0)*60)
-			deck.Keys.tab(self,pos+Vector2(28,25),30,geo.color,p==mate,0.96 if mate else 0.57)
-			Ink.actor(self,geo.index,pos+Vector2(28,25),36 if mate else 29,Color(Color.WHITE,1.0 if mate else 0.64))
+			deck.Keys.tab(self,pos+Vector2(28,25),30,geo.color,p==mate,0.96 if not mate.dying else 0.57)
+			Ink.actor(self,geo.index,pos+Vector2(28,25),36,Color(Color.WHITE,0.5 if mate.dying else 1.0))
 			if not pad:
-				Ink.text(self,pos+Vector2(53,18),str(i+1),15)
+				Ink.text(self,pos+Vector2(53,18),str(id+1),15)
 			if p == mate:
 				draw_rect(Rect2(pos+Vector2(2,51),Vector2(46,3)),color)
-			register(Rect2(pos,Vector2(70,56)),"slot"+str(i))
+			if not mate.dying:
+				register(Rect2(pos,Vector2(70,56)),"slot"+str(id))
 		for i in (0 if pad else 2):
 			var pos := v.position+Vector2(v.size.x-53-i*62,59)
 			deck.Keys.utility(self,pos,29,["pause","book"][i],0.96)

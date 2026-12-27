@@ -29,6 +29,7 @@ func run() -> void:
 	game.save_path = path
 	root.add_child(game)
 	check(game.overlay.screen=="title","title")
+	game.overlay.opening.finish()
 	var key := InputEventKey.new()
 	key.keycode = KEY_ENTER
 	key.pressed = true

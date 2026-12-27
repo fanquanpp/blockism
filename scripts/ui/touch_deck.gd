@@ -193,7 +193,10 @@ func move(id: int, at: Vector2) -> void:
 			contacts[id] = other
 
 func press(g, id: int, at: Vector2, editing: bool) -> void:
-	var target := hit(at,Geometries.PATHS.size(),editing)
+	var team: PackedInt32Array = g.game.roster.slots
+	var target := hit(at,Geometries.PATHS.size() if editing else team.size(),editing)
+	if target.begins_with("slot"):
+		target = "slot"+str(team[int(target.right(1))])
 	if target.is_empty():
 		return
 	if editing:
@@ -335,14 +338,14 @@ func draw(g, edit: bool) -> void:
 			var meter := Keys.INK if key=="jump" or depth>0.5 else color
 			var pip := at+Vector2((i-(charges-1)*0.5)*stride,r*0.51)
 			Keys.plate(g,pip,r,[0,-0.067,0.068,0,0,0.067,-0.068,0],Color(meter,alpha if left>i else alpha*0.22))
-	var count: int = Geometries.PATHS.size()
+	var count: int = Geometries.PATHS.size() if edit else g.game.roster.slots.size()
 	if count < 2:
 		return
 	for i in count:
 		var geo := Geometries.get_def(i if edit else g.game.roster.slots[i])
-		var member: Player = null if edit else g.game.roster.member(i)
+		var member: Player = null if edit else g.game.roster.member(geo.index)
 		var active: bool = i == 0 if edit else member == p
-		var waiting := not edit and not member
+		var waiting := not edit and member.dying
 		at = team_pos(i,count)
 		r = radii.team
 		Keys.tab(g,at,r,geo.color.lightened(0.21),active,alpha*0.62 if waiting else alpha)

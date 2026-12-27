@@ -3,53 +3,26 @@ extends Node
 
 var players: Array[Player] = []
 var active_slot := 0
-# Fixed identity order on every device. Waiting cards have no invisible bodies.
-var slots := PackedInt32Array(range(Geometries.PATHS.size()))
-var entrance := Vector3.ZERO
+# Compact HUD order, fixed character IDs for number keys and queued input.
+var slots := PackedInt32Array()
 
-func member(slot: int) -> Player:
-	if slot>=0 and slot<slots.size():
-		for p in players:
-			if p.index==slots[slot]:
-				return p
+func member(id: int) -> Player:
+	for p in players:
+		if p.index==id:
+			return p
 	return null
-
-func join_from_start(slot: int) -> Player:
-	var id := slots[slot]
-	var shape := Geometries.get_def(id)
-	var spot := entrance+Vector3(0,shape.height_units()*0.5+0.018,Player.PLANE_Z)
-	# Keep newly arrived bodies clear of pressure plates and earlier companions.
-	for x in [1.45,0.79,0.2,2.11,2.77,3.43,4.09]:
-		spot.x = entrance.x+x
-		var free := true
-		for p in players:
-			if absf(p.position.x-spot.x)<0.57 or absf(p.spawn_pos.x-spot.x)<0.57:
-				free = false
-				break
-		if free:
-			break
-	var newcomer := CharacterManager.I.create_character(shape,id,spot)
-	add_child(newcomer)
-	newcomer.spawn_pos = spot
-	newcomer.recall_to(spot)
-	players.append(newcomer)
-	Main.I.toast(shape.full_name+"   ·   从入口加入")
-	return newcomer
 
 func leader() -> Player:
 	return players[active_slot] if not players.is_empty() else null
 
 func switch_to(slot: int) -> void:
-	if slot < 0 or slot >= slots.size():
+	if slot not in slots or players.is_empty():
 		return
 	var old := leader()
 	var next := member(slot)
-	var waiting := next==null
-	if waiting:
-		next = join_from_start(slot)
-	if next==old or next.dying:
+	if not next or next==old or next.dying:
 		return
-	if not waiting and not old.dying and not next.locked() and next.rider_of == null and absf(next.velocity.x) < 0.1:
+	if not old.dying and not next.locked() and next.rider_of == null and absf(next.velocity.x) < 0.1:
 		next.velocity.x = old.velocity.x * MovementTuning.I.switch_momentum_ratio
 	old.is_active = false
 	next.is_active = true
@@ -62,10 +35,19 @@ func switch_to(slot: int) -> void:
 	PlayerCosmetics.swap_burst(next)
 
 func rotate(step: int) -> void:
-	switch_to(posmod(slots.find(leader().index) + step, slots.size()))
+	if players.is_empty() or slots.size()<2:
+		return
+	var start := slots.find(leader().index)
+	for i in range(1,slots.size()):
+		var id := slots[posmod(start+step*i,slots.size())]
+		var target := member(id)
+		if target and not target.dying:
+			switch_to(id)
+			return
 
 func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool) -> void:
-	entrance = base
+	slots = ids.duplicate()
+	slots.sort()
 	var old := players.duplicate()
 	var front := leader() if carry_lead else null
 	var x := clampf(front.position.x - base.x, 1.45, 3.6) if front else 1.45

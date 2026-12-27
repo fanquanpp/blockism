@@ -122,7 +122,10 @@ func input(key: String, state: bool) -> void:
 	if phone and key not in ["enter","left","right","next","prev"] and g.overlay.screen=="play":
 		var at: Vector2
 		if key.begins_with("slot"):
-			at = deck.team_pos(int(key.right(1)),g.roster.slots.size())
+			var local := g.roster.slots.find(int(key.right(1)))
+			if local<0 or g.roster.slots.size()<2:
+				return
+			at = deck.team_pos(local,g.roster.slots.size())
 		else:
 			at = deck.positions[key]
 		touch(keys.keys().find(key)+1,at,state)

@@ -11,12 +11,14 @@ config_version=5
 [application]
 
 config/name="几何构成"
-config/version="0.99.4"
+config/version="0.99.5"
 run/main_scene="res://scenes/Main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "Mobile")
 boot_splash/bg_color=Color(0.0784314, 0.0901961, 0.117647, 1)
-boot_splash/show_image=false
+boot_splash/image="res://assets/brand/first_frame.png"
+boot_splash/fullsize=true
+boot_splash/show_image=true
 config/icon="res://icon.png"
 
 [display]

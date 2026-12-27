@@ -92,6 +92,7 @@ func to_title() -> void:
 	for p in players:
 		p.queue_free()
 	players.clear()
+	roster.slots.clear()
 	music.set_motif("title")
 	overlay.open("title")
 
@@ -170,7 +171,7 @@ func _physics_process(dt: float) -> void:
 	if controls.take("recall"):
 		recall()
 		return
-	for i in roster.slots.size():
+	for i in Geometries.PATHS.size():
 		if controls.take("slot" + str(i)):
 			roster.switch_to(i)
 	if controls.take("next"):

@@ -75,10 +75,10 @@ static func print_city(g: Node2D, act: int) -> void:
 	for i in 80:
 		g.draw_rect(Rect2(576+i*2,-920,2,2840),Color(INK,1.0-smoothstep(0,80,i)))
 
-static func ramp(g: Node2D, act: int) -> void:
+static func ramp(g: Node2D, act: int, origin: Vector2, angle: float, scale: Vector2, detail: float) -> void:
 	var dye := Color(Art.TINT[act])
 	var hair := Color(IVORY,0.23)
-	g.draw_set_transform(ORIGIN, ANGLE)
+	g.draw_set_transform(origin,angle,scale)
 	g.draw_rect(Rect2(-385,6,741,38),Color(Color.BLACK,0.42))
 	g.draw_rect(Rect2(-377,32,718,5),IVORY.darkened(0.28))
 	g.draw_rect(Rect2(-381, 0, 728, 34), IVORY, true, -1, true)
@@ -87,10 +87,11 @@ static func ramp(g: Node2D, act: int) -> void:
 	for i in range(12):
 		g.draw_line(Vector2(-370 + 8 * i, 5), Vector2(-354 + 8 * i, 29), INK, 2, true)
 	g.draw_set_transform(Vector2.ZERO)
+	hair.a *= detail
 	for x in [687, 1190]:
 		for y in [81, 581]:
 			g.draw_line(Vector2(x - 8, y), Vector2(x + 8, y), hair)
 			g.draw_line(Vector2(x, y - 8), Vector2(x, y + 8), hair)
 	for i in 3:
 		var at := Vector2(1038+i*31,156+sin(i*4.0)*22)
-		Art.face(g,[at.x-6,at.y,at.x+4,at.y-3,at.x,at.y+4],Color(IVORY,0.65))
+		Art.face(g,[at.x-6,at.y,at.x+4,at.y-3,at.x,at.y+4],Color(IVORY,0.65*detail))

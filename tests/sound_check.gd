@@ -24,7 +24,9 @@ func run() -> void:
 	await button("enter")
 	await frames(130)
 	phone = true
-	for i in [5,3,4,2,1,0]:
+	g.enter(3,false)
+	await frames(10)
+	for i in [0,2,0]:
 		await button("slot"+str(i))
 		await frames(44)
 		if g.roster.leader().index!=i:

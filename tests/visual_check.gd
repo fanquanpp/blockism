@@ -10,6 +10,8 @@ func start() -> void:
 	game.settings.cfg = ConfigFile.new()
 	root.add_child(game)
 	game.settings.cfg.clear()
+	while game.overlay.opening.active():
+		await process_frame
 	await shot("title")
 	game.overlay.open("book")
 	await shot("crew")
