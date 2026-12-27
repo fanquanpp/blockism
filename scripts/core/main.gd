@@ -67,6 +67,7 @@ func _ready() -> void:
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 func _exit_tree() -> void:
+	settings.drain()
 	if I == self:
 		I = null
 
@@ -84,6 +85,7 @@ func play() -> void:
 	Sfx.play("start", -6)
 
 func to_title() -> void:
+	settings.drain()
 	running = false
 	expedition.restore()
 	abilities.reset()
@@ -122,7 +124,7 @@ func enter(n: int, seamless: bool) -> void:
 			toast(Chapters.data[n].caption)
 	else:
 		caption_time = 0
-	settings.advance(n)
+	settings.advance(n,true)
 	music.set_motif(SCORE[PrintArt.act(n)])
 	paper.refresh()
 
@@ -195,12 +197,14 @@ func _physics_process(dt: float) -> void:
 			if not section.opened("A"):
 				return
 			Sfx.play("complete",-6)
+			settings.drain()
 			settings.advance(Chapters.data.size())
 			overlay.open("ending")
 		else:
 			enter(following(index),true)
 
 func _process(dt: float) -> void:
+	settings.poll_save()
 	if not running:
 		return
 	follow.update(self,dt)

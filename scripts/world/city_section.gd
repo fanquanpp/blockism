@@ -7,6 +7,8 @@ extends Node3D
 @export var hint := ""
 @export var landmark := ""
 var pieces: Array[CityPiece] = []
+var zones: Array[CityPiece] = []
+var paint_layers := [[],[],[]]
 var circuits := {}
 var mistakes := 0
 
@@ -16,6 +18,10 @@ func _ready() -> void:
 	for child in get_children():
 		if child is CityPiece:
 			pieces.append(child)
+			if child.kind in ["grey","ice","veil"]:
+				zones.append(child)
+			var layer := 2 if child.kind in CityPiece.INLAYS else (0 if child.kind in ["floor","mover"] else 1)
+			paint_layers[layer].append(child)
 
 func reset() -> void:
 	circuits.clear()

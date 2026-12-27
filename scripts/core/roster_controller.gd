@@ -76,7 +76,7 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool) -> void:
 		var spot := base + Vector3(offset, Geometries.get_def(id).height_units() * 0.5 + 0.018, Player.PLANE_Z)
 		var p: Player
 		for candidate in old:
-			if candidate.index == id and not candidate.dying:
+			if candidate.index == id:
 				p = candidate
 				old.erase(candidate)
 				break

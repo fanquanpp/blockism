@@ -26,7 +26,62 @@ var path: String
 var failed := false
 var last_saved := ""
 
+# Only the main thread touches live settings. Each worker owns a serialized
+# snapshot and its own ConfigFile. At most one writer can rotate the backup.
+class WriteJob:
+	var file: String
+	var snapshot: String
+	var ok := false
+
+	func write() -> void:
+		var copy := ConfigFile.new()
+		ok = copy.parse(snapshot)==OK and SettingsManager.Save.new().commit(copy,file)
+
+var writer: WriteJob
+var task := -1
+var queued := false
+
+func _collect() -> void:
+	if task<0:
+		return
+	WorkerThreadPool.wait_for_task_completion(task)
+	failed = not writer.ok
+	if writer.ok:
+		last_saved = writer.snapshot
+	task = -1
+	writer = null
+
+func poll_save() -> void:
+	if task<0 or not WorkerThreadPool.is_task_completed(task):
+		return
+	_collect()
+	if queued:
+		save_progress()
+
+func save_progress() -> void:
+	if progress.protected:
+		failed = true
+		return
+	if task>=0:
+		queued = true
+		return
+	queued = false
+	cfg.set_value("version","schema",Save.SCHEMA)
+	var snapshot := cfg.encode_to_text()
+	if not failed and snapshot==last_saved:
+		return
+	writer = WriteJob.new()
+	writer.file = path
+	writer.snapshot = snapshot
+	task = WorkerThreadPool.add_task(writer.write,false,"Journey checkpoint")
+
+func drain() -> void:
+	_collect()
+	if queued:
+		commit()
+
 func restore(file := PATH) -> void:
+	drain()
 	path = file
 	last_saved = ""
 	if file == PATH and not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path + ".tmp"):
@@ -149,6 +204,8 @@ func mix() -> void:
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(volume,0.0001)))
 
 func commit() -> void:
+	_collect()
+	queued = false
 	if not cfg.has_section("story"):
 		cfg.set_value("story", "next", 0)
 	failed = not progress.commit(cfg, path)
@@ -156,6 +213,7 @@ func commit() -> void:
 		last_saved = cfg.encode_to_text()
 
 func flush() -> bool:
+	drain()
 	if not failed and (cfg.get_sections().is_empty() or (last_saved==cfg.encode_to_text() and FileAccess.file_exists(path))):
 		return true
 	commit()
@@ -167,8 +225,11 @@ func checkpoint() -> int:
 func finished() -> bool:
 	return cfg.get_value("story", "complete", false)
 
-func advance(index: int) -> void:
+func advance(index: int, background := false) -> void:
 	cfg.set_value("story","next",index % Main.Chapters.data.size())
 	if index >= Main.Chapters.data.size():
 		cfg.set_value("story","complete",true)
-	commit()
+	if background:
+		save_progress()
+	else:
+		commit()

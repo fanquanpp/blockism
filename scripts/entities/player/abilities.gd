@@ -186,8 +186,8 @@ func top_jump() -> float:
 
 func release_piece(piece: CityPiece) -> void:
 	for p in game.players:
-		if is_instance_valid(p) and p.get_collision_exceptions().has(piece.collider):
-			p.remove_collision_exception_with(piece.collider)
+		if is_instance_valid(p):
+			p.set_passage(piece.collider,false)
 	piece.set_solid(false)
 	piece.queue_free()
 

@@ -78,8 +78,13 @@ func run() -> void:
 			if not p.is_on_floor():
 				print("UNSTABLE ",i,p.index,p.position,p.velocity, p.dying)
 			check(p.is_on_floor() and not p.dying,"stable spawn %d, %d" % [i,p.index])
+		# Fixed FPS advances simulation independently of filesystem time. Wait
+		# for normal background completion without forcing a synchronous save.
+		var deadline := Time.get_ticks_msec()+2000
+		while game.settings.task>=0 and Time.get_ticks_msec()<deadline:
+			await process_frame
 		var saved := ConfigFile.new()
-		check(SettingsManager.Save.read(saved,path) and saved.get_value("story","next")==i,"load progress")
+		check(game.settings.task<0 and not game.settings.failed and SettingsManager.Save.read(saved,path) and saved.get_value("story","next")==i,"load progress "+str(i))
 		if i != 33:
 			check(is_equal_approx(game.city.get_child(Main.following(i)).position.x,s.position.x+s.length),"continuous space")
 			place(game.roster.leader(),s.length+1.48)

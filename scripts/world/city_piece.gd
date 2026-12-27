@@ -76,7 +76,9 @@ func _process(_dt: float) -> void:
 func set_solid(on: bool) -> void:
 	enabled = on
 	if collider:
-		collider.collision_layer = (4 if kind == "wall" else 1) if on else 0
+		var layer := (4 if kind == "wall" else 1) if on else 0
+		if collider.collision_layer!=layer:
+			collider.collision_layer = layer
 
 func midpoint() -> Vector3:
 	return global_position + Vector3(width / 2, 0, 0.5)
@@ -97,8 +99,4 @@ func update_passage(p: Player) -> void:
 		return
 	var foot := p.global_position.y - p.def.height_units() / 2
 	var pass_through := p.hidden_body() or p.gravity_dir < 0 or foot < global_position.y - 0.055 or p.velocity.y > 0.15 or (pigment >= 0 and p.index != pigment)
-	if pass_through != p.get_collision_exceptions().has(collider):
-		if pass_through:
-			p.add_collision_exception_with(collider)
-		else:
-			p.remove_collision_exception_with(collider)
+	p.set_passage(collider,pass_through)

@@ -86,6 +86,7 @@ func has_journey(c: ConfigFile, i: int) -> bool:
 func clear_slot(i: int) -> bool:
 	if active or game.running or i not in [0,1,2]:
 		return false
+	game.settings.drain()
 	var file := slot_file(i)
 	var old := ConfigFile.new()
 	var save := SettingsManager.Save.new()
@@ -124,6 +125,7 @@ func clear_slot(i: int) -> bool:
 			DirAccess.remove_absolute(src+".discard")
 		if i==slot:
 			game.settings.cfg = clean
+			game.settings.last_saved = clean.encode_to_text()
 			game.settings.progress = SettingsManager.Save.new()
 			game.settings.failed = false
 			ghost = preload("res://scripts/journey/personal_best.gd").new()
@@ -137,6 +139,7 @@ func use_slot(i: int, keep := true) -> bool:
 	if active or game.running or i<0 or i>=3:
 		return false
 	var prev := game.settings.cfg
+	game.settings.drain()
 	var file := slot_file(i)
 	var test := ConfigFile.new()
 	var save := SettingsManager.Save.new()
@@ -164,6 +167,7 @@ func use_slot(i: int, keep := true) -> bool:
 			message = "切换失败，仍使用原存档"
 			return false
 	game.settings.cfg = test
+	game.settings.last_saved = test.encode_to_text() if not save.recovered else ""
 	game.settings.progress = save
 	game.settings.path = file
 	game.settings.failed = false

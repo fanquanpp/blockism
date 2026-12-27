@@ -418,6 +418,20 @@ func _squash(sx: float, sy: float) -> void:
 	_squash_y = sy
 
 
+# Godot builds a new array on every get_collision_exceptions() call.
+# All one-way surfaces use this same per-body membership set.
+var passages := {}
+
+func set_passage(body: PhysicsBody3D, through: bool) -> void:
+	if through:
+		if not passages.has(body):
+			add_collision_exception_with(body)
+			passages[body] = true
+	elif passages.erase(body):
+		remove_collision_exception_with(body)
+
+var respawn_tween: Tween
+
 func die() -> void:
 	if dying:
 		return
@@ -425,7 +439,10 @@ func die() -> void:
 	Sfx.play("die", 0.0, _note_pitch())
 	PlayerCosmetics.death_burst(self)
 	collision_layer = 0
-	var tw := create_tween()
+	if respawn_tween:
+		respawn_tween.kill()
+	respawn_tween = create_tween()
+	var tw := respawn_tween
 	tw.tween_property(self, "opacity", 0.0, 0.10)
 	tw.tween_callback(_reset_for_respawn)
 	tw.tween_property(self, "opacity", 1.0, 0.15)
@@ -435,17 +452,25 @@ func die() -> void:
 
 func _reset_for_respawn() -> void:
 	dying = false
-	recall_to(Main.I.devices.respawn_for(self))
+	recall_to(Main.I.devices.respawn_for(self),true)
 
 func _finish_respawn() -> void:
 	dying = false
 	_squash(1.18, 0.86)
 
 
-func recall_to(pos: Vector3) -> void:
-	for other in get_collision_exceptions():
-		if other:
+func recall_to(pos: Vector3, reviving := false) -> void:
+	# A death callback scheduled in the previous room must never warp a reused body.
+	if not reviving:
+		if respawn_tween:
+			respawn_tween.kill()
+			respawn_tween = null
+		dying = false
+		opacity = 1.0
+	for other in passages:
+		if is_instance_valid(other):
 			remove_collision_exception_with(other)
+	passages.clear()
 	position = Vector3(pos.x, pos.y, PLANE_Z)
 	force_update_transform()
 	phase = false

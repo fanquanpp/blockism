@@ -13,7 +13,7 @@ static func world_wall_normal(p: Player) -> Vector2:
 		var body := col.get_collider() as PhysicsBody3D
 		if not body or body is Player or not (body.collision_layer & p.collision_mask):
 			continue
-		if body in p.get_collision_exceptions():
+		if p.passages.has(body):
 			continue
 		if vertical_face(n):
 			return Vector2(n.x, n.z)

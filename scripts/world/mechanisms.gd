@@ -31,7 +31,7 @@ func step(dt: float) -> void:
 			p.velocity.x = maxf(p.velocity.x, 0)
 		p.forced_phase = false
 		p.skiing = false
-		for zone in section.pieces:
+		for zone in section.zones:
 			match zone.kind:
 				"grey":
 					if zone.inside(p):
@@ -107,7 +107,7 @@ func step(dt: float) -> void:
 					var key := str(game.index)
 					if not game.settings.cfg.has_section_key("marks", key):
 						game.settings.cfg.set_value("marks",key,true)
-						game.settings.commit()
+						game.settings.save_progress()
 						Sfx.play("arrive")
 						game.toast("拾到刻印  ·  " + game.title_text())
 				"keys":
@@ -303,8 +303,24 @@ func safe_for(p: Player, pos: Vector3) -> bool:
 	return true
 
 func respawn_for(p: Player) -> Vector3:
-	if footholds.has(p) and safe_for(p,footholds[p]):
-		return footholds[p]
+	if footholds.has(p):
+		var saved: Vector3 = footholds[p]
+		if safe_for(p,saved):
+			return saved
+		# Never advance past a gate. Look backwards along this exact floor only.
+		for slab in game.section.pieces:
+			if slab.kind!="floor" or not slab.enabled:
+				continue
+			var d := saved-slab.global_position
+			if d.x<0 or d.x>slab.width or absf(d.y-p.def.height_units()*0.5)>0.055:
+				continue
+			for distance in [1.12,1.72,2.32]:
+				if d.x-distance<0.74:
+					break
+				var candidate: Vector3 = saved-Vector3.RIGHT*distance
+				if safe_for(p,candidate):
+					return candidate
+			break
 	var occupied := false
 	for mate in game.players:
 		var gap := (mate.def.size.x+p.def.size.x)*0.005+0.04

@@ -102,10 +102,11 @@ func screen(p: Vector3) -> Vector2:
 func _draw() -> void:
 	if not game or not game.running or not game.section:
 		return
+	var near := game.nearby()
 	if not high and quality>0:
 		Machines.panorama(self,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size())
 		if not game.devices.veiled:
-			for id in game.nearby():
+			for id in near:
 				if id<34:
 					continue
 				var strip: CitySection = game.city.get_child(id)
@@ -135,12 +136,10 @@ func _draw() -> void:
 	if end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
 		var ready := game.index!=33 or game.section.opened("A")
 		Inlays.arch(self,end,scale_px,0 if quiet else game.city_time,Ink.GOLD if goal else accent,ready,goal,false,bloom*0.2)
-	for idx in game.nearby():
+	for idx in near:
 		var strip: CitySection = game.city.get_child(idx)
-		for deck in 3:
-			for item in strip.pieces:
-				if deck != (2 if item.kind in CityPiece.INLAYS else (0 if item.kind in ["floor","mover"] else 1)):
-					continue
+		for layer in strip.paint_layers:
+			for item: CityPiece in layer:
 				var at := screen(item.get_global_transform_interpolated().origin if item.kind=="mover" else item.global_position)
 				if item.kind=="fold":
 					var open := not item.circuit or strip.opened(item.circuit)

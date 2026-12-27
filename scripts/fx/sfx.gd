@@ -183,6 +183,8 @@ static func init(parent: Node) -> void:
 	# root 正忙(ready 传播中)add_child 直接失败,池节点永不入树,
 	# 此后每次 play() 都打「Playback can only happen …」错误。
 	_ensure_note_pool(parent)
+	for def in Geometries.ALL:
+		_note_streams[def.note+"|s"] = _note_stream(def.note,false)
 
 
 static func _ensure_note_pool(parent: Node) -> void:

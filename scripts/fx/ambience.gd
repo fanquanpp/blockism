@@ -32,6 +32,10 @@ static func _load_motif(id: String) -> AmbienceMotif:
 static var I: Ambience
 static var _volume_scale := 1.0
 var _motif_name := ""
+var _wanted := ""
+var _loading := ""
+var _primed := ""
+var _next_track: AmbienceMotif
 var _elapsed := 0.0
 var _out_gain := 0.0
 var _in_gain := 0.0
@@ -51,7 +55,11 @@ func _ready() -> void:
 	for voice: AudioStreamPlayer in [_player, _outgoing]:
 		voice.bus = &"Music" if AudioServer.get_bus_index("Music") >= 0 else &"Master"
 	set_process(false)
-	set_motif("title")
+	if DisplayServer.get_name()=="headless":
+		return
+	_start_track("title",_load_motif("title"))
+	_wanted = "title"
+	_prime("prologue")
 
 
 func _notification(what: int) -> void:
@@ -62,6 +70,10 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if _loading:
+		# Consume the outstanding resource request on teardown only.
+		ResourceLoader.load_threaded_get(MOTIFS[_loading])
+		_loading = ""
 	_player.stop()
 	_outgoing.stop()
 	if I == self:
@@ -72,9 +84,41 @@ func _exit_tree() -> void:
 func set_motif(motif_name: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	_wanted = motif_name
 	if motif_name == _motif_name and _player.playing:
 		return
-	var track := _load_motif(motif_name)
+	if motif_name==_primed:
+		_start_track(motif_name,_next_track)
+	elif _loading.is_empty():
+		_prime(motif_name)
+
+func _prime(id: String) -> void:
+	if not MOTIFS.has(id) or not _loading.is_empty() or DisplayServer.get_name()=="headless":
+		return
+	if ResourceLoader.load_threaded_request(MOTIFS[id])==OK:
+		_loading = id
+		set_process(true)
+
+func _poll_track() -> void:
+	if _loading.is_empty():
+		return
+	var path: String = MOTIFS[_loading]
+	var status := ResourceLoader.load_threaded_get_status(path)
+	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	var id := _loading
+	_loading = ""
+	if status==ResourceLoader.THREAD_LOAD_LOADED:
+		_next_track = ResourceLoader.load_threaded_get(path)
+		_primed = id
+		if id==_wanted:
+			_start_track(id,_next_track)
+	else:
+		push_warning("Unable to load music: "+id)
+	if _wanted!=id and _wanted!=_motif_name:
+		_prime(_wanted)
+
+func _start_track(motif_name: String, track: AmbienceMotif) -> void:
 	if track == null or track.stream == null or track.bpm <= 0:
 		push_error("Missing music track %s" % motif_name)
 		return
@@ -91,6 +135,8 @@ func set_motif(motif_name: String) -> void:
 	_in_gain = _start_gain
 	_elapsed = 0.0
 	_motif_name = motif_name
+	_primed = ""
+	_next_track = null
 	if not resume:
 		_player.stop()
 		_player.stream = track.stream
@@ -101,9 +147,12 @@ func set_motif(motif_name: String) -> void:
 	if get_tree().paused:
 		Sfx.pause_clock(true)
 	set_process(true)
-
+	var act := Main.SCORE.find(motif_name)
+	if act>=0 and act+1<Main.SCORE.size():
+		_prime(Main.SCORE[act+1])
 
 func _process(delta: float) -> void:
+	_poll_track()
 	_elapsed = minf(_elapsed + delta, FADE_SECONDS)
 	var phase := _elapsed / FADE_SECONDS * PI * 0.5
 	_in_gain = sqrt(lerpf(_start_gain * _start_gain, 1.0, sin(phase) ** 2))
@@ -112,7 +161,7 @@ func _process(delta: float) -> void:
 		_outgoing.stop()
 		_outgoing.stream = null
 		_out_gain = 0.0
-		set_process(false)
+		set_process(not _loading.is_empty())
 
 
 func _mix() -> void:
