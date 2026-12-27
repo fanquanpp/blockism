@@ -2,7 +2,7 @@
 class_name CityPiece
 extends Node3D
 ## Platforms start at their upper left. Sensor origins sit on the ground.
-@export_enum("floor","thin","wall","grey","memory","trace","mover","ice","timed","speed","keys","pad","gravity","door","eye","rope","swing","pigment","veil","catch","mark","water","lift","knot","negative","cinder","chime","scale","bellows","stamp","relay","ghost") var kind := "floor"
+@export_enum("floor","thin","wall","grey","memory","trace","mover","ice","timed","speed","keys","pad","gravity","door","eye","rope","swing","pigment","veil","catch","mark","water","lift","knot","negative","cinder","chime","scale","bellows","stamp","relay","ghost","fold") var kind := "floor"
 @export_range(0.05, 80, 0.05) var width := 1.0
 @export_range(0.05, 16, 0.05) var height := 0.3
 @export var circuit := ""
@@ -13,6 +13,7 @@ extends Node3D
 @export_range(0, 8) var order := 0
 @export var instruction := ""
 
+const INLAYS := ["pad","keys","water","ice","speed","stamp","scale","relay","bellows"]
 const SOLID := ["floor","thin","memory","trace","mover","timed","wall","door","pigment","lift","cinder"]
 const THIN := ["thin","trace","pigment","memory","lift","timed","cinder"]
 var collider: PhysicsBody3D
@@ -64,9 +65,11 @@ func _process(_dt: float) -> void:
 		return
 	last_stamp = stamp
 	var solid := kind in SOLID
-	preview.mesh.size = Vector3(width,height,1.0)
-	preview.position = Vector3(width / 2, height * (-0.5 if solid else 0.5), 0.5)
-	preview.material_override.albedo_color = Color("375067") if solid else Color("ee9e44")
+	var inset := kind in INLAYS
+	var depth := (0.53 if kind=="water" else 0.4) if inset else height
+	preview.mesh.size = Vector3(width,depth,1.81 if inset else 1.0)
+	preview.position = Vector3(width / 2, depth * (-0.5 if solid or inset else 0.5), 0.5)
+	preview.material_override.albedo_color = Ink.BLUE if inset else (Color("375067") if solid else Color("ee9e44"))
 	caption.position = Vector3(width/2, 0.23, 1.12)
 	caption.text = kind + (" / " + circuit if circuit else "") + (" · " + str(pigment) if pigment >= 0 else "")
 

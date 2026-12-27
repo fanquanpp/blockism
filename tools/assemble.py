@@ -15,7 +15,7 @@ a, b = read(trial).split("const ROUTES := ")
 recipes, tail = b.split("\n]",1)
 routes = json.loads(recipes+"\n]")[:34]
 paths = [f"strips/s{i:02}.tscn" for i in range(1,35)]
-for group in ["first","middle","last"]:
+for group in ["first","middle","last","grove","glass","star","folds"]:
     for entry in json.loads(read(root/f"tests/{group}.json")):
         paths.append("suites/"+entry.pop("file"))
         routes.append(entry.pop("route"))

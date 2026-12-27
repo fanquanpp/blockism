@@ -59,6 +59,7 @@ func run() -> void:
 		return
 	link.started = false
 	check(not host or link.peer.refuse_new_connections,"room locked for the race")
+	check(link.offer(3) and not link.offer(3),"one aid per leg")
 	var incoming := 0
 	for frame in 64:
 		var x := 70+frame*0.125
@@ -69,6 +70,7 @@ func run() -> void:
 		if link.last_seq>prev:
 			incoming+=1
 	check(incoming>25 and link.part==3 and link.actor_id==(4 if host else 1) and link.rival.x>3.0 and link.target.x>75.0 and link.target.y==(-0.5 if host else 0.5),"remote motion packets %d at %s"%[incoming,link.rival])
+	check(link.incoming_aid==8 and link.sent_aid==8,"two-way aid")
 	for i in 8:
 		link.send(Race.SPLIT,Vector2.ZERO,0,i,4000+i)
 	link.send(Race.DONE,Vector2.ZERO,0,7,64501 if host else 61890)
@@ -95,7 +97,7 @@ func real_session() -> void:
 	var xp = game.expedition
 	xp.link = link
 	link.open(host,LOOP,PIN,COURSE+1 if host else 0,port)
-	check(link.pending and link.splits.is_empty() and link.end_remote==0 and link.part==-1 and link.rival==Vector2.ZERO and not link.sent_finish,"reused same port and cleared old scores")
+	check(link.pending and link.incoming_aid==0 and link.sent_aid==0 and link.splits.is_empty() and link.end_remote==0 and link.part==-1 and link.rival==Vector2.ZERO and not link.sent_finish,"reused same port and cleared old scores")
 	await wait_for(func(): return xp.active,4200,false)
 	if check(xp.active and game.running and xp.in_race and xp.course==COURSE+1 and xp.route==xp.courses(COURSE+1),"real run launched %s"%[xp.route]):
 		await wait_for(func(): return link.part==0,1400,false)

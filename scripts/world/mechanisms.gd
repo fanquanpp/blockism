@@ -68,7 +68,7 @@ func step(dt: float) -> void:
 			if p.hidden_body() or p.locked() or (item.pigment >= 0 and p.index != item.pigment):
 				continue
 			var contact := item.touches(p)
-			if item.kind in ["speed","mark","eye","gravity"]:
+			if item.kind in ["mark","eye","gravity"]:
 				contact = item.inside(p,1.15 if item.kind=="mark" and game.expedition.has(6) else 0.0)
 			if not contact:
 				continue
@@ -85,6 +85,18 @@ func step(dt: float) -> void:
 					if item.timer > 0.75:
 						p.die()
 						item.timer = 0
+				"fold":
+					if not p.is_active or p.gravity_dir<0 or (item.circuit and not section.opened(item.circuit)):
+						continue
+					var dst := item.midpoint()+Vector3(item.travel.x,item.travel.y+p.def.height_units()/2+0.02,0)
+					if game.abilities.owner==p:
+						game.abilities.unbind()
+					p.recall_to(dst)
+					p.reset_physics_interpolation()
+					item.sparked = game.city_time
+					game.camera.position.x = dst.x+2.1
+					game.trail.clear()
+					Sfx.play("arrive",-5)
 				"speed":
 					if not before & bit:
 						p.apply_speed_gate()
@@ -188,7 +200,7 @@ func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
 					item.sparked=game.city_time
 					Sfx.play_note(item.note,true,0.53)
 			"bellows":
-				if not item.lit:
+				if not item.lit or (before==0 and game.city_time-item.sparked>1.6):
 					item.lit=true
 					item.sparked=game.city_time
 					p.velocity.y=GeometryDef.jump_v_for(item.travel.y if item.travel.y>0 else 5.0)/Geometries.UNIT_PX
@@ -283,7 +295,7 @@ func safe_for(p: Player, pos: Vector3) -> bool:
 			continue
 		if item.kind in ["wall","door"] and not item.enabled:
 			continue
-		if item.kind in ["wall","door","speed","grey","pad","water","ice","veil","bellows","relay","scale","stamp"]:
+		if item.kind in ["wall","door","fold","speed","grey","pad","water","ice","veil","bellows","relay","scale","stamp"]:
 			return false
 	for mate in game.players:
 		if mate!=p and absf(mate.position.x-pos.x)<0.76 and absf(mate.position.y-pos.y)<1.4:

@@ -1,0 +1,136 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="留守人" type="Node3D"]
+script = ExtResource("root")
+length = 84.0
+cast = PackedInt32Array(1, 0)
+hint = "黄留在供电板上。让红经过门，落地后顺着三道铃音往前。"
+landmark = "留守人"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 13
+height = 0.55
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(25, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.55
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(32, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.55
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(39, 2.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.55
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(47, 1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.55
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(65, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.55
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(72, 1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(78, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.55
+
+[node name="09_relay" type="Node3D" parent="."]
+position = Vector3(5, 0, 0)
+script = ExtResource("piece")
+kind = "relay"
+width = 2
+height = 0.2
+circuit = "light"
+pigment = 1
+
+[node name="10_fold" type="Node3D" parent="."]
+position = Vector3(10.34, 0, 0)
+script = ExtResource("piece")
+kind = "fold"
+width = 1.32
+height = 2.2
+circuit = "light"
+pigment = 0
+travel = Vector2(16, 0)
+
+[node name="11_chime" type="Node3D" parent="."]
+position = Vector3(32.5, 1.2, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 3
+height = 2
+circuit = "notes"
+pigment = 0
+
+[node name="12_chime" type="Node3D" parent="."]
+position = Vector3(40.5, 2.2, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 3
+height = 2
+circuit = "notes"
+pigment = 0
+
+[node name="13_chime" type="Node3D" parent="."]
+position = Vector3(47.5, 1, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 3
+height = 2
+circuit = "notes"
+pigment = 0
+
+[node name="14_fold" type="Node3D" parent="."]
+position = Vector3(51.34, 1, 0)
+script = ExtResource("piece")
+kind = "fold"
+width = 1.32
+height = 2.2
+circuit = "notes"
+travel = Vector2(15, -1)
+
+[node name="15_thin" type="Node3D" parent="."]
+position = Vector3(66, 2.3, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 4
+height = 0.18
+
+[node name="16_mark" type="Node3D" parent="."]
+position = Vector3(67.78, 2.9, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6

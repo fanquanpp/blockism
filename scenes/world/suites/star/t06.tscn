@@ -1,0 +1,162 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="放线轮" type="Node3D"]
+script = ExtResource("root")
+length = 83.0
+cast = PackedInt32Array(5, 4)
+hint = "橙牵回浮桥，白去远岸把断面描实。再让橙松开旧扣子，到高桩下系线。"
+landmark = "放线轮"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.55
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(15, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 8
+height = 0.55
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(30, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.55
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(42.6, -0.38, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.4
+height = 0.55
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(50, 0.8, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(56, 2.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(62, 3.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(68, 1.6, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="09_floor" type="Node3D" parent="."]
+position = Vector3(74, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 9
+height = 0.55
+
+[node name="10_knot" type="Node3D" parent="."]
+position = Vector3(8.5, 2.5, 0)
+script = ExtResource("piece")
+kind = "knot"
+width = 0.55
+height = 0.5
+circuit = "axle"
+
+[node name="11_mover" type="Node3D" parent="."]
+position = Vector3(13, 0.55, 0)
+script = ExtResource("piece")
+kind = "mover"
+width = 4
+height = 0.4
+circuit = "axle"
+travel = Vector2(-3.85, 0)
+period = 1.6
+
+[node name="12_door" type="Node3D" parent="."]
+position = Vector3(16.4, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "axle"
+
+[node name="13_trace" type="Node3D" parent="."]
+position = Vector3(23, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 7
+height = 0.18
+circuit = "sleeve"
+
+[node name="14_door" type="Node3D" parent="."]
+position = Vector3(32, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "sleeve"
+
+[node name="15_swing" type="Node3D" parent="."]
+position = Vector3(39.2, 4, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="16_pigment" type="Node3D" parent="."]
+position = Vector3(44, 2.25, 0)
+script = ExtResource("piece")
+kind = "pigment"
+width = 3
+height = 0.18
+circuit = "bolt"
+pigment = 5
+
+[node name="17_door" type="Node3D" parent="."]
+position = Vector3(52.8, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "bolt"
+instruction = "橙在落脚的低台上二段跳，踩亮橙色搭扣。"
+
+[node name="18_thin" type="Node3D" parent="."]
+position = Vector3(66.4, 4.35, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.0
+height = 0.18
+
+[node name="19_mark" type="Node3D" parent="."]
+position = Vector3(67.58, 5.12, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6
+
+[node name="20_ice" type="Node3D" parent="."]
+position = Vector3(74.2, 0, 0)
+script = ExtResource("piece")
+kind = "ice"
+width = 4.8
+height = 0.2

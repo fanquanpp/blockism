@@ -16,11 +16,15 @@
 
 在 Godot 编辑器里可以直接调整平台和触发器。编辑器的碰撞预览用于摆放，运行场景查看纸面表现。故事文案来自 `scripts/journey/chapters.json`，手记来自 `story.gd`。增减主线片段时应同时更新存档范围、流程用例、图鉴和候选池。
 
-### 0.94 主线编排
+### 0.95 主线编排
 
-主线的 68 个分区共 3449 格。前 34 个场景节点沿用旧存档编号，追加分区使用独立编号。运行时和编辑器按 chapters.json 的 rank 排序。after 指定相遇进度和章节配色。旧存档从原地点继续，新加入的早期路段可以用另一个存档从头体验。
+主线的 108 个分区共 6668 格。前 34 个场景节点沿用旧存档编号，追加分区使用独立编号。运行时和编辑器按 chapters.json 的 rank 排序。after 指定相遇进度和章节配色。旧存档从原地点继续，新加入的早期路段可以用另一个存档从头体验。
 
-直接在 Godot 修改分区时保存对应 tscn。修改长度后重新拼接。tools/score_first.py、score_middle.py 和 score_last.py 是本版初始编排原稿，重新执行会覆盖对应的分区场景和 tests 下的路线清单。保留手工改动时只编辑场景与清单，再用 python tools/assemble.py 同步行程、文案与输入路线。保持分组内的存档编号稳定，重排或删除条目需要迁移旧存档。
+直接在 Godot 修改分区时保存对应 tscn。修改长度后重新拼接。tools 下的 score_first、score_middle、score_last、score_grove、score_glass、score_star 与 score_folds 是本版初始编排原稿，重新执行会覆盖对应的分区场景和 tests 下的路线清单。保留手工改动时只编辑场景与清单，再用 python tools/assemble.py 同步行程、文案与输入路线。保持分组内的存档编号稳定，重排或删除条目需要迁移旧存档。
+
+## 机关绘制与引导
+
+在 CityPiece 中设置 kind、width、circuit 和 pigment。风轨、静水与踏板的节点原点放在可行走表面左端，图形向下嵌入，编辑器预览使用同一基线。折跃门 fold 的 travel 为入口中心到出口落点的世界坐标偏移。出口应落在稳定平台上。指定 circuit 后先接通回路。指定 pigment 后只有对应同伴会被传送。首次提示由 scripts/ui/encounter.gd 维护，按存档记录，点击可跳转至对应的 FieldGuide 动画。关闭引导不会关闭机关图形。
 
 ## 保存与重试
 
@@ -59,6 +63,11 @@ godot --resolution 1280x720 --fixed-fps 30 --write-movie .shots/pov/run.avi --sc
 godot --headless --script tests/lan_check.gd -- host 47483
 godot --headless --script tests/lan_check.gd -- guest 47483
 ```
+
+## 0.95 的验证边界
+
+- 108 段连续渲染回放从标题到结局共 213351 个物理帧，约 59 分 16 秒。单独分段交互测试通过 play_desk 手动发出键盘、摇杆和模拟触控指令，包含失足、绕路、折跃、图鉴、回头补开机关，结局计 45 枚刻印。分段控制可停下来观察画面，不能用来估算玩家实时初见时长。
+- 联机测试用本机两个 ENet 进程，检查双向赠送、重复赠送抑制和断线续跑。未做跨设备网络和触屏真机测试。
 
 ## 0.94 的验证边界
 

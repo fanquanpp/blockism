@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="影子海关" type="Node3D"]
+script = ExtResource("root")
+length = 78.0
+cast = PackedInt32Array(3)
+hint = "隐没能穿过门却不会触发传送。穿过红光，记得在金门前现身。"
+landmark = "影子海关"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 17
+height = 0.55
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(28, 1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 11
+height = 0.55
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(41, 2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.55
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(50, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.55
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(67, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 11
+height = 0.55
+
+[node name="06_eye" type="Node3D" parent="."]
+position = Vector3(6, 0, 0)
+script = ExtResource("piece")
+kind = "eye"
+width = 5
+height = 5.2
+circuit = "dark"
+travel = Vector2(0.5, 0)
+
+[node name="07_ghost" type="Node3D" parent="."]
+position = Vector3(10, 0, 0)
+script = ExtResource("piece")
+kind = "ghost"
+width = 2
+height = 2
+circuit = "dark"
+pigment = 3
+
+[node name="08_fold" type="Node3D" parent="."]
+position = Vector3(14.34, 0, 0)
+script = ExtResource("piece")
+kind = "fold"
+width = 1.32
+height = 2.2
+circuit = "dark"
+travel = Vector2(15, 1)
+
+[node name="09_wall" type="Node3D" parent="."]
+position = Vector3(34, 7, 0)
+script = ExtResource("piece")
+kind = "wall"
+width = 0.3
+height = 8
+
+[node name="10_thin" type="Node3D" parent="."]
+position = Vector3(36, 3.1, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3
+height = 0.18
+
+[node name="11_mark" type="Node3D" parent="."]
+position = Vector3(37.28, 3.8, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6
+
+[node name="12_ghost" type="Node3D" parent="."]
+position = Vector3(44, 2, 0)
+script = ExtResource("piece")
+kind = "ghost"
+width = 2
+height = 2
+circuit = "ink"
+pigment = 3
+
+[node name="13_fold" type="Node3D" parent="."]
+position = Vector3(53.34, 0, 0)
+script = ExtResource("piece")
+kind = "fold"
+width = 1.32
+height = 2.2
+circuit = "ink"
+travel = Vector2(15, 0)
+
+[node name="14_eye" type="Node3D" parent="."]
+position = Vector3(71, 0, 0)
+script = ExtResource("piece")
+kind = "eye"
+width = 3
+height = 5.2
+circuit = "pass"
+travel = Vector2(0.6, 0)

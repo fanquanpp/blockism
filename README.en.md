@@ -8,8 +8,8 @@ Guide six geometric companions through a paper city. Jump from a teammate, inver
 
 Import [project.godot](project.godot) into the standard Godot 4.8 editor and press F5. Use A/D, Space, F and Q/E to move, jump, use an ability and switch companions. R regroups the team. B opens the illustrated field guide. The game also accepts gamepad and landscape touch input.
 
-The continuous campaign includes 68 connected sections. The guide covers six characters, 32 mechanisms and 68 journal entries. Old saves resume at the same named location.
+The continuous campaign includes 108 connected sections. The guide covers six characters, 33 mechanisms and 108 journal entries. Old saves resume at the same named location.
 
-The third menu entry provides three save slots and optional eight-part runs with randomized terrain, temporary upgrades and personal shadows. The daily seed uses UTC. Two devices on a trusted LAN can race the same course over UDP 36429 with a private IPv4 address and a four-digit room code. A separate relay score combines the host's odd legs and guest's even legs once both finish. Each player controls a separate team and can continue offline after a disconnect.
+The third menu entry provides three save slots and optional eight-part runs with randomized terrain, temporary upgrades and personal shadows. The daily seed uses UTC. Two devices on a trusted LAN can race the same course over UDP 36429 with a private IPv4 address and a four-digit room code. A separate relay score combines the host's odd legs and guest's even legs once both finish. Picking up a seal gives the other player a one-use fall guard. Both players collecting it on the same leg earns a two-second relay discount. Each player controls a separate team and can continue offline after a disconnect.
 
 [Engineering notes in Chinese](docs/development.md) · [License](LICENSE) · [Font license](assets/fonts/LICENSE.txt)

@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="校准台" type="Node3D"]
+script = ExtResource("root")
+length = 81
+cast = PackedInt32Array(0, 4)
+hint = "红和白一起压秤。红去触碰高处的铃，白沿着降下来的台面前进。"
+landmark = "校准台"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 16
+height = 0.52
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(17.5, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 10.5
+height = 0.52
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(34.7, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7.8
+height = 0.52
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(44, 2.4, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.52
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(50.5, 1.1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.5
+height = 0.52
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(60.8, 1.1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.2
+height = 0.52
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(67.5, 2.3, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.5
+height = 0.52
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(73.6, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7.4
+height = 0.52
+
+[node name="09_scale" type="Node3D" parent="."]
+position = Vector3(6, 0, 0)
+script = ExtResource("piece")
+kind = "scale"
+width = 4.8
+height = 0.2
+circuit = "balance"
+order = 2
+instruction = "让红站在秤右侧，再把白移到秤左侧。"
+
+[node name="10_door" type="Node3D" parent="."]
+position = Vector3(13, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "balance"
+
+[node name="11_pigment" type="Node3D" parent="."]
+position = Vector3(20.05, 4.5, 0)
+script = ExtResource("piece")
+kind = "pigment"
+width = 2.8
+height = 0.2
+circuit = "weight"
+pigment = 0
+
+[node name="12_chime" type="Node3D" parent="."]
+position = Vector3(23.78, 4.25, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "C4"
+circuit = "pulley"
+pigment = 0
+instruction = "红跳过悬铃，移动台会降到白的脚边。"
+
+[node name="13_mover" type="Node3D" parent="."]
+position = Vector3(27.9, 6.55, 0)
+script = ExtResource("piece")
+kind = "mover"
+width = 6.9
+height = 0.42
+travel = Vector2(0, -5.35)
+period = 1.9
+circuit = "pulley"
+
+[node name="14_door" type="Node3D" parent="."]
+position = Vector3(37, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 8.8
+circuit = "weight"
+
+[node name="15_door" type="Node3D" parent="."]
+position = Vector3(40, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 8.8
+circuit = "pulley"
+
+[node name="16_thin" type="Node3D" parent="."]
+position = Vector3(44.2, 4.1, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.6
+height = 0.18
+
+[node name="17_thin" type="Node3D" parent="."]
+position = Vector3(48.1, 5, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.3
+height = 0.18
+
+[node name="18_mark" type="Node3D" parent="."]
+position = Vector3(48.98, 5.65, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.56
+
+[node name="19_trace" type="Node3D" parent="."]
+position = Vector3(55, 1.1, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 5.8
+height = 0.19
+circuit = "pan"
+
+[node name="20_door" type="Node3D" parent="."]
+position = Vector3(64, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 8.9
+circuit = "pan"

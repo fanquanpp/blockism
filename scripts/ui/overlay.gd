@@ -25,6 +25,7 @@ var hot := ""
 var widgets := {}
 var held := {}
 var deck := TouchDeck.new()
+var encounter := preload("res://scripts/ui/encounter.gd").new()
 var guide := FieldGuide.new()
 var pad := false
 var detected := false
@@ -76,6 +77,11 @@ func open(next: String) -> void:
 		remembered["pause"] = 0
 	if next=="book":
 		book_from = screen
+		if screen=="play" and encounter.focus:
+			guide.choose(1)
+			guide.pick(encounter.page)
+	if next=="title":
+		encounter.clear()
 	screen = next
 	plate.visible = next == "title"
 	get_tree().paused = game.running and next != "play"
@@ -128,6 +134,7 @@ func trigger(action: String, step := 1) -> void:
 		return
 	Sfx.play("ui_click",-4)
 	match action:
+		"inspect": open("book")
 		"start": game.play()
 		"resume": open("play")
 		"exit": get_tree().quit()
@@ -425,6 +432,7 @@ func _process(dt: float) -> void:
 		prefs.confirm = maxf(0,prefs.confirm-dt)
 		if screen=="play":
 			pad_idle += dt
+			encounter.tick(game,dt)
 		if not SettingsManager.reduced_motion:
 			elapsed += dt
 		queue_redraw()
@@ -657,6 +665,7 @@ func play() -> void:
 		draw_rect(Rect2(box.position,Vector2(4,48)),game.paper.accent)
 		Ink.center(self,Vector2(x,y),line_top,font_px,PAPER,true,title_width-34)
 	if game.settings.option("notes"):
+		encounter.draw(self,v)
 		var line := game.section.next_instruction(p.position.x)
 		if p.armed:
 			line = "黄已待命，换人跳到它头顶"

@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="屋顶暗室" type="Node3D"]
+script = ExtResource("root")
+length = 78
+cast = PackedInt32Array(4, 3)
+hint = "把紫留在楼下的留白框，白在上层描边。屋顶可以避开灯光。"
+landmark = "屋顶暗室"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 21
+height = 0.52
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(22.4, 1.12, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.6
+height = 0.52
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(29.5, 2.25, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.9
+height = 0.52
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(35.8, 0.66, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 9.2
+height = 0.52
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(51.5, 0.65, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.8
+height = 0.52
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(58.9, 1.85, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.1
+height = 0.52
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(66.45, 0.8, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.55
+height = 0.52
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(72.4, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.6
+height = 0.52
+
+[node name="09_thin" type="Node3D" parent="."]
+position = Vector3(4.6, 1.25, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.3
+height = 0.18
+
+[node name="10_thin" type="Node3D" parent="."]
+position = Vector3(8.55, 2.95, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 8.15
+height = 0.18
+
+[node name="11_eye" type="Node3D" parent="."]
+position = Vector3(9, 0, 0)
+script = ExtResource("piece")
+kind = "eye"
+width = 5
+height = 2.05
+travel = Vector2(0.5, 0)
+circuit = "lower"
+
+[node name="12_negative" type="Node3D" parent="."]
+position = Vector3(11.25, 0, 0)
+script = ExtResource("piece")
+kind = "negative"
+width = 2.1
+height = 0.13
+circuit = "lower"
+pigment = 3
+instruction = "让白站在楼顶。紫从楼下隐没进框，换白描边。"
+
+[node name="13_door" type="Node3D" parent="."]
+position = Vector3(18.5, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "lower"
+
+[node name="14_thin" type="Node3D" parent="."]
+position = Vector3(28.2, 3.35, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.25
+height = 0.18
+
+[node name="15_thin" type="Node3D" parent="."]
+position = Vector3(32.7, 4.55, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.1
+height = 0.18
+
+[node name="16_mark" type="Node3D" parent="."]
+position = Vector3(33.78, 5.18, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.56
+
+[node name="17_trace" type="Node3D" parent="."]
+position = Vector3(45, 0.65, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 6.5
+height = 0.19
+circuit = "latch"
+
+[node name="18_door" type="Node3D" parent="."]
+position = Vector3(54, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 9.35
+circuit = "latch"
+
+[node name="19_chime" type="Node3D" parent="."]
+position = Vector3(60.08, 1.9, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "E4"
+circuit = "pulse"
+pigment = 4
+
+[node name="20_chime" type="Node3D" parent="."]
+position = Vector3(68.08, 0.85, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "G4"
+circuit = "pulse"
+pigment = 4
+
+[node name="21_door" type="Node3D" parent="."]
+position = Vector3(75, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "pulse"

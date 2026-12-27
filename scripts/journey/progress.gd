@@ -1,6 +1,6 @@
 extends RefCounted
 ## Import v0.91 once without modifying its file.
-const SCHEMA := 5
+const SCHEMA := 6
 const BOOK = preload("res://scripts/journey/chapters.json")
 const FLAGS := [
 	"notes", "echo", "reveal", "contrast", "reduce", "muted", "fullscreen", "touch", "lefty", "fixed"

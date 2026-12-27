@@ -1,0 +1,202 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="白雾天街" type="Node3D"]
+script = ExtResource("root")
+length = 84
+cast = PackedInt32Array(4)
+hint = "薄雾里，空线和实线交替出现。跳之前先看清下一段是否需要描边。"
+landmark = "白雾天街"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7.5
+height = 0.52
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(9, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.52
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(14.7, 2.35, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.8
+height = 0.52
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(25.6, 2.35, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.4
+height = 0.52
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(32.55, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.45
+height = 0.52
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(39.4, -0.15, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.6
+height = 0.52
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(51.65, -0.15, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.35
+height = 0.52
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(66.25, 0.95, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.75
+height = 0.52
+
+[node name="09_floor" type="Node3D" parent="."]
+position = Vector3(72.6, 2.05, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.4
+height = 0.52
+
+[node name="10_floor" type="Node3D" parent="."]
+position = Vector3(78.2, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.8
+height = 0.52
+
+[node name="11_veil" type="Node3D" parent="."]
+position = Vector3(10, 0, 0)
+script = ExtResource("piece")
+kind = "veil"
+width = 20.2
+height = 6
+
+[node name="12_trace" type="Node3D" parent="."]
+position = Vector3(19.5, 2.35, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 6.1
+height = 0.19
+circuit = "blur"
+instruction = "沿虚线的轮廓找到第一道断口，白踩上去固定纸面。"
+
+[node name="13_door" type="Node3D" parent="."]
+position = Vector3(28, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 7.65
+circuit = "blur"
+
+[node name="14_thin" type="Node3D" parent="."]
+position = Vector3(29, 4.05, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3
+height = 0.18
+
+[node name="15_thin" type="Node3D" parent="."]
+position = Vector3(33.3, 4.85, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.3
+height = 0.18
+
+[node name="16_thin" type="Node3D" parent="."]
+position = Vector3(38, 4.65, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.6
+height = 0.18
+
+[node name="17_thin" type="Node3D" parent="."]
+position = Vector3(43, 3.5, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.4
+height = 0.18
+
+[node name="18_thin" type="Node3D" parent="."]
+position = Vector3(48, 2.6, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3
+height = 0.18
+
+[node name="19_mark" type="Node3D" parent="."]
+position = Vector3(39.58, 5.22, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.56
+
+[node name="20_trace" type="Node3D" parent="."]
+position = Vector3(45, -0.15, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 6.65
+height = 0.19
+circuit = "return"
+
+[node name="21_door" type="Node3D" parent="."]
+position = Vector3(55, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10.15
+circuit = "return"
+
+[node name="22_veil" type="Node3D" parent="."]
+position = Vector3(56, -1, 0)
+script = ExtResource("piece")
+kind = "veil"
+width = 18
+height = 6
+
+[node name="23_memory" type="Node3D" parent="."]
+position = Vector3(58, -0.15, 0)
+script = ExtResource("piece")
+kind = "memory"
+width = 3.5
+height = 0.18
+
+[node name="24_memory" type="Node3D" parent="."]
+position = Vector3(62.8, 0.95, 0)
+script = ExtResource("piece")
+kind = "memory"
+width = 3.45
+height = 0.18
+
+[node name="25_chime" type="Node3D" parent="."]
+position = Vector3(63.58, 1, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "G4"
+circuit = "end"
+pigment = 4
+
+[node name="26_door" type="Node3D" parent="."]
+position = Vector3(69, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 9.05
+circuit = "end"

@@ -12,6 +12,7 @@ var quiet := false
 var quality := 1
 var depth_x := 0.0
 var bloom := 0.0
+const Inlays = preload("res://scripts/art/inlays.gd")
 const Machines = preload("res://scripts/art/paper_machines.gd")
 const PAPER := Ink.PAPER
 const DARK := Ink.NIGHT
@@ -92,13 +93,26 @@ func _draw() -> void:
 			var v := fposmod(a*7.53 - game.city_time*0.013,1)
 			var q := Vector2(u*extent.x,v*extent.y)
 			draw_line(q,q + Vector2(2 + i%4, -2),Color(PAPER,0.24 + 0.16*sin(a + game.city_time)),1.5,true)
+	var goal := game.index==33 or (game.expedition.active and game.expedition.cursor==7)
+	var end := screen(game.section.position+Vector3(game.section.length+(-0.75 if goal else 1.45),0,0))
+	if end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
+		var ready := game.index!=33 or game.section.opened("A")
+		Inlays.arch(self,end,scale_px,0 if quiet else game.city_time,Ink.GOLD if goal else accent,ready,goal,false,bloom*0.2)
 	for idx in game.nearby():
 		var strip: CitySection = game.city.get_child(idx)
-		for deck in 2:
+		for deck in 3:
 			for item in strip.pieces:
-				if (item.kind in ["floor","mover"]) != (deck==0):
+				if deck != (2 if item.kind in CityPiece.INLAYS else (0 if item.kind in ["floor","mover"] else 1)):
 					continue
 				var at := screen(item.global_position)
+				if item.kind=="fold":
+					var open := not item.circuit or strip.opened(item.circuit)
+					var burst := maxf(0,1.0-(game.city_time-item.sparked)*1.7) if item.sparked>=0 and not quiet else 0.0
+					for side in 2:
+						var base := at+Vector2(item.width/2+side*item.travel.x,-side*item.travel.y)*scale_px
+						if base.x> -100 and base.x<extent.x+100:
+							Inlays.arch(self,base,scale_px,0 if quiet else game.city_time,Ink.MINT if side else Ink.GOLD,open,false,side==1,burst)
+					continue
 				if at.x > extent.x+100 or at.x+item.width*scale_px < -100:
 					continue
 				paint(item,at,idx)
@@ -178,23 +192,19 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				var tip := root + ray*(22+u*(44+(i%3)*14))
 				draw_line(tip,tip-ray*11,Color(Ink.GOLD,1-u),3,true)
 	match item.kind:
-		"chime","ghost","bellows","scale","stamp","relay":
-			var hanging := item.kind in ["ghost","chime"]
-			var level := h*0.5 if hanging else 37.0
-			var glyph := mid-Vector2(0,level)
-			if hanging:
-				draw_rect(Rect2(at-Vector2(0,h),Vector2(w,h)),Color(c,0.10))
-				draw_rect(Rect2(at-Vector2(0,h),Vector2(w,h)),Color(c,0.65),false,1.7)
-			else:
-				draw_rect(Rect2(at-Vector2(0,8),Vector2(w,10)),DARK)
-				draw_line(at-Vector2(0,5),at+Vector2(w,-5),c,4)
+		"chime","ghost":
+			var glyph := mid-Vector2(0,h*0.5)
+			var radius := clampf(minf(w,h)*0.49,15,scale_px*0.5)
+			var tone := Ink.MINT if item.lit else Ink.GOLD
 			if not quiet and not item.lit:
-				glyph.y+=3*sin(game.city_time*2.8+idx)
-			signage(glyph,item.kind,c)
-			if item.kind=="scale":
-				for j in maxi(2,item.order):
-					var tick := mid+Vector2((j-0.5)*16,10)
-					draw_rect(Rect2(tick,Vector2(12,5)),Ink.MINT if item.progress*maxi(2,item.order)>j else PAPER)
+				glyph.y+=2.6*sin(game.city_time*2.8+idx)
+			var path := PackedVector2Array()
+			for i in 4:
+				path.append(glyph+Vector2.from_angle(i*PI/2)*radius)
+			draw_colored_polygon(path,Color(DARK,0.78))
+			path.append(path[0])
+			draw_polyline(path,tone,1.8,true)
+			Ink.stamp(self,item.kind,glyph,radius*1.15,c.lightened(0.22))
 		"floor","mover":
 			if not game.devices.veiled or high:
 				PrintArt.slab(self,r,accent)
@@ -229,12 +239,29 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			elif item.kind not in ["thin","memory"]:
 				Ink.stamp(self,item.kind,mid+Vector2(0,26),25,c)
 		"wall","door":
+			# Wall colliders extend through the deck. Finish the visible jamb at its surface.
+			var ground := item.position.y-item.height
+			for deck in item.get_parent().pieces:
+				if deck.kind!="floor" or deck.position.y>4.0 or deck.position.y<ground:
+					continue
+				if item.position.x+item.width/2>=deck.position.x and item.position.x+item.width/2<=deck.position.x+deck.width:
+					ground=deck.position.y
+			h=(item.position.y-ground)*scale_px
+			r.size.y=h
 			if item.enabled:
 				draw_rect(r,Color(DARK,0.84))
 				draw_rect(r,Color(c,0.22))
 				for i in range(0,int(h),18):
 					draw_line(at + Vector2(0,i),at+Vector2(w,i-9),Color(c,0.6),1,true)
 				draw_rect(r,c,false,2)
+				if item.kind=="door":
+					var seam := mid+Vector2(0,h)
+					var shine := 0.3 if quiet else 0.35+0.12*sin(game.city_time*2)
+					draw_line(mid,seam,Color(c,shine*0.37),w+12)
+					draw_line(mid,seam,Color(PAPER,shine),1.6)
+					for side in [-1,1]:
+						var shoe := seam+Vector2(side*w*0.5,0)
+						draw_colored_polygon(PackedVector2Array([shoe,shoe+Vector2(0,-29),shoe+Vector2(side*11,0)]),c)
 				signage(mid+Vector2(0,h-64),item.kind,c)
 				if item.kind=="door":
 					var j := 0
@@ -255,25 +282,17 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 					if item.circuit in ["boost","gift"]:
 						signage(mid+Vector2(0,h-119),"jump",Ink.GOLD)
 			else:
-				draw_rect(Rect2(at+Vector2(0,h-5),Vector2(w,5)),Ink.MINT)
-		"pad","keys","ice","speed","water":
-			var on := item.lit or item.occupants > 0
-			var ink := Ink.MINT if on else (Ink.BLUE if item.kind in ["ice","water","speed"] else c)
-			draw_rect(Rect2(at-Vector2(0,6),Vector2(w,6)),ink)
-			if item.kind in ["ice","speed","water"]:
-				for i in maxi(1,int(w/46)):
-					Ink.stamp(self,item.kind,at + Vector2(21+i*46,-24),25,ink)
-			else:
-				signage(mid - Vector2(0,44),item.kind,ink)
-				if item.pigment >= 0:
-					Ink.actor(self,item.pigment,mid-Vector2(0,85),26)
-				if item.kind == "keys":
-					if idx==33 and item.lit:
-						var pos := mid-Vector2(0,87 if quiet else 87+8*sin(game.city_time*2+item.order))
-						Ink.actor(self,item.order-1,pos,39)
-						draw_arc(pos,29,0,TAU,40,ink,1.3,true)
-					else:
-						Ink.center(self,mid-Vector2(0,85),str(item.order),19,PAPER,true)
+				var lift := 1.0 if quiet else smoothstep(0.0,0.52,game.city_time-item.sparked)
+				if lift<1:
+					draw_rect(Rect2(at,Vector2(w,h*(1-lift))),Color(Ink.MINT,0.56*(1-lift)))
+				draw_rect(Rect2(at+Vector2(0,h),Vector2(w,5)),Ink.MINT)
+				var foot := mid+Vector2(0,h)
+				for j in 6:
+					var fade := fposmod(j*0.62+(0.0 if quiet else game.city_time*0.52),1)
+					var mote := foot+Vector2(sin(j*5)*w*0.5,-scale_px*fade*2)
+					draw_line(mote,mote+Vector2(0,-7),Color(Ink.MINT,(1-fade)*0.7),1.8)
+		"pad","keys","ice","speed","water","stamp","scale","relay","bellows":
+			Inlays.tile(self,item,at,scale_px,c,0.0 if quiet else game.city_time,idx==33)
 		"negative":
 			var tone := Ink.MINT if item.lit else (PAPER if item.occupants else c)
 			draw_rect(Rect2(at-Vector2(0,62),Vector2(w,62)),Color(tone,0.16))

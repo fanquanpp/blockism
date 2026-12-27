@@ -7,7 +7,7 @@
 script = ExtResource("root")
 length = 86.0
 cast = PackedInt32Array(0)
-hint = "风箱只弹一次。跟着悬铃起跳，失手可从侧面的薄纸台爬回上层。"
+hint = "风箱回气后可再踩。跟着悬铃起跳，失手可从侧面的薄纸台爬回上层。"
 landmark = "逆风口"
 
 [node name="01_floor" type="Node3D" parent="."]

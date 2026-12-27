@@ -1,0 +1,184 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="重奏" type="Node3D"]
+script = ExtResource("root")
+length = 71.0
+cast = PackedInt32Array(3)
+hint = "上层是第二枚琴砖。先弹低音，再从右侧折返。穿过灯区时保持隐没。"
+landmark = "重奏"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7
+height = 0.55
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(8.5, 0.95, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 10.5
+height = 0.55
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(20.7, 2.25, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.3
+height = 0.55
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(27, 1.1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(33, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 16
+height = 0.55
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(51, 1.3, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(57, 2.55, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3
+height = 0.55
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(60, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.55
+
+[node name="09_floor" type="Node3D" parent="."]
+position = Vector3(67.5, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.5
+height = 0.55
+
+[node name="10_thin" type="Node3D" parent="."]
+position = Vector3(9.9, 3.3, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.85
+height = 0.18
+
+[node name="11_keys" type="Node3D" parent="."]
+position = Vector3(15.15, 0.95, 0)
+script = ExtResource("piece")
+kind = "keys"
+width = 1.7
+height = 0.16
+circuit = "reprise"
+order = 1
+note = "D4"
+
+[node name="12_keys" type="Node3D" parent="."]
+position = Vector3(10.85, 3.3, 0)
+script = ExtResource("piece")
+kind = "keys"
+width = 1.7
+height = 0.16
+circuit = "reprise"
+order = 2
+note = "G4"
+
+[node name="13_keys" type="Node3D" parent="."]
+position = Vector3(22.15, 2.25, 0)
+script = ExtResource("piece")
+kind = "keys"
+width = 1.7
+height = 0.16
+circuit = "reprise"
+order = 3
+note = "F4"
+
+[node name="14_door" type="Node3D" parent="."]
+position = Vector3(25.3, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "reprise"
+
+[node name="15_thin" type="Node3D" parent="."]
+position = Vector3(26.5, 4.1, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.3
+height = 0.18
+
+[node name="16_mark" type="Node3D" parent="."]
+position = Vector3(27.78, 4.64, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6
+
+[node name="17_eye" type="Node3D" parent="."]
+position = Vector3(37.5, 0, 0)
+script = ExtResource("piece")
+kind = "eye"
+width = 5
+height = 5.2
+circuit = "mask"
+travel = Vector2(0.95, 0)
+
+[node name="18_ghost" type="Node3D" parent="."]
+position = Vector3(38, 0, 0)
+script = ExtResource("piece")
+kind = "ghost"
+width = 2.8
+height = 3.9
+circuit = "mask"
+pigment = 3
+
+[node name="19_door" type="Node3D" parent="."]
+position = Vector3(46, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "mask"
+
+[node name="20_thin" type="Node3D" parent="."]
+position = Vector3(60, 2.55, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 5
+height = 0.18
+
+[node name="21_pad" type="Node3D" parent="."]
+position = Vector3(62.17, 0, 0)
+script = ExtResource("piece")
+kind = "pad"
+width = 1.66
+height = 0.18
+circuit = "coda"
+pigment = 3
+
+[node name="22_door" type="Node3D" parent="."]
+position = Vector3(65.1, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "coda"
+instruction = "在右边的薄板隐没，落到琴箱里面现身。"

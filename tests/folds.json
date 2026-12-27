@@ -1,0 +1,50 @@
+[
+  {
+    "after": 6,
+    "file": "folds/p01.tscn",
+    "title": "斜邮路",
+    "caption": "邮差从纸的另一面走了出来。",
+    "margin": "在折角的背面，有人画了一扇同样的门。",
+    "route": "0 m22 m25 d30 m32 j37 m55 m57 d62 m63.4 d69 end"
+  },
+  {
+    "after": 8,
+    "file": "folds/p02.tscn",
+    "title": "留守人",
+    "caption": "秤只送走了最轻的那一个。",
+    "margin": "有一段路，黄留在了信封之外。",
+    "route": "1 m6 0 m4.7 j8 m27 m29.4 d34 m36 d42 m44 d49 m67 m69 d74 m75.5 d80 end"
+  },
+  {
+    "after": 12,
+    "file": "folds/p03.tscn",
+    "title": "影子海关",
+    "caption": "阴影先一步递出了通行证。",
+    "margin": "探照灯没看见它，但纸背留下了一点余温。",
+    "route": "3 m4 a m13 a m30 m32 a m37 a m38.5 d43 a m47 a d52 m69 a m76 a end"
+  },
+  {
+    "after": 15,
+    "file": "folds/p04.tscn",
+    "title": "倒挂的票根",
+    "caption": "天花板上也有一条邮路。",
+    "margin": "蓝曾以为，同行就是沿着相同的方向走。",
+    "route": "2 m5 flip m10 0 m29 m33 d38 m40 d45 m49 d55 m59.5 d64.6 m66 d71 end"
+  },
+  {
+    "after": 20,
+    "file": "folds/p05.tscn",
+    "title": "消失的墨迹",
+    "caption": "下一站先有了线，才有了纸。",
+    "margin": "白在缺口边写了一行字，折起纸来，字就成了桥。",
+    "route": "4 m6.5 a m15 m33 m36.5 a m46 m65 end"
+  },
+  {
+    "after": 27,
+    "file": "folds/p06.tscn",
+    "title": "系缆口",
+    "caption": "橙把桥留在了原来的岸上。",
+    "margin": "绳的一端系着橙，另一端拴住整条回家的路。",
+    "route": "5 m6.7 a 0 m5 j8.4 m19 m40 m43 d49 m52 d58 m60.5 d65 m66.5 d72 m75.6 d81 end"
+  }
+]

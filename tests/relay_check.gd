@@ -21,6 +21,19 @@ func run() -> void:
 	for i in 8:
 		xp.link.splits[i]=3000+i
 	verify(xp.team_score()==31996,"both peers agree on team score")
+	xp.link.sent_aid=5
+	xp.link.incoming_aid=6
+	xp.in_race=true
+	xp.receive_aid()
+	xp.receive_aid()
+	verify(xp.reserves==2 and xp.matched()==1 and xp.team_score()==29996,"count each leg once")
+	xp.falls=1
+	xp.update_bonuses()
+	xp.update_bonuses()
+	verify(xp.reserves==1 and xp.covered==1 and xp.bonus==2000,"a single fall consumes one page")
+	xp.link.sent_aid=0
+	xp.link.incoming_aid=0
+	xp.in_race=false
 	xp.link.splits.clear()
 	await pause_frames(12)
 	g.settings.advance(9)

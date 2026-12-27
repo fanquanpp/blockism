@@ -1,0 +1,190 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="叠印信箱" type="Node3D"]
+script = ExtResource("root")
+length = 80
+cast = PackedInt32Array(4, 0)
+hint = "白先踩稳长桥，红从上方送回一声铃。剩下的一枚在纸背下方。"
+landmark = "叠印信箱"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 9
+height = 0.52
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(15.2, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 15.8
+height = 0.52
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(36, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.52
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(43.5, 1.1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.5
+height = 0.52
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(50.4, 2.25, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.1
+height = 0.52
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(58, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.2
+height = 0.52
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(64.6, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 7.4
+height = 0.52
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(73.6, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.4
+height = 0.52
+
+[node name="09_trace" type="Node3D" parent="."]
+position = Vector3(9, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 6.2
+height = 0.19
+circuit = "base"
+
+[node name="10_door" type="Node3D" parent="."]
+position = Vector3(17, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "base"
+
+[node name="11_pigment" type="Node3D" parent="."]
+position = Vector3(20, 3.55, 0)
+script = ExtResource("piece")
+kind = "pigment"
+width = 2.8
+height = 0.2
+circuit = "red"
+pigment = 0
+instruction = "红用二段跳够到红纸片，跳到右侧敲铃。"
+
+[node name="12_thin" type="Node3D" parent="."]
+position = Vector3(23.5, 4.45, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.5
+height = 0.18
+
+[node name="13_chime" type="Node3D" parent="."]
+position = Vector3(24.08, 4.5, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "C4"
+circuit = "post"
+pigment = 0
+
+[node name="14_chime" type="Node3D" parent="."]
+position = Vector3(27.33, 0, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "G4"
+circuit = "post"
+pigment = 4
+
+[node name="15_door" type="Node3D" parent="."]
+position = Vector3(30.1, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "post"
+
+[node name="16_lift" type="Node3D" parent="."]
+position = Vector3(31, 0, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 5
+height = 0.18
+circuit = "red"
+
+[node name="17_thin" type="Node3D" parent="."]
+position = Vector3(39.2, 1.95, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.4
+height = 0.18
+
+[node name="18_thin" type="Node3D" parent="."]
+position = Vector3(43.5, 3.28, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.6
+height = 0.18
+
+[node name="19_thin" type="Node3D" parent="."]
+position = Vector3(47.2, 4.4, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.4
+height = 0.18
+
+[node name="20_mark" type="Node3D" parent="."]
+position = Vector3(48.38, 5.12, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.56
+
+[node name="21_veil" type="Node3D" parent="."]
+position = Vector3(51, 0, 0)
+script = ExtResource("piece")
+kind = "veil"
+width = 11
+height = 5
+
+[node name="22_chime" type="Node3D" parent="."]
+position = Vector3(60.43, 1.22, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "G4"
+circuit = "last"
+pigment = 4
+instruction = "白跟着纸边走，最后一道铃只认白色。"
+
+[node name="23_door" type="Node3D" parent="."]
+position = Vector3(68.5, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "last"

@@ -1,0 +1,164 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="反照船坞" type="Node3D"]
+script = ExtResource("root")
+length = 79
+cast = PackedInt32Array(2, 4)
+hint = "蓝站在静水旁带白倒转。先让蓝开顶闸，再让白沿天花板去敲自己的铃。"
+landmark = "反照船坞"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 9
+height = 0.52
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(0, 6.4, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 33.5
+height = 0.52
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(26, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 15
+height = 0.52
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(47, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.52
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(53.45, 1.25, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.55
+height = 0.52
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(59.6, 2.45, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6.4
+height = 0.52
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(67.6, 1.05, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.4
+height = 0.52
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(73.5, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.5
+height = 0.52
+
+[node name="09_water" type="Node3D" parent="."]
+position = Vector3(4.1, 0, 0)
+script = ExtResource("piece")
+kind = "water"
+width = 2.75
+height = 0.16
+circuit = "water"
+instruction = "蓝在水波上按能力。两个人都倒转后，把蓝停到天桥的右侧。"
+
+[node name="10_gravity" type="Node3D" parent="."]
+position = Vector3(18.18, 4.6, 0)
+script = ExtResource("piece")
+kind = "gravity"
+width = 1.64
+height = 1.55
+circuit = "bow"
+pigment = 2
+
+[node name="11_door" type="Node3D" parent="."]
+position = Vector3(24, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "bow"
+
+[node name="12_chime" type="Node3D" parent="."]
+position = Vector3(27.48, 4.65, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "G4"
+circuit = "stern"
+pigment = 4
+instruction = "白在上面敲铃，蓝再按能力，带着白落回地面。"
+
+[node name="13_door" type="Node3D" parent="."]
+position = Vector3(36, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "stern"
+
+[node name="14_lift" type="Node3D" parent="."]
+position = Vector3(9, 0, 0)
+script = ExtResource("piece")
+kind = "lift"
+width = 17
+height = 0.18
+circuit = "stern"
+
+[node name="15_trace" type="Node3D" parent="."]
+position = Vector3(41, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 6
+height = 0.19
+circuit = "repair"
+
+[node name="16_door" type="Node3D" parent="."]
+position = Vector3(50, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "repair"
+
+[node name="17_thin" type="Node3D" parent="."]
+position = Vector3(56, 3.15, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.4
+height = 0.18
+
+[node name="18_thin" type="Node3D" parent="."]
+position = Vector3(59.5, 4.6, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3
+height = 0.18
+
+[node name="19_thin" type="Node3D" parent="."]
+position = Vector3(64, 5.55, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3
+height = 0.18
+
+[node name="20_mark" type="Node3D" parent="."]
+position = Vector3(65.38, 6.2, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.56

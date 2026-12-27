@@ -1,0 +1,171 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="高窗风井" type="Node3D"]
+script = ExtResource("root")
+length = 76
+cast = PackedInt32Array(4)
+hint = "白把笔画变成阶梯。最高的一枚铃在身后，踩上风箱送自己上去。"
+landmark = "高窗风井"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 8
+height = 0.52
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(17.6, 2.35, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 12.4
+height = 0.52
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(31.55, 1.25, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.45
+height = 0.52
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(37.5, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 15.5
+height = 0.52
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(54.4, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5.6
+height = 0.52
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(66.7, 1.2, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.3
+height = 0.52
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(72.4, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3.6
+height = 0.52
+
+[node name="08_trace" type="Node3D" parent="."]
+position = Vector3(8.1, 0.9, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 4.3
+height = 0.19
+circuit = "low"
+
+[node name="09_trace" type="Node3D" parent="."]
+position = Vector3(13.1, 2.35, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 4.5
+height = 0.19
+circuit = "high"
+
+[node name="10_door" type="Node3D" parent="."]
+position = Vector3(19.1, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 7.65
+circuit = "low"
+
+[node name="11_door" type="Node3D" parent="."]
+position = Vector3(21, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 7.65
+circuit = "high"
+
+[node name="12_chime" type="Node3D" parent="."]
+position = Vector3(24.08, 2.45, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "C4"
+circuit = "wind"
+pigment = 4
+
+[node name="13_chime" type="Node3D" parent="."]
+position = Vector3(32.88, 1.35, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "A3"
+circuit = "wind"
+pigment = 4
+
+[node name="14_bellows" type="Node3D" parent="."]
+position = Vector3(42.9, 0, 0)
+script = ExtResource("piece")
+kind = "bellows"
+width = 2.5
+height = 0.16
+travel = Vector2(0, 6)
+circuit = "blower"
+instruction = "踩风箱升起，再向左收下最后一枚铃。"
+
+[node name="15_thin" type="Node3D" parent="."]
+position = Vector3(39, 4.3, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 6.5
+height = 0.18
+
+[node name="16_thin" type="Node3D" parent="."]
+position = Vector3(46.4, 2.25, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.1
+height = 0.18
+
+[node name="17_chime" type="Node3D" parent="."]
+position = Vector3(39.33, 4.3, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.84
+height = 1.35
+note = "D4"
+circuit = "wind"
+pigment = 4
+
+[node name="18_door" type="Node3D" parent="."]
+position = Vector3(51, 10, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "wind"
+
+[node name="19_mark" type="Node3D" parent="."]
+position = Vector3(48.33, 4.25, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.56
+
+[node name="20_mover" type="Node3D" parent="."]
+position = Vector3(59.9, -3.15, 0)
+script = ExtResource("piece")
+kind = "mover"
+width = 6.9
+height = 0.36
+travel = Vector2(0, 4.35)
+period = 2.3
+circuit = "wind"

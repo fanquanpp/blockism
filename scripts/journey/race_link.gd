@@ -2,12 +2,24 @@ extends RefCounted
 ## Opt-in two-player LAN transport. Only fixed-size, bounded numeric samples.
 ## No SceneMultiplayer authority, user files, remote procedure calls or object decoding.
 const PORT := 36429
-const MAGIC := 0x424c9401
+const MAGIC := 0x424c9502
 const HELLO := 1
 const START := 2
 const STATE := 3
 const DONE := 4
 const SPLIT := 5
+const AID := 6
+# A gift can be earned once per leg. A matching second gift produces
+# a relay discount on both clients, independent of network latency.
+var sent_aid := 0
+var incoming_aid := 0
+
+func offer(leg: int) -> bool:
+	if leg<0 or leg>7 or sent_aid & (1<<leg) or sent_finish or not connected:
+		return false
+	send(AID,Vector2.ZERO,0,leg,1)
+	return bool(sent_aid & (1<<leg))
+
 var splits: Array[int] = []
 var peer: ENetMultiplayerPeer
 var host := false
@@ -66,6 +78,8 @@ func open(server: bool, ip: String, code: int, route: int, port := PORT) -> void
 	course = route
 	pin = code
 	splits.clear()
+	sent_aid = 0
+	incoming_aid = 0
 	part = -1
 	rival = Vector2.ZERO
 	target = Vector2.ZERO
@@ -116,13 +130,16 @@ func send(kind: int, pos: Vector2, actor: int, strip: int, value: int) -> void:
 	b[4] = kind
 	b[5] = actor
 	b[6] = strip
+	b[7] = Main.Chapters.data.size() & 255
 	b.encode_u32(8,seq)
 	b.encode_u32(12,value)
 	b.encode_float(16,pos.x)
 	b.encode_float(20,pos.y)
 	peer.set_target_peer(remote)
 	peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED if kind==STATE else MultiplayerPeer.TRANSFER_MODE_RELIABLE
-	if peer.put_packet(b)==OK and kind in [HELLO,START,DONE]:
+	if peer.put_packet(b)==OK and kind in [HELLO,START,DONE,AID]:
+		if kind==AID:
+			sent_aid |= 1 << strip
 		# Flush before showing the result screen. A player can exit on the
 		# next input frame, before a second poll sends queued reliable data.
 		peer.host.flush()
@@ -155,7 +172,16 @@ func poll(dt: float) -> void:
 	for i in mini(32,peer.get_available_packet_count()):
 		var who := peer.get_packet_peer()
 		var b := peer.get_packet()
-		if who!=remote or b.size()!=24 or b.decode_u32(0)!=MAGIC:
+		if who!=remote or b.size()!=24:
+			continue
+		if b.decode_u32(0)!=MAGIC or b[7]!=(Main.Chapters.data.size() & 255):
+			if not connected:
+				if host:
+					remote = -1
+					peer.disconnect_peer(who)
+					continue
+				close("两台设备需要使用相同的游戏版本")
+				return
 			continue
 		var value := b.decode_u32(12)
 		var kind := b[4]
@@ -179,6 +205,11 @@ func poll(dt: float) -> void:
 			pending = false
 			continue
 		# Reliable handoffs are ordered independently of disposable motion samples.
+		if kind==AID:
+			if end_remote==0 and b[6]<8 and value==1 and not (incoming_aid & (1<<b[6])):
+				incoming_aid |= 1<<b[6]
+				age = 0
+			continue
 		if kind==SPLIT:
 			if end_remote==0 and b[6]==splits.size() and b[6]<8 and value>0 and value<=86400000:
 				splits.append(value)
@@ -186,7 +217,7 @@ func poll(dt: float) -> void:
 		if kind not in [STATE,DONE] or end_remote>0 or b.decode_u32(8)<=last_seq or b[5]>5 or b[6]>7 or value>86400000:
 			continue
 		var point := Vector2(b.decode_float(16),b.decode_float(20))
-		if not point.is_finite() or point.x< -4 or point.x>120 or absf(point.y)>12:
+		if not point.is_finite() or point.x< -4 or point.x>160 or absf(point.y)>12:
 			continue
 		if kind==DONE:
 			if b[6]!=7 or value==0:

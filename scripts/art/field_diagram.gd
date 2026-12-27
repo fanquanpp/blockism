@@ -23,6 +23,13 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 	else:
 		PrintArt.slab(g,Rect2(-154,70,308,27),BLUE)
 	match key:
+		"fold":
+			var portals = preload("res://scripts/art/inlays.gd")
+			for side in 2:
+				portals.arch(g,center+Vector2(side*164-82,66),54,tick,GOLD if side==0 else MINT,true,false,side==1,0)
+			g.draw_set_transform(center)
+			Ink.actor(g,0,Vector2(lerpf(-135,-82,u*2) if u<0.5 else lerpf(82,135,u*2-1),46),40,Color(PAPER,clampf(absf(0.5-u)*15,0.12,1)))
+
 		"chime","ghost","bellows","scale","stamp","relay":
 			var active := smoothstep(0.43,0.56,u)
 			var ink := GOLD.lerp(MINT,active)

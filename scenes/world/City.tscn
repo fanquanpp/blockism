@@ -70,6 +70,46 @@
 [ext_resource type="PackedScene" path="res://scenes/world/suites/last/l10.tscn" id="l10"]
 [ext_resource type="PackedScene" path="res://scenes/world/suites/last/l11.tscn" id="l11"]
 [ext_resource type="PackedScene" path="res://scenes/world/suites/last/l12.tscn" id="l12"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g01.tscn" id="g01"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g02.tscn" id="g02"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g03.tscn" id="g03"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g04.tscn" id="g04"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g05.tscn" id="g05"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g06.tscn" id="g06"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g07.tscn" id="g07"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g08.tscn" id="g08"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g09.tscn" id="g09"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g10.tscn" id="g10"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g11.tscn" id="g11"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/grove/g12.tscn" id="g12"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v01.tscn" id="v01"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v02.tscn" id="v02"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v03.tscn" id="v03"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v04.tscn" id="v04"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v05.tscn" id="v05"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v06.tscn" id="v06"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v07.tscn" id="v07"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v08.tscn" id="v08"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v09.tscn" id="v09"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v10.tscn" id="v10"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v11.tscn" id="v11"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/glass/v12.tscn" id="v12"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t01.tscn" id="t01"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t02.tscn" id="t02"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t03.tscn" id="t03"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t04.tscn" id="t04"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t05.tscn" id="t05"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t06.tscn" id="t06"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t07.tscn" id="t07"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t08.tscn" id="t08"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t09.tscn" id="t09"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/star/t10.tscn" id="t10"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/folds/p01.tscn" id="p01"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/folds/p02.tscn" id="p02"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/folds/p03.tscn" id="p03"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/folds/p04.tscn" id="p04"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/folds/p05.tscn" id="p05"]
+[ext_resource type="PackedScene" path="res://scenes/world/suites/folds/p06.tscn" id="p06"]
 
 [node name="City" type="Node3D"]
 script = ExtResource("assembler")
@@ -90,91 +130,91 @@ position = Vector3(567, 0, 0)
 position = Vector3(731, 0, 0)
 
 [node name="s06_琴房" parent="." instance=ExtResource("s06")]
-position = Vector3(760, 0, 0)
+position = Vector3(912, 0, 0)
 
 [node name="s07_赠礼台" parent="." instance=ExtResource("s07")]
-position = Vector3(787, 0, 0)
+position = Vector3(1242, 0, 0)
 
 [node name="s08_风琴井" parent="." instance=ExtResource("s08")]
-position = Vector3(813, 0, 0)
+position = Vector3(1423, 0, 0)
 
 [node name="s09_合奏厅" parent="." instance=ExtResource("s09")]
-position = Vector3(843, 0, 0)
+position = Vector3(1702, 0, 0)
 
 [node name="s10_背光巷" parent="." instance=ExtResource("s10")]
-position = Vector3(876, 0, 0)
+position = Vector3(2010, 0, 0)
 
 [node name="s11_灰雨街" parent="." instance=ExtResource("s11")]
-position = Vector3(965, 0, 0)
+position = Vector3(2099, 0, 0)
 
 [node name="s12_检收廊" parent="." instance=ExtResource("s12")]
-position = Vector3(1129, 0, 0)
+position = Vector3(2263, 0, 0)
 
 [node name="s13_落纸台" parent="." instance=ExtResource("s13")]
-position = Vector3(1301, 0, 0)
+position = Vector3(2513, 0, 0)
 
 [node name="s14_墨河" parent="." instance=ExtResource("s14")]
-position = Vector3(1464, 0, 0)
+position = Vector3(2676, 0, 0)
 
 [node name="s15_倒置街口" parent="." instance=ExtResource("s15")]
-position = Vector3(1647, 0, 0)
+position = Vector3(2859, 0, 0)
 
 [node name="s16_城沿哨所" parent="." instance=ExtResource("s16")]
-position = Vector3(1825, 0, 0)
+position = Vector3(3117, 0, 0)
 
 [node name="s17_未落的笔" parent="." instance=ExtResource("s17")]
-position = Vector3(2025, 0, 0)
+position = Vector3(3317, 0, 0)
 
 [node name="s18_纸背" parent="." instance=ExtResource("s18")]
-position = Vector3(2050, 0, 0)
+position = Vector3(3491, 0, 0)
 
 [node name="s19_巡查塔" parent="." instance=ExtResource("s19")]
-position = Vector3(2078, 0, 0)
+position = Vector3(3670, 0, 0)
 
 [node name="s20_无字林" parent="." instance=ExtResource("s20")]
-position = Vector3(2105, 0, 0)
+position = Vector3(3854, 0, 0)
 
 [node name="s21_缺页室" parent="." instance=ExtResource("s21")]
-position = Vector3(2134, 0, 0)
+position = Vector3(4119, 0, 0)
 
 [node name="s22_静水渠" parent="." instance=ExtResource("s22")]
-position = Vector3(2165, 0, 0)
+position = Vector3(4319, 0, 0)
 
 [node name="s23_空井" parent="." instance=ExtResource("s23")]
-position = Vector3(2194, 0, 0)
+position = Vector3(4520, 0, 0)
 
 [node name="s24_缆桥" parent="." instance=ExtResource("s24")]
-position = Vector3(2364, 0, 0)
+position = Vector3(4690, 0, 0)
 
 [node name="s25_跨河支架" parent="." instance=ExtResource("s25")]
-position = Vector3(2544, 0, 0)
+position = Vector3(4870, 0, 0)
 
 [node name="s26_吊索塔" parent="." instance=ExtResource("s26")]
-position = Vector3(2721, 0, 0)
+position = Vector3(5047, 0, 0)
 
 [node name="s27_牵引站" parent="." instance=ExtResource("s27")]
-position = Vector3(2880, 0, 0)
+position = Vector3(5206, 0, 0)
 
 [node name="s28_燃烧的纸" parent="." instance=ExtResource("s28")]
-position = Vector3(3059, 0, 0)
+position = Vector3(5472, 0, 0)
 
 [node name="s29_回音穹顶" parent="." instance=ExtResource("s29")]
-position = Vector3(3254, 0, 0)
+position = Vector3(5667, 0, 0)
 
 [node name="s30_三色中枢" parent="." instance=ExtResource("s30")]
-position = Vector3(3285, 0, 0)
+position = Vector3(5926, 0, 0)
 
 [node name="s31_擦除带" parent="." instance=ExtResource("s31")]
-position = Vector3(3319, 0, 0)
+position = Vector3(6293, 0, 0)
 
 [node name="s32_褪色的河" parent="." instance=ExtResource("s32")]
-position = Vector3(3351, 0, 0)
+position = Vector3(6570, 0, 0)
 
 [node name="s33_光的落点" parent="." instance=ExtResource("s33")]
-position = Vector3(3388, 0, 0)
+position = Vector3(6607, 0, 0)
 
 [node name="s34_纸外" parent="." instance=ExtResource("s34")]
-position = Vector3(3414, 0, 0)
+position = Vector3(6633, 0, 0)
 
 [node name="f01_晒纸台" parent="." instance=ExtResource("f01")]
 position = Vector3(31, 0, 0)
@@ -204,76 +244,196 @@ position = Vector3(593, 0, 0)
 position = Vector3(661, 0, 0)
 
 [node name="m01_旧票房" parent="." instance=ExtResource("m01")]
-position = Vector3(901, 0, 0)
+position = Vector3(2035, 0, 0)
 
 [node name="m02_连廊雨棚" parent="." instance=ExtResource("m02")]
-position = Vector3(993, 0, 0)
+position = Vector3(2127, 0, 0)
 
 [node name="m03_倒写报房" parent="." instance=ExtResource("m03")]
-position = Vector3(1062, 0, 0)
+position = Vector3(2196, 0, 0)
 
 [node name="m04_盲窗长街" parent="." instance=ExtResource("m04")]
-position = Vector3(1156, 0, 0)
+position = Vector3(2290, 0, 0)
 
 [node name="m05_反转暗房" parent="." instance=ExtResource("m05")]
-position = Vector3(1230, 0, 0)
+position = Vector3(2364, 0, 0)
 
 [node name="m06_分信转盘" parent="." instance=ExtResource("m06")]
-position = Vector3(1328, 0, 0)
+position = Vector3(2540, 0, 0)
 
 [node name="m07_过磅亭" parent="." instance=ExtResource("m07")]
-position = Vector3(1394, 0, 0)
+position = Vector3(2606, 0, 0)
 
 [node name="m08_透写桥" parent="." instance=ExtResource("m08")]
-position = Vector3(1494, 0, 0)
+position = Vector3(2706, 0, 0)
 
 [node name="m09_失电变电所" parent="." instance=ExtResource("m09")]
-position = Vector3(1569, 0, 0)
+position = Vector3(2781, 0, 0)
 
 [node name="m10_双面公寓" parent="." instance=ExtResource("m10")]
-position = Vector3(1677, 0, 0)
+position = Vector3(2889, 0, 0)
 
 [node name="m11_夜班邮秤" parent="." instance=ExtResource("m11")]
-position = Vector3(1753, 0, 0)
+position = Vector3(2965, 0, 0)
 
 [node name="m12_夜岗天井" parent="." instance=ExtResource("m12")]
-position = Vector3(1857, 0, 0)
+position = Vector3(3149, 0, 0)
 
 [node name="m13_回流总闸" parent="." instance=ExtResource("m13")]
-position = Vector3(1939, 0, 0)
+position = Vector3(3231, 0, 0)
 
 [node name="l01_第七根弦" parent="." instance=ExtResource("l01")]
-position = Vector3(2224, 0, 0)
+position = Vector3(4550, 0, 0)
 
 [node name="l02_积水的信箱" parent="." instance=ExtResource("l02")]
-position = Vector3(2296, 0, 0)
+position = Vector3(4622, 0, 0)
 
 [node name="l03_雾港" parent="." instance=ExtResource("l03")]
-position = Vector3(2392, 0, 0)
+position = Vector3(4718, 0, 0)
 
 [node name="l04_补帆" parent="." instance=ExtResource("l04")]
-position = Vector3(2466, 0, 0)
+position = Vector3(4792, 0, 0)
 
 [node name="l05_两道落闸" parent="." instance=ExtResource("l05")]
-position = Vector3(2578, 0, 0)
+position = Vector3(4904, 0, 0)
 
 [node name="l06_描摹室" parent="." instance=ExtResource("l06")]
-position = Vector3(2645, 0, 0)
+position = Vector3(4971, 0, 0)
 
 [node name="l07_双摆" parent="." instance=ExtResource("l07")]
-position = Vector3(2747, 0, 0)
+position = Vector3(5073, 0, 0)
 
 [node name="l08_回港的船" parent="." instance=ExtResource("l08")]
-position = Vector3(2816, 0, 0)
+position = Vector3(5142, 0, 0)
 
 [node name="l09_泄洪口" parent="." instance=ExtResource("l09")]
-position = Vector3(2909, 0, 0)
+position = Vector3(5235, 0, 0)
 
 [node name="l10_夜班列车" parent="." instance=ExtResource("l10")]
-position = Vector3(2989, 0, 0)
+position = Vector3(5315, 0, 0)
 
 [node name="l11_灯芯" parent="." instance=ExtResource("l11")]
-position = Vector3(3091, 0, 0)
+position = Vector3(5504, 0, 0)
 
 [node name="l12_逆风口" parent="." instance=ExtResource("l12")]
-position = Vector3(3168, 0, 0)
+position = Vector3(5581, 0, 0)
+
+[node name="g01_三孔堰" parent="." instance=ExtResource("g01")]
+position = Vector3(760, 0, 0)
+
+[node name="g02_悬铃岸" parent="." instance=ExtResource("g02")]
+position = Vector3(838, 0, 0)
+
+[node name="g03_回车琴" parent="." instance=ExtResource("g03")]
+position = Vector3(939, 0, 0)
+
+[node name="g04_排管井" parent="." instance=ExtResource("g04")]
+position = Vector3(1011, 0, 0)
+
+[node name="g05_隔岸琴台" parent="." instance=ExtResource("g05")]
+position = Vector3(1091, 0, 0)
+
+[node name="g06_鸽笼塔" parent="." instance=ExtResource("g06")]
+position = Vector3(1268, 0, 0)
+
+[node name="g07_套色间" parent="." instance=ExtResource("g07")]
+position = Vector3(1347, 0, 0)
+
+[node name="g08_低音栈桥" parent="." instance=ExtResource("g08")]
+position = Vector3(1453, 0, 0)
+
+[node name="g09_风门总闸" parent="." instance=ExtResource("g09")]
+position = Vector3(1534, 0, 0)
+
+[node name="g10_双排音栓" parent="." instance=ExtResource("g10")]
+position = Vector3(1735, 0, 0)
+
+[node name="g11_搬运长廊" parent="." instance=ExtResource("g11")]
+position = Vector3(1825, 0, 0)
+
+[node name="g12_无名乐池" parent="." instance=ExtResource("g12")]
+position = Vector3(1914, 0, 0)
+
+[node name="v01_磨边作坊" parent="." instance=ExtResource("v01")]
+position = Vector3(3342, 0, 0)
+
+[node name="v02_高窗风井" parent="." instance=ExtResource("v02")]
+position = Vector3(3415, 0, 0)
+
+[node name="v03_隔窗照相馆" parent="." instance=ExtResource("v03")]
+position = Vector3(3519, 0, 0)
+
+[node name="v04_叠印信箱" parent="." instance=ExtResource("v04")]
+position = Vector3(3590, 0, 0)
+
+[node name="v05_屋顶暗室" parent="." instance=ExtResource("v05")]
+position = Vector3(3697, 0, 0)
+
+[node name="v06_翻板印台" parent="." instance=ExtResource("v06")]
+position = Vector3(3775, 0, 0)
+
+[node name="v07_白雾天街" parent="." instance=ExtResource("v07")]
+position = Vector3(3883, 0, 0)
+
+[node name="v08_浮尘吊桥" parent="." instance=ExtResource("v08")]
+position = Vector3(3967, 0, 0)
+
+[node name="v09_校准台" parent="." instance=ExtResource("v09")]
+position = Vector3(4150, 0, 0)
+
+[node name="v10_穿线车间" parent="." instance=ExtResource("v10")]
+position = Vector3(4231, 0, 0)
+
+[node name="v11_反照船坞" parent="." instance=ExtResource("v11")]
+position = Vector3(4348, 0, 0)
+
+[node name="v12_寄往井底的印局" parent="." instance=ExtResource("v12")]
+position = Vector3(4427, 0, 0)
+
+[node name="t01_双人邮戳" parent="." instance=ExtResource("t01")]
+position = Vector3(5698, 0, 0)
+
+[node name="t02_星轨尺" parent="." instance=ExtResource("t02")]
+position = Vector3(5781, 0, 0)
+
+[node name="t03_重奏" parent="." instance=ExtResource("t03")]
+position = Vector3(5855, 0, 0)
+
+[node name="t04_空中吊秤" parent="." instance=ExtResource("t04")]
+position = Vector3(5960, 0, 0)
+
+[node name="t05_煤屑和星星" parent="." instance=ExtResource("t05")]
+position = Vector3(6041, 0, 0)
+
+[node name="t06_放线轮" parent="." instance=ExtResource("t06")]
+position = Vector3(6120, 0, 0)
+
+[node name="t07_无字歌谣" parent="." instance=ExtResource("t07")]
+position = Vector3(6203, 0, 0)
+
+[node name="t08_过曝的相片" parent="." instance=ExtResource("t08")]
+position = Vector3(6325, 0, 0)
+
+[node name="t09_黑匣子" parent="." instance=ExtResource("t09")]
+position = Vector3(6398, 0, 0)
+
+[node name="t10_背面的星图" parent="." instance=ExtResource("t10")]
+position = Vector3(6482, 0, 0)
+
+[node name="p01_斜邮路" parent="." instance=ExtResource("p01")]
+position = Vector3(1169, 0, 0)
+
+[node name="p02_留守人" parent="." instance=ExtResource("p02")]
+position = Vector3(1618, 0, 0)
+
+[node name="p03_影子海关" parent="." instance=ExtResource("p03")]
+position = Vector3(2435, 0, 0)
+
+[node name="p04_倒挂的票根" parent="." instance=ExtResource("p04")]
+position = Vector3(3037, 0, 0)
+
+[node name="p05_消失的墨迹" parent="." instance=ExtResource("p05")]
+position = Vector3(4044, 0, 0)
+
+[node name="p06_系缆口" parent="." instance=ExtResource("p06")]
+position = Vector3(5385, 0, 0)

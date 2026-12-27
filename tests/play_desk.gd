@@ -23,9 +23,12 @@ func run() -> void:
 	while true:
 		await picture()
 		var stream := FileAccess.open(pack+".out",FileAccess.WRITE)
-		stream.store_line(str(turns," ",seq," ",tick))
+		var loc := ""
+		if g.running and actor:
+			loc = str(g.index+1," ",actor.index," ",snappedf(actor.position.x-g.section.position.x,0.01)," ",snappedf(actor.position.y,0.01)," ",g.overlay.screen)
+		stream.store_line(str(turns," ",seq," ",tick," ",loc))
 		stream.close()
-		var deadline := Time.get_ticks_msec()+360000
+		var deadline := Time.get_ticks_msec()+1200000
 		var line := ""
 		while line == "" and Time.get_ticks_msec()<deadline:
 			if FileAccess.file_exists(pack+".in"):
@@ -57,6 +60,9 @@ func run() -> void:
 					input(e,false)
 			elif token in keys:
 				await button(token)
+			elif token=="cross":
+				await step("end")
+				await frames(14)
 			elif token.begins_with("p") and token.substr(1).is_valid_int():
 				for a in ROUTES[int(token.substr(1))-1].split(" "):
 					if failed:

@@ -135,7 +135,7 @@ func trigger(ui,action: String) -> void:
 			page(ui,"home")
 		"files","network","seed": page(ui,v)
 		"last":
-			route_input = "%08d"%int(game.settings.cfg.get_value("relay94","last",xp.daily()))
+			route_input = "%08d"%int(game.settings.cfg.get_value("relay95","last",xp.daily()))
 		"run":
 			if route_input.length()!=8 or route_input.to_int()<=0:
 				xp.message = "需要八位非零路线码"
@@ -152,7 +152,7 @@ func trigger(ui,action: String) -> void:
 		"daily": xp.launch(xp.daily())
 		"random": xp.launch(xp.random_code())
 		"retry":
-			var seed_number: int = xp.course if xp.phase=="result" else int(game.settings.cfg.get_value("relay94","last",xp.daily()))
+			var seed_number: int = xp.course if xp.phase=="result" else int(game.settings.cfg.get_value("relay95","last",xp.daily()))
 			xp.launch(clampi(seed_number,1,99999999))
 		"join": page(ui,"connect")
 		"cancel": back(ui)
@@ -225,8 +225,8 @@ func draw(ui) -> void:
 	var note := ""
 	match xp.phase:
 		"home":
-			var scores := int(cfg.get_value("relay94","count",0))
-			var daily := int(cfg.get_value("relay94","daily",0)) if cfg.get_value("relay94","date","")==str(xp.daily()) else 0
+			var scores := int(cfg.get_value("relay95","count",0))
+			var daily := int(cfg.get_value("relay95","daily",0)) if cfg.get_value("relay95","date","")==str(xp.daily()) else 0
 			var names := ["随机共鸣","今日同路","输入路线码","局域网双人竞速","旅程存档   /   %d"%(xp.slot+1)]
 			if game.running:
 				names = ["继续行走","结束本次旅程"]
@@ -263,7 +263,7 @@ func draw(ui) -> void:
 				var color: Color = [Ink.GOLD,Ink.BLUE,Ink.MINT][i]
 				ui.draw_rect(Rect2(x,161,356,348),Color(color,0.12 if i==focus else 0.055))
 				ui.draw_rect(Rect2(x,161,356,5),color)
-				Ink.stamp(ui,["dash","jump","timed","spring","knot","memory","mark","chalk","thin"][k],Vector2(x+178,236),77,color)
+				Ink.stamp(ui,["dash","jump","timed","spring","knot","memory","mark","chalk","thin","book","speed","stamp","relay"][k],Vector2(x+178,236),77,color)
 				button(ui,Rect2(x+19,309,318,70),xp.GIFTS[k][0],i)
 				ui.draw_multiline_string(Ui.BODY,Vector2(x+31,431),xp.GIFTS[k][1],HORIZONTAL_ALIGNMENT_LEFT,300,20,3,WHITE)
 			button(ui,Rect2(900,530,300,60),"保留原有手感",3)
@@ -272,7 +272,7 @@ func draw(ui) -> void:
 			Ink.text(ui,pt,"连接同一局域网，两台设备使用相同版本。",25)
 			button(ui,Rect2(93,239,515,113),"创建房间",0)
 			button(ui,Rect2(640,239,515,113),"输入地址加入",1)
-			Ink.text(ui,Vector2(92,449),"各自跑完全程。房主计单数段，客人计双数段，合计接力成绩。",22,Ink.MUTED)
+			Ink.text(ui,Vector2(92,449),"拾取刻印送对方护页。两人同段互赠，接力总分再减两秒。",22,Ink.MUTED)
 			foot = "双方就绪后自动倒数。竞速中暂停与选择回响仍然计时。仅在可信局域网使用。"
 		"seed":
 			Ink.text(ui,Vector2(91,226),"输入八位数字，走一次朋友走过的路。",24)
@@ -281,7 +281,7 @@ func draw(ui) -> void:
 			for i in 12:
 				var key_text: String = controls[i]
 				if i==9:
-					key_text = "上次" if cfg.has_section_key("relay94","last") else "今日"
+					key_text = "上次" if cfg.has_section_key("relay95","last") else "今日"
 				if i==11:
 					key_text = "退格"
 				button(ui,Rect2(712+i%3*153,169+82*floori(i/3.0),136,69),key_text,i)
@@ -315,7 +315,7 @@ func draw(ui) -> void:
 			if xp.in_race:
 				foot = "对方还在路上" if not xp.link.end_remote else "对方用时   "+xp.time_text(xp.link.end_remote)
 				if xp.team_score()>0:
-					foot+="      双人接力   "+xp.time_text(xp.team_score())
+					foot+="      双人接力   "+xp.time_text(xp.team_score())+"      互赠   %d"%xp.matched()
 				button(ui,Rect2(450,472,380,84),"返回标题",0)
 			else:
 				button(ui,Rect2(210,470,410,84),"再跑一次",0)

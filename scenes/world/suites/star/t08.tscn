@@ -1,0 +1,183 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
+
+[node name="过曝的相片" type="Node3D"]
+script = ExtResource("root")
+length = 73.0
+cast = PackedInt32Array(3, 4)
+hint = "紫穿过墙隐没站在方框里，白从墙外描边。等灯熄灭，白再向前。"
+landmark = "过曝的相片"
+
+[node name="01_floor" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 17
+height = 0.55
+
+[node name="02_floor" type="Node3D" parent="."]
+position = Vector3(24, 0.4, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.55
+
+[node name="03_floor" type="Node3D" parent="."]
+position = Vector3(32, 1.65, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 5
+height = 0.55
+
+[node name="04_floor" type="Node3D" parent="."]
+position = Vector3(39, 2.65, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="05_floor" type="Node3D" parent="."]
+position = Vector3(45, 0.85, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 6
+height = 0.55
+
+[node name="06_floor" type="Node3D" parent="."]
+position = Vector3(58, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4
+height = 0.55
+
+[node name="07_floor" type="Node3D" parent="."]
+position = Vector3(64, 1.1, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 3
+height = 0.55
+
+[node name="08_floor" type="Node3D" parent="."]
+position = Vector3(68.6, 0, 0)
+script = ExtResource("piece")
+kind = "floor"
+width = 4.4
+height = 0.55
+
+[node name="09_wall" type="Node3D" parent="."]
+position = Vector3(8.5, 9, 0)
+script = ExtResource("piece")
+kind = "wall"
+width = 0.39
+height = 10
+circuit = "portrait"
+
+[node name="10_eye" type="Node3D" parent="."]
+position = Vector3(9, 0, 0)
+script = ExtResource("piece")
+kind = "eye"
+width = 4.9
+height = 5.2
+circuit = "portrait"
+travel = Vector2(0.45, 0)
+
+[node name="11_negative" type="Node3D" parent="."]
+position = Vector3(9.65, 0, 0)
+script = ExtResource("piece")
+kind = "negative"
+width = 2
+height = 0.18
+circuit = "portrait"
+pigment = 3
+
+[node name="12_door" type="Node3D" parent="."]
+position = Vector3(15.4, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "portrait"
+
+[node name="13_trace" type="Node3D" parent="."]
+position = Vector3(17, 0, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 7
+height = 0.18
+circuit = "film"
+
+[node name="14_door" type="Node3D" parent="."]
+position = Vector3(26.9, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "film"
+
+[node name="15_chime" type="Node3D" parent="."]
+position = Vector3(33.1, 1.65, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.6
+height = 2
+circuit = "dawn"
+pigment = 4
+note = "G4"
+
+[node name="16_chime" type="Node3D" parent="."]
+position = Vector3(40.05, 2.65, 0)
+script = ExtResource("piece")
+kind = "chime"
+width = 1.6
+height = 2
+circuit = "dawn"
+pigment = 4
+note = "D5"
+
+[node name="17_thin" type="Node3D" parent="."]
+position = Vector3(42.75, 4.22, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.25
+height = 0.18
+
+[node name="18_mark" type="Node3D" parent="."]
+position = Vector3(44.08, 4.96, 0)
+script = ExtResource("piece")
+kind = "mark"
+width = 0.44
+height = 0.6
+
+[node name="19_door" type="Node3D" parent="."]
+position = Vector3(48.6, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "dawn"
+
+[node name="20_trace" type="Node3D" parent="."]
+position = Vector3(51, 0.3, 0)
+script = ExtResource("piece")
+kind = "trace"
+width = 7
+height = 0.18
+circuit = "wash"
+instruction = "让白踩实最后一层底片，沿白线穿过遗忘幕。"
+
+[node name="21_veil" type="Node3D" parent="."]
+position = Vector3(54, -0.2, 0)
+script = ExtResource("piece")
+kind = "veil"
+width = 11
+height = 5
+
+[node name="22_door" type="Node3D" parent="."]
+position = Vector3(70.4, 9, 0)
+script = ExtResource("piece")
+kind = "door"
+width = 0.39
+height = 10
+circuit = "wash"

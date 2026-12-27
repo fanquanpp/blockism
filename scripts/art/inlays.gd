@@ -1,0 +1,95 @@
+extends RefCounted
+## The drawing origin is always the walkable surface. All dimensions scale with the world.
+const D := Ink.NIGHT
+const W := Ink.PAPER
+const CUT := Color("080e19")
+
+static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t: float, finale: bool) -> void:
+	var w := k.width*70.0
+	var active := k.lit or k.occupants!=0
+	var ink := Ink.MINT if active else (Ink.BLUE if k.kind in ["ice","speed","water"] else c)
+	var h := 37.0 if k.kind=="water" else 28.0
+	var center := Vector2(w/2,h/2)
+	g.draw_set_transform(at,0,Vector2.ONE*(unit/70))
+	PrintArt.face(g,[0,0,w,0,w,h-6,w-6,h,6,h,0,h-6],CUT)
+	PrintArt.face(g,[3,3,w-3,3,w-3,h-8,w-8,h-3,8,h-3,3,h-8],D.lerp(ink,0.31 if active else 0.12))
+	g.draw_line(Vector2(1,1.6),Vector2(w-1,1.6),ink,3)
+	for x in [4,w-4]:
+		g.draw_line(Vector2(x,3),Vector2(x,h-8),ink,2)
+	match k.kind:
+		"water":
+			# Three refracted cuts. Only the reflected light moves, never the platform edge.
+			for j in 3:
+				var path := PackedVector2Array([Vector2(6,h-5)])
+				var n := maxi(4,ceili(w/12))
+				for a in n+1:
+					var x := 6+(w-12)*a/n
+					path.append(Vector2(x,8+j*7+2.4*sin(t*1.9+j+x*0.125)))
+				path.append(Vector2(w-6,h-5))
+				g.draw_colored_polygon(path,[Color("79dfed"),Color("3898c3"),Color("245978")][j])
+			for i in maxi(1,int(w/32)):
+				var x := 7+fposmod(i*37-t*14,w-20)
+				g.draw_line(Vector2(x,9),Vector2(x+8,9),W,1.4)
+			Ink.stamp(g,"water",center,25,W)
+		"speed":
+			var n := maxi(1,floori((w-9)/22))
+			for i in n:
+				var p := Vector2(w*(i+0.5)/n,h*0.5)
+				var intensity := 0.25+0.75*pow(0.5+0.5*cos(i*1.6-t*5),2)
+				g.draw_polyline(PackedVector2Array([p+Vector2(-6,-8),p+Vector2(3,0),p+Vector2(-6,8)]),ink.lerp(W,intensity),4,true)
+		"ice":
+			for j in maxi(1,int(w/18)):
+				var x := 7+j*18
+				PrintArt.face(g,[x,22,minf(x+12,w-6),5,minf(x+16,w-5),5],ink)
+		_:
+			var symbol := center-Vector2(11 if k.pigment>=0 or k.kind=="keys" else 0,0)
+			Ink.stamp(g,k.kind,symbol,22,ink.lightened(0.32))
+			if k.pigment>=0:
+				Ink.actor(g,k.pigment,center+Vector2(12,0),20)
+			if k.kind=="keys":
+				Ink.center(g,center+Vector2(12,0),str(k.order),18,W,true,20)
+				if finale and k.lit:
+					Ink.actor(g,k.order-1,Vector2(w/2,-87+7*sin(t*2+k.order)),38)
+			if k.kind=="scale":
+				var total := maxi(2,k.order)
+				for j in total:
+					g.draw_rect(Rect2(6+j*(w-12)/total,h-5,(w-12)/total-2,3),Ink.MINT if k.progress*total>j else Ink.MUTED)
+	if active:
+		g.draw_rect(Rect2(4,3,w-8,3),Color(W,0.75))
+	g.draw_set_transform(Vector2.ZERO)
+
+static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, opened: bool, final_gate: bool, exit_side: bool, burst: float) -> void:
+	var r := 51.0 if final_gate else 46.0
+	var h := 213.0 if final_gate else 152.0
+	var dye := color if opened else Ink.MUTED
+	g.draw_set_transform(base,0,Vector2.ONE*unit/70)
+	var outline := PackedVector2Array([Vector2(-r,0),Vector2(-r,35-h),Vector2(0,-h),Vector2(r,35-h),Vector2(r,0)])
+	g.draw_colored_polygon(outline,Color(D,0.43))
+	for j in 3:
+		g.draw_polyline(outline,Color(dye,0.06+burst*0.09),32-j*9,true)
+	g.draw_polyline(outline,D,11,true)
+	g.draw_polyline(outline,dye,2.7,true)
+	for side in [-1,1]:
+		var x: float = r*side
+		PrintArt.face(g,[x,0,x-11*side,-21,x-11*side,45-h,x,35-h],Color(dye,0.42))
+		g.draw_line(Vector2(x,0),Vector2(x,35-h),dye,4,true)
+		for n in 4:
+			var y := -29-n*17
+			g.draw_line(Vector2(x+3*side,y),Vector2(x+10*side,y+5),dye,2,true)
+	if opened:
+		for i in 12:
+			var u := fposmod(i*0.618+t*0.24,1.0)
+			var x := (r-14)*sin(i*27.8)
+			var y := -u*(h-38)
+			g.draw_line(Vector2(x,y),Vector2(x,y-6-i%5*2),Color(dye,sin(u*PI)*0.75),1.8,true)
+	var pivot := Vector2(0,25-h+4*sin(2*t))
+	for j in 2:
+		var a := 24-j*7
+		g.draw_polyline(PackedVector2Array([pivot+Vector2(-a,0),pivot+Vector2(0,-a),pivot+Vector2(a,0),pivot+Vector2(0,a),pivot+Vector2(-a,0)]),dye,2,true)
+	Ink.stamp(g,"mark" if final_gate else ("fold" if opened else "door"),pivot,23,W)
+	if not exit_side and opened:
+		for j in 2:
+			var q := Vector2(-10+j*12+3*sin(2*t),-49)
+			g.draw_polyline(PackedVector2Array([q-Vector2(6,9),q+Vector2(4,0),q+Vector2(-6,9)]),Color(dye,0.78),3,true)
+	g.draw_line(Vector2(-r,0),Vector2(r,0),dye,4,true)
+	g.draw_set_transform(Vector2.ZERO)

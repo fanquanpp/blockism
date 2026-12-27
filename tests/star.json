@@ -1,0 +1,82 @@
+[
+  {
+    "after": 29,
+    "file": "star/t01.tscn",
+    "title": "双人邮戳",
+    "caption": "他们在一张票上盖了两次章。",
+    "margin": "这是最后一封寄出去的信。回地址留给未来的房客。",
+    "route": "1 m9 0 m7 j9 d11.5 m14 d16.8 m17.5 d22 m24.25 d29 m30.5 d35.5 m38.6 d43 m44.4 d48.5 m50.25 d56 m58.45 d63.55 m67.4 d72.5 m73.5 d78.2 end"
+  },
+  {
+    "after": 29,
+    "file": "star/t02.tscn",
+    "title": "星轨尺",
+    "caption": "升得最高的那一点突然停住了。",
+    "margin": "它原想在天花板上画一条线。线走到一半，变成了一行小字。",
+    "route": "2 flip m9.65 0 m6.5 2 m21 flip m28 flip m46 flip m58 flip m71 flip end"
+  },
+  {
+    "after": 29,
+    "file": "star/t03.tscn",
+    "title": "重奏",
+    "caption": "琴房里漏了一小节。",
+    "margin": "走过的路不会消失，脚步换一个方向，它就有了另一个声音。",
+    "route": "3 m6.45 d10.5 m16 d11.7 d17.2 m18.4 d23 m25.3 d29 m30.45 d34.7 m36 a m44.5 a m48.5 d53 m54.3 d58.7 m63 a wait40 a m65.5 d68.9 end"
+  },
+  {
+    "after": 30,
+    "file": "star/t04.tscn",
+    "title": "空中吊秤",
+    "caption": "秤盘上放着几张没有字的纸。",
+    "margin": "一张纸轻得可以飞起来。一叠纸足够为他们撑住一座桥。",
+    "route": "2 flip m5 1 m9 0 m7 j9 d10.6 m11.6 d15 m35.4 d40 m42.3 d47 m49.45 d54 m56.4 d62 m63.5 d66.1 d70 m71.45 d76.6 end"
+  },
+  {
+    "after": 30,
+    "file": "star/t05.tscn",
+    "title": "煤屑和星星",
+    "caption": "它们看见灰里有一点反光。",
+    "margin": "第一道火收了回去，脚底却还有余温。",
+    "route": "0 m6.7 b13 5 m6.65 j9.6 d15 m18.7 4 m11.4 d15.7 m16.8 d20.1 m33.5 a m40.3 d44.3 m47.5 d52 m54.35 d59 m61.4 sync d65.25 d69.4 m71.3 d75.7 end"
+  },
+  {
+    "after": 30,
+    "file": "star/t06.tscn",
+    "title": "放线轮",
+    "caption": "那根线越过城墙，弯向了地底。",
+    "margin": "橙松开第一只扣子，听见底下的齿轮还在转。",
+    "route": "5 m5.4 a wait120 4 m3.7 j6.65 d11.4 m12.55 d16.5 m22.6 a m26.7 5 a m6.5 d11 m12.4 d16.5 m24.6 j28.5 m36.2 a swing m46.1 d45.5 m47.36 d51.7 m53.35 d58 m59.3 d63.5 m65.4 d70.3 m71.45 d76 end"
+  },
+  {
+    "after": 30,
+    "file": "star/t07.tscn",
+    "title": "无字歌谣",
+    "caption": "从高处听，那曲子很小。",
+    "margin": "它在风里叫了一声。很久之后才知道，那也是一枚音。",
+    "route": "1 m9.5 h 0 m7.5 j9.5 m10.9 m14.7 m17.55 d22 m23.4 d28 m29.45 d35 m36.45 d40.3 m42.2 wait75 m46 d50.1 m51.4 d56 m57.55 d63 m64.4 d67.1 d71.55 m73.45 d78.5 m79.45 d84.5 end"
+  },
+  {
+    "after": 31,
+    "file": "star/t08.tscn",
+    "title": "过曝的相片",
+    "caption": "影子先到了，身体还在找路。",
+    "margin": "紫从底片上认出一道白线。有人替它画过一条回家的路。",
+    "route": "3 m6.5 a m10.6 4 m7.6 a m8.7 j12.7 m16.6 a m23.6 d27.8 m29.45 d34.1 m36.4 d41 m42.5 d47 m50.6 a j54 m57 d60.3 m61.4 d65.5 m66.4 d70.4 end"
+  },
+  {
+    "after": 31,
+    "file": "star/t09.tscn",
+    "title": "黑匣子",
+    "caption": "盒盖合上以前，蓝留了一道缝。",
+    "margin": "缝里透出的光比巡查灯柔和。它在等，没有追。",
+    "route": "2 flip m13 3 m22.5 a m32 a 0 m30 j34 m36.45 d41 m43.4 d47.5 m49.1 d53.3 m55.4 d60 m62.4 sync d66.15 d71.1 m74.5 d79.3 end"
+  },
+  {
+    "after": 31,
+    "file": "star/t10.tscn",
+    "title": "背面的星图",
+    "caption": "纸一翻过来，那些小孔就亮了。",
+    "margin": "看不清星星的时候，它把自己放进了两颗星之间的空隙。",
+    "route": "3 m6.35 d11 m12.4 d17 m22.45 a wait40 a m26 m31.45 d36 m38.4 d42.8 m44.4 d49.1 m57.5 a wait42 m68 a m69.4 d73.8 m75.5 d79.6 m81.35 d85.65 end"
+  }
+]

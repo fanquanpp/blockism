@@ -12,15 +12,26 @@ const GIFTS := [
 	["照夜","隐桥常亮，遗忘幕不再遮住梁面。"],
 	["拾光","刻印吸附范围扩大，额外减时两秒。"],
 	["余白","白的描边距离增加，持续时间翻倍。"],
-	["纸翼","离开边缘后有更长的起跳宽限。"]
+	["纸翼","离开边缘后有更长的起跳宽限。"],
+	["护页","每段路首次失足免罚时。零失足目标仍会中断。"],
+	["长拍","连跳可间隔两秒半。从第三跳起，每跳减时半秒。"],
+	["双印","达成目标多减一秒半。同段也取得刻印，再多减一秒。"],
+	["合页","第一次打开每组机关减时半秒。每段至多三组，召回不会刷新。"]
 ]
+var received := 0
+var reserves := 0
+var covered := 0
+var local_guard := 0
+var recorded_falls := 0
+var opened := {}
+var notice := ""
+var notice_time := 0.0
 var handoffs: Array[int] = []
 var split_start := 0
 var goal := 0
 var goals_met := 0
 var clean_start := 0
 var streak := 0
-var goal_time := 0.0
 var game: Main
 var book := RouteBook.new()
 var link := Race.new()
@@ -96,7 +107,7 @@ func use_slot(i: int, keep := true) -> void:
 	message = "已选用旅程 %d"%[slot+1]
 
 func has(id: int) -> bool:
-	return active and perks.has(id)
+	return active and (perks.has(id) or (id==5 and reserves>0))
 
 func draw(ui) -> void:
 	book.draw(ui)
@@ -151,9 +162,13 @@ func launch(number: int, race := false) -> void:
 	seals.clear()
 	perks.clear()
 	handoffs.clear()
+	received = 0
+	reserves = 0
+	covered = 0
+	recorded_falls = 0
+	notice_time = 0.0
 	split_start = 0
 	goals_met = 0
-	goal_time = 0
 	falls = 0
 	elapsed = 0
 	furthest = -10
@@ -209,22 +224,70 @@ func pickup() -> void:
 	bonus += seconds*1000
 	game.toast("刻印   -%d 秒"%seconds)
 	Sfx.play("arrive",-5)
+	if in_race and link.offer(cursor):
+		announce("送出护页   ·   拾取刻印")
 
 func landed(p: Player) -> void:
 	if not active or p!=game.roster.leader() or ready_time>0 or absf(p.velocity.x)<1.6:
 		return
 	if elapsed-last_landing<0.24 or p.position.x<furthest+0.45:
 		return
-	speed_chain = speed_chain+1 if elapsed-last_landing<=1.85 else 1
+	speed_chain = speed_chain+1 if elapsed-last_landing<=(2.5 if has(10) else 1.85) else 1
 	last_landing = elapsed
 	furthest = p.position.x
 	streak = maxi(streak,speed_chain)
 	best_chain = maxi(speed_chain,best_chain)
 	if speed_chain>=3:
-		bonus += 300
+		bonus += 500 if has(10) else 300
 		flow_label = 1.1
 
+func announce(text: String) -> void:
+	notice = text
+	notice_time = 2.1
+
+func matched() -> int:
+	var count := 0
+	for i in 8:
+		if (1<<i) & link.sent_aid & link.incoming_aid:
+			count += 1
+	return count
+
+func receive_aid() -> void:
+	if not in_race or received==link.incoming_aid:
+		return
+	for i in 8:
+		if link.incoming_aid & (1<<i) and not received & (1<<i):
+			reserves+=1
+	received = link.incoming_aid
+	announce("收到护页   ·   隐桥显形，抵消一次罚时")
+	Sfx.play("paper",-7)
+
+func update_bonuses() -> void:
+	if recorded_falls<falls:
+		var count := falls-recorded_falls
+		recorded_falls = falls
+		var used := mini(count,local_guard+reserves)
+		if used>0:
+			covered+=used
+			bonus+=2000*used
+			reserves-=maxi(used-local_guard,0)
+			local_guard=maxi(local_guard-used,0)
+			announce("护页生效   ·   免除罚时")
+	if has(12) and opened.size()<3:
+		for id in game.section.circuits:
+			if not opened.has(id):
+				opened[id]=true
+				bonus+=500
+				announce("合页   %d / 3    −0.5 秒"%opened.size())
+				if opened.size()==3:
+					break
+
+func goal_bonus() -> int:
+	return 1500 + (1500+1000*int(seals.has(game.index)) if has(11) else 0)
+
 func begin_goal() -> void:
+	local_guard = int(has(9))
+	opened.clear()
 	clean_start = falls
 	streak = 0
 	speed_chain = 0
@@ -246,13 +309,15 @@ func team_score() -> int:
 	var total := 0
 	for i in 8:
 		total+=handoffs[i] if (i%2==0)==link.host else link.splits[i]
-	return total
+	return maxi(1,total-2000*matched())
 
 func advance() -> void:
+	receive_aid()
+	update_bonuses()
 	if [clean_start==falls,seals.has(game.index),streak>=3][goal]:
 		goals_met+=1
-		bonus+=1500
-		goal_time=1.6
+		bonus+=goal_bonus()
+		announce("目标达成   −%.1f 秒"%(goal_bonus()*0.001))
 	var now := milliseconds()
 	var split := maxi(1,now-split_start)
 	handoffs.append(split)
@@ -266,7 +331,7 @@ func advance() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = course*31+cursor
 		picks.clear()
-		var pool := [1,6,8]
+		var pool := [1,6,8,9,10,11]
 		for n in route.slice(cursor+1):
 			var future: CitySection = game.city.get_child(n)
 			for id in future.cast:
@@ -275,6 +340,7 @@ func advance() -> void:
 					1: pool.append(3)
 					5: pool.append(4)
 			for obj in future.pieces:
+				if obj.circuit and obj.kind in ["lift","pad","door","fold","ghost","stamp","bellows","chime","relay","scale"]: pool.append(12)
 				if obj.kind in ["timed","eye"]: pool.append(2)
 				if obj.kind in ["memory","veil"]: pool.append(5)
 				if obj.kind in ["trace","negative"]: pool.append(7)
@@ -307,7 +373,7 @@ func finish() -> void:
 	record = score
 	phase = "result"
 	var cfg := game.settings.cfg
-	var records := "relay94"
+	var records := "relay95"
 	var daily_key := str(daily())
 	if course==daily() and cfg.get_value(records,"date","")==daily_key:
 		record = mini(record,int(cfg.get_value(records,"daily",score)))
@@ -344,7 +410,10 @@ func _process(dt: float) -> void:
 				game.toast(message)
 	if not active:
 		return
+	receive_aid()
+	notice_time = maxf(0,notice_time-dt)
 	if phase!="result":
+		update_bonuses()
 		if in_race:
 			var wall := (Time.get_ticks_msec()-epoch)/1000.0-3.0
 			ready_time = maxf(-wall,0)
@@ -359,7 +428,6 @@ func _process(dt: float) -> void:
 				link.interval = 0.05
 				var p := game.roster.leader()
 				link.send(Race.STATE,Vector2(p.position.x-game.section.position.x,p.position.y),p.index,cursor,milliseconds())
-	goal_time = maxf(0,goal_time-dt)
 	flow_label = maxf(0,flow_label-dt)
 	queue_redraw()
 
@@ -367,27 +435,37 @@ func _draw() -> void:
 	if not game or game.overlay.screen!="play" or not active:
 		return
 	var area: Rect2 = game.overlay.bounds
-	var at := Vector2(area.get_center().x,area.position.y+30)
-	if game.caption_time>0 or game.clock<4.6:
-		at.y+=64
-	var label := "%02d / 08     %s     刻印 %d"%[cursor+1,time_text(milliseconds()),seals.size()]
-	if in_race:
-		label+="    ·    "+("对方 %d / 08"%(link.part+1) if link.connected else "离线")
-	draw_rect(Rect2(at-Vector2(198,18),Vector2(396,36)),Color(Ink.NIGHT,0.88))
-	Ink.center(self,at,label,19,Ink.PAPER,true,378)
+	# Keep the central caption and encounter tip clear. The cut corner is
+	# anchored below the roster on both touchscreen and desktop layouts.
+	var at := area.position+Vector2(26,109)
+	var col := Ink.MINT if not in_race or link.connected else Ink.MUTED
+	var width := 211.0 if not in_race else 231.0
+	var edge := at+Vector2(width,67)
+	PrintArt.face(self,[at.x,at.y,edge.x,at.y,edge.x,edge.y-12,edge.x-12,edge.y,at.x,edge.y],Color(Ink.NIGHT,0.90))
+	draw_line(at,at+Vector2(0,67),col,3)
+	Ink.text(self,at+Vector2(12,24),"%d/8   %s"%[cursor+1,time_text(milliseconds())],18,Ink.PAPER,true)
+	Ink.stamp(self,"mark",at+Vector2(width-43,18),19,Ink.GOLD)
+	Ink.text(self,at+Vector2(width-29,24),str(seals.size()),16,Ink.GOLD,true)
 	if ready_time>0:
 		Ink.center(self,area.get_center(),str(ceili(ready_time)),78,Ink.GOLD,true)
 	var mission: String = ["零失足","取刻印","三连跳"][goal]
-	if goal_time>0:
-		mission = "达成   −1.5 秒"
-	elif goal==0 and clean_start!=falls:
+	if goal==0 and clean_start!=falls:
 		mission = "已失足"
-	if in_race and link.connected:
-		mission = ("我方接棒    " if baton() else "对方接棒    ")+mission
-	if game.caption_time<=0 or goal_time>0:
-		Ink.center(self,at+Vector2(0,38),mission,17,Ink.MINT,true,330)
-	if flow_label>0:
-		Ink.center(self,at+Vector2(0,62),"%d 连跳   -0.3 秒"%speed_chain,19,Ink.GOLD,true,320)
+	if in_race:
+		mission += ("   对方 %d/8"%(link.part+1) if link.connected else "   离线")
+		if link.connected and baton():
+			mission += "  接棒"
+	if reserves+local_guard>0:
+		mission += "   盾 %d"%(reserves+local_guard)
+	Ink.text(self,at+Vector2(12,49),mission,16,col,true,width-24)
+	for i in 8:
+		draw_rect(Rect2(at+Vector2(11+22*i,57),Vector2(18,3)),col if i<=cursor else Color(Ink.PAPER,0.18))
+	var status := notice if notice_time>0 else ""
+	if not status and flow_label>0:
+		status="%d 连跳   −%.1f 秒"%[speed_chain,0.5 if has(10) else 0.3]
+	if status:
+		draw_rect(Rect2(at+Vector2(0,72),Vector2(248,30)),Color(Ink.NIGHT,0.88))
+		Ink.text(self,at+Vector2(9,93),status,16,Ink.GOLD,true,232)
 	if not in_race and game.settings.option("echo"):
 		ghost.paint(self,game,cursor,elapsed)
 	if link.connected and link.part==cursor and link.end_remote==0:

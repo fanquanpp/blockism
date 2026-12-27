@@ -48,12 +48,28 @@ func seal(id: String) -> void:
 				Main.I.sound.play("latch",piece.midpoint().x,-12)
 
 func next_instruction(x: float) -> String:
+	if mistakes>0 and landmark=="擦除带" and x>position.x+14:
+		return "等两块桥面一起亮起，先短跳，再二段跳上岸"
 	for gate in pieces:
-		if gate.kind!="door" or gate.lit or absf(x-gate.global_position.x)>3.2:
+		if gate.kind not in ["door","fold"] or gate.lit or not gate.circuit or absf(x-gate.global_position.x)>3.2:
 			continue
 		for source in pieces:
-			if source.circuit==gate.circuit and not source.lit and source.kind=="chime":
-				return "漏了一枚悬铃   ·   向左找" if source.global_position.x<x else "前方还有一枚悬铃"
+			if source.circuit!=gate.circuit or source.lit or source.occupants:
+				continue
+			match source.kind:
+				"chime": return "漏了一枚悬铃   ·   向左找" if source.global_position.x<x else "前方还有一枚悬铃"
+				"relay": return "让同伴留在供电板上，再换人过门"
+				"scale": return "秤台要同时站上 %d 名同伴"%maxi(2,source.order)
+				"keys":
+					if source.order==Main.I.devices.sequence.get(gate.circuit,0)+1:
+						return "回头踩响第 %d 枚琴砖"%source.order
+				"ghost": return "让紫隐没，经过菱形暗记"
+				"pigment": return "门上的同伴要先落到同色纸片上"
+				"stamp": return "让标出的同伴站在队友头顶，叠着过印台"
+				"gravity": return "换蓝沿天花板碰亮顶面触点"
+				"pad":
+					if source.order>0:
+						return "先留一人踩住踏板，再换同伴去下一块"
 	for item in pieces:
 		if item.instruction and (not item.circuit or not opened(item.circuit)) and x <= item.global_position.x + item.width + 0.2:
 			return item.instruction

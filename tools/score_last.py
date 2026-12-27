@@ -4,113 +4,10 @@ Run from any directory with Python 3.10+. Generated Godot scenes are editable.
 All geometry is expressed as left edge, right edge and walking height, in metres.
 The route strings are controller inputs for QA, never scripts run by the game.
 """
-import json
-from pathlib import Path
+from paper_score import (ROOT, json, entries, begin, suite, land, part, pad, lock, mark, ledge,
+                         sheet, roll, music, light, post, ceiling, done)
 
-ROOT = Path(__file__).resolve().parents[1]
-DEST = ROOT / 'scenes/world/suites/last'
-DEST.mkdir(parents=True, exist_ok=True)
-entries = []
-
-
-def quote(v):
-    if isinstance(v, tuple):
-        return 'Vector2(%g, %g)' % v
-    return json.dumps(v, ensure_ascii=False)
-
-
-def suite(after, title, caption, margin, cast, length, hint):
-    global entry, parts, span
-    span = length
-    entry = dict(after=after, file='last/l%02d.tscn' % (len(entries)+1),
-                 title=title, caption=caption, margin=margin)
-    assert 60 <= span <= 100 and len(set(cast)) == len(cast) <= 3
-    parts = [f'''[gd_scene format=3]
-
-[ext_resource type="Script" path="res://scripts/world/city_section.gd" id="root"]
-[ext_resource type="Script" path="res://scripts/world/city_piece.gd" id="piece"]
-
-[node name="{title}" type="Node3D"]
-script = ExtResource("root")
-length = {float(length)}
-cast = PackedInt32Array({", ".join(map(str,cast))})
-hint = {quote(hint)}
-landmark = {quote(title)}
-''']
-
-
-def part(kind, x, y, width, height, circuit='', pigment=-1, order=0, instruction='', **fields):
-    assert 0.05 <= width <= 80 and height > 0 and 0 <= x <= span
-    attrs = dict(kind=kind, width=round(width, 3), height=height)
-    if circuit:
-        attrs['circuit'] = circuit
-    if pigment != -1:
-        attrs['pigment'] = pigment
-    if order:
-        attrs['order'] = order
-    if instruction:
-        attrs['instruction'] = instruction
-    attrs.update(fields)
-    lines = [f'[node name="{len(parts):02}_{kind}" type="Node3D" parent="."]',
-             f'position = Vector3({x:g}, {y:g}, 0)', 'script = ExtResource("piece")']
-    parts.append(''.join(a+'\n' for a in lines) + ''.join(
-        f'{k} = {quote(v)}\n' for k,v in attrs.items()))
-
-
-def land(*ledges):
-    for start,end,y in ledges:
-        part("floor",start,y,end-start,0.55)
-
-
-def ledge(x,end,y,kind="thin",c='',pigment=-1,**opts):
-    part(kind,x,y,end-x,.18,c,pigment,**opts)
-
-
-def pad(x,y,c,actor=-1,pair=0,msg=''):
-    part("pad",x-.83,y,1.66,.18,c,actor,pair,msg)
-
-
-def lock(x,c,msg='',kind="door"):
-    part(kind,x,9,.39,10,c,instruction=msg)
-
-
-def ceiling(x,stop,ring,c='sky',pair=0,msg=''):
-    land((x,stop,6.23))
-    part('gravity',ring-.96,4.72,1.92,1.25,c,2,pair,msg)
-
-
-def music(c,*notes):
-    for i,(x,y,tone) in enumerate(notes,1):
-        part('keys',x-.85,y,1.7,.16,c,order=i,note=tone)
-
-
-def mark(x,y):
-    part('mark',x-.22,y,.44,.60)
-
-
-def light(x,c,y=0,w=3.1,drift=.95):
-    part('eye',x,y,w,5.2,c,travel=(drift,0))
-
-
-def post(kind,x,y,c='',msg=''):
-    part(kind,x,y,.55,.5,c,instruction=msg)
-
-
-def sheet(x,end,y,c,msg=''):
-    ledge(x,end,y,'trace',c,instruction=msg)
-
-
-def roll(x,stop,y,dx,dy,c='',period=4):
-    part('mover',x,y,stop-x,.4,c,travel=(dx,dy),period=period)
-
-
-def done(actions):
-    assert actions.endswith(' end') and sum('kind = "mark"' in p for p in parts)==1
-    entry['route'] = ' '.join(actions.split())
-    entries.append(entry)
-    (DEST / Path(entry['file']).name).write_text('\n'.join(parts), encoding='utf-8')
-
-
+begin("last","l")
 # 01. Simultaneous counterweight below a high key, then a suspended keyboard.
 suite(23,'第七根弦','井底多了一声脚步。','清点弦线时，它们把自己的影子也算了进去。',[1,0],72,
       '黄守住低音，红借力压住高音。两道台阶会接到断桥。')
@@ -308,7 +205,7 @@ done('0 m6.7 b13 5 m6.82 j9.45 d14.8 m21.4 a wait104 a d26.1 m27.4 d31.5 m33.4 d
 
 # 12. Red runs the roof, the brass vents providing single-use altitude.
 suite(28,'逆风口','风在折缝里存了许多年。','在屋脊上，它终于看清那张图纸有多薄。',[0],86,
-      '风箱只弹一次。跟着悬铃起跳，失手可从侧面的薄纸台爬回上层。')
+      '风箱回气后可再踩。跟着悬铃起跳，失手可从侧面的薄纸台爬回上层。')
 land((0,12,0),(14,18,3.8),(20,24,2.55),(28,33,.8),(35,40,0),
      (41,45,1.05),(47,53,-.3),(55,59,3.25),(63,68,1.7),(71,75,3.35),(78,86,0))
 part('bellows',7.5,0,2.2,.1,'air',travel=(0,5.4))
