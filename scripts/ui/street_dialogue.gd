@@ -1,0 +1,138 @@
+extends RefCounted
+## Ambient conversation never consumes a gameplay button. Urgent cues borrow
+## the caption lane and pause the reading clock, as do the wheel and menus.
+const STYLE = preload("res://data/ui/presentation.tres")
+const Print = preload("res://scripts/art/story_print.gd")
+const NAMES := "红黄蓝紫白橙灰"
+var pending: Array[String] = []
+var speaker := -1
+var words := ""
+var age := 0.0
+var duration := 1.0
+var elapsed := 0.0
+var lane := Rect2()
+var muted := false
+var occluded := false
+
+func clear() -> void:
+	pending.clear()
+	occluded = false
+	words = ""
+	speaker = -1
+	elapsed = 0
+	lane = Rect2()
+
+func enqueue(utterance: String) -> void:
+	# Break at natural punctuation before resorting to a narrow screen wrap.
+	var text := utterance.substr(2).trim_prefix("“").trim_suffix("”")
+	while text.length()>23:
+		var split := 23
+		for j in range(22,7,-1):
+			if text[j] in "。！？；，、":
+				split = j+1
+				break
+		pending.append(utterance[0]+text.left(split))
+		text = text.substr(split)
+	if text:
+		pending.append(utterance[0]+text)
+
+func advance(factor: float) -> void:
+	age = 0
+	if pending.is_empty():
+		words = ""
+		speaker = -1
+		return
+	var entry: String = pending.pop_front()
+	speaker = NAMES.find(entry[0])
+	words = entry.substr(1)
+	duration = maxf(2.3,STYLE.reading_time(words,1.0))*factor
+
+func idle() -> bool:
+	return muted or (not words and pending.is_empty())
+
+func tick(g: Main, dt: float) -> void:
+	if occluded or muted or g.overlay.wheel.visible or g.captions.text or g.overlay.screen!="play":
+		return
+	elapsed += dt
+	if elapsed<0.42:
+		return
+	age += dt
+	if age>=duration or (not words and not pending.is_empty()):
+		advance(g.settings.option("reading"))
+
+func visible(g: Main) -> bool:
+	return not muted and not words.is_empty() and not g.captions.text and not g.overlay.wheel.visible
+
+func draw(ui, band: Rect2) -> void:
+	var g: Main = ui.game
+	lane = Rect2()
+	if not visible(g):
+		return
+	occluded = false
+	var v: Rect2 = ui.bounds
+	var scale := clampf(minf(v.size.x/1280.0,v.size.y/720.0),0.74,1.55)
+	var w := minf(646*scale,band.size.x-22)
+	if w<240 and ui.touch():
+		# A custom thumb layout can occupy the entire bottom band.
+		band = Rect2(v.get_center().x-v.size.x*0.20,v.position.y+68,v.size.x*0.4,130*scale)
+		for key in ui.deck.positions:
+			var hit := Rect2(ui.deck.positions[key],Vector2.ZERO).grow(ui.deck.radii[key]+8)
+			if hit.intersects(band):
+				return
+		w = band.size.x-18
+	if w<240:
+		return
+	var font_size := roundi(22.0*scale*float(g.settings.option("text_scale")))
+	var h := 103*scale
+	var border := 6*scale
+	var art_w := (h-2*border)*1.6
+	if w<520*scale:
+		art_w = minf(art_w,w*0.27)
+	var margin := art_w+26*scale
+	var available := w-margin-26*scale
+	font_size = clampi(mini(font_size,floori(available/ceilf(words.length()/2.0))),14,34)
+	var count := maxi(1,floori(available/font_size))
+	var rows := ceili(words.length()/float(count))
+	if rows==2 and words.length()-count<=4:
+		count = ceili(words.length()/2.0)
+	if rows==2 and words[count] in "。，、！？：；」" and (count-1)*2>=words.length():
+		count-=1
+	var pitch := font_size+4*scale
+	h = maxf(h,44*scale+rows*pitch)
+	var bottom := minf(band.end.y-6,v.end.y-(25 if ui.touch() else 54)*scale)
+	lane = Rect2(roundf(band.get_center().x-w/2),roundf(bottom-h),w,h)
+	for p in g.players:
+		if lane.grow(27*scale).has_point(g.camera.unproject_position(p.position)):
+			lane = Rect2()
+			occluded = true
+			return
+	var ink := Geometries.get_def(speaker).color if speaker<6 else Color("797c83")
+	var pos := lane.position
+	var tint := ink.darkened(0.23) if speaker not in [1,4] else (Color("916007") if speaker==1 else Print.BLACK)
+	Print.sheet(ui,lane,ink,18*scale)
+	var image_rect := Rect2(pos+Vector2(border,(h-art_w/1.6)*0.5),Vector2(art_w,art_w/1.6))
+	Print.plate(ui,image_rect,Print.motif(g.chapter.stage,words),g.chapter.stage)
+	var crease := pos.x+art_w+border*2
+	for i in 9:
+		var t := Vector2(crease,pos.y+(i+0.45)*h/9)
+		ui.draw_line(t,t+Vector2(0,4*scale),Color(Print.BLACK,0.32),scale)
+	var x := pos.x+margin
+	var base := pos.y+23*scale
+	var badge := Vector2(x+10*scale,base)
+	if speaker==6:
+		ui.draw_arc(badge,8*scale,0,TAU,36,ink,4*scale,true)
+	else:
+		Ink.actor(ui,speaker,badge,21*scale)
+	Ink.text(ui,Vector2(x+28*scale,base+6*scale),NAMES[speaker],roundi(17*scale),tint,true,54*scale)
+	var guide := Vector2(x+64*scale,base)
+	var span := lane.end.x-22*scale-guide.x
+	ui.draw_line(guide,guide+Vector2(span,0),Color(Print.BLACK,0.22),scale)
+	var frac := 1.0 if SettingsManager.reduced_motion else clampf(age/duration,0,1)
+	ui.draw_line(guide,guide+Vector2(span*frac,0),tint,scale*1.8)
+	for j in 3:
+		var tick_at := Vector2(lane.end.x-(26+j*5)*scale,base)
+		ui.draw_line(tick_at+Vector2(-2,4)*scale,tick_at+Vector2(2,-4)*scale,tint,1.5*scale)
+	var yy := pos.y+36*scale+(h-40*scale-rows*pitch)*0.5+font_size
+	for i in rows:
+		var at := Vector2(x,yy+i*pitch)
+		ui.draw_string(Ui.BODY,at.round(),words.substr(i*count,count),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Print.BLACK)

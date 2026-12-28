@@ -5182,5 +5182,305 @@
  "起跳后再跳一次，贴墙按住跳跃向上爬。轻点能力沿输入方向横冲，空中也能用，落地恢复。自动疾跑可在设置中调整。": [
   "Jump twice. Hold Jump against a wall to climb. Tap Ability to dash in the air or on the ground. Adjust auto-run in settings.",
   "二段ジャンプ。壁際でジャンプを長押しすると登れる。能力で空中でも突進できる。自動ダッシュは設定で変更可能。"
+ ],
+ "剧情模式": [
+  "Story mode",
+  "ストーリーモード"
+ ],
+ "七个几何体，沿着彼此留下的路前行。": [
+  "Seven shapes follow the paths they leave for one another.",
+  "七つの形が仲間の残した道を進む。"
+ ],
+ "长按轮盘": [
+  "Hold for wheel",
+  "長押しでリング"
+ ],
+ "长按换人轮盘": [
+  "Hold to open wheel",
+  "長押しで交代リング"
+ ],
+ "轻触换人 / 长按拖选": [
+  "Tap or hold and drag",
+  "タップ / 長押しで選択"
+ ],
+ "松开取消": [
+  "Release to cancel",
+  "離して取り消す"
+ ],
+ "滑动或指向同伴  ·  松开切换": [
+  "Point to a companion and release",
+  "仲間を選んで離す"
+ ],
+ "维持绳索": [
+  "Holding line",
+  "ロープ保持"
+ ],
+ "已蓄力": [
+  "Charged",
+  "チャージ完了"
+ ],
+ "恢复中": [
+  "Recharging",
+  "回復中"
+ ],
+ "踏板上": [
+  "On switch",
+  "スイッチ上"
+ ],
+ "同行工具": [
+  "Team tools",
+  "仲間の操作"
+ ],
+ "撤销上一步": [
+  "Undo",
+  "元に戻す"
+ ],
+ "单人复位": [
+  "Reset one",
+  "一人を戻す"
+ ],
+ "记录全队": [
+  "Save team",
+  "全員を記録"
+ ],
+ "返回记录点": [
+  "Restore",
+  "記録に戻る"
+ ],
+ "本地双人": [
+  "Local co-op",
+  "二人プレイ"
+ ],
+ "关闭双人": [
+  "Play solo",
+  "一人プレイ"
+ ],
+ "提示": [
+  "Hint",
+  "ヒント"
+ ],
+ "第一章 · 存在与连接": [
+  "Chapter 1 · Existence and Connection",
+  "第一章・存在とつながり"
+ ],
+ "开始剧情": [
+  "Start story",
+  "物語を始める"
+ ],
+ "继续剧情": [
+  "Continue story",
+  "物語を続ける"
+ ],
+ "错页册": [
+  "Loose pages",
+  "ページ集"
+ ],
+ "查看纪念页": [
+  "View keepsake",
+  "記念ページ"
+ ],
+ "对话记录": [
+  "Dialogue log",
+  "セリフ記録"
+ ],
+ "隐藏对白": [
+  "Hide dialogue",
+  "セリフを隠す"
+ ],
+ "显示对白": [
+  "Show dialogue",
+  "セリフを表示"
+ ],
+ "上一张": [
+  "Previous",
+  "前へ"
+ ],
+ "下一张": [
+  "Next",
+  "次へ"
+ ],
+ "翻面": [
+  "Flip",
+  "裏返す"
+ ],
+ "合上": [
+  "Close",
+  "閉じる"
+ ],
+ "已收录": [
+  "Filed",
+  "記録済み"
+ ],
+ "重读本章": [
+  "Replay",
+  "もう一度"
+ ],
+ "长按换人键或头像，指向同伴后松开。回到中心取消。": [
+  "Hold a swap button or shape, aim and release. Return to the center to cancel.",
+  "交代ボタンか形を長押しし、仲間を選んで離す。中央に戻すと取り消し。"
+ ],
+ "自动记录换人、使用能力前的状态。手动记录可重复返回，离开本段后清除。": [
+  "Undo a swap or ability. A manual checkpoint lasts until you leave this room.",
+  "交代や能力の使用前に自動記録。手動の記録は部屋を出るまで何度でも使用可能。"
+ ],
+ "打开操作提示后，停留或失足会逐步标出机关与对应同伴。": [
+  "With hints on, repeated falls or a long wait highlight a device and its companion.",
+  "ヒントがオンの時、長く止まるか何度か落下すると仕掛けと仲間を表示。"
+ ],
+ "一张陌生的纸，从屋顶的游戏中飘了出来。": [
+  "A strange page drifts into a rooftop game.",
+  "屋上で遊んでいると、見たことのない紙が飛んできた。"
+ ],
+ "查看提示": [
+  "Get a hint",
+  "ヒントを見る"
+ ],
+ "角色": [
+  "Move",
+  "操作"
+ ],
+ "同行": [
+  "Team",
+  "同行"
+ ],
+ "松开切换": [
+  "Release to swap",
+  "離して交代"
+ ],
+ "当前同伴": [
+  "Active",
+  "操作中"
+ ],
+ "倒挂": [
+  "Inverted",
+  "反転中"
+ ],
+ "玩折页": [
+  "Play fold",
+  "折り遊び"
+ ],
+ "重玩折页": [
+  "Replay fold",
+  "もう一度"
+ ],
+ "前进": [
+  "Forward",
+  "進む"
+ ],
+ "后退": [
+  "Back",
+  "戻る"
+ ],
+ "回到书页": [
+  "Back to page",
+  "ページへ"
+ ],
+ "重新折叠": [
+  "Reset",
+  "折り直す"
+ ],
+ "下一折": [
+  "Next fold",
+  "次の折り"
+ ],
+ "上一折": [
+  "Prior fold",
+  "前の折り"
+ ],
+ "再玩一次": [
+  "Replay",
+  "もう一度"
+ ],
+ "等风": [
+  "Wait",
+  "風を待つ"
+ ],
+ "再等一阵": [
+  "Wait again",
+  "もう少し待つ"
+ ],
+ "交给红": [
+  "Pass to red",
+  "赤に渡す"
+ ],
+ "起跳": [
+  "Jump",
+  "跳ぶ"
+ ],
+ "显现": [
+  "Appear",
+  "現れる"
+ ],
+ "松线": [
+  "Release",
+  "離す"
+ ],
+ "同行记录": [
+  "Team record",
+  "同行記録"
+ ],
+ "协助": [
+  "Assists",
+  "協力"
+ ],
+ "操作时间": [
+  "Play time",
+  "操作時間"
+ ],
+ "能力按键": [
+  "Skill inputs",
+  "能力入力"
+ ],
+ "双人": [
+  "Co-op",
+  "二人"
+ ],
+ "主页琴音": [
+  "Title notes",
+  "表紙の音"
+ ],
+ "动态配乐": [
+  "Adaptive music",
+  "音楽の変化"
+ ],
+ "日月形态": [
+  "Sky cycle",
+  "日と月"
+ ],
+ "长按轮盘时间": [
+  "Hold to switch",
+  "長押し時間"
+ ],
+ "跟随时间": [
+  "Local time",
+  "現在時刻"
+ ],
+ "白天": [
+  "Day",
+  "昼"
+ ],
+ "夜晚": [
+  "Night",
+  "夜"
+ ],
+ "点击主页上的七个几何体，弹出不同的音符。": [
+  "Tap the seven shapes on the cover to play notes.",
+  "表紙の七つの形を押すと音が鳴ります。"
+ ],
+ "对白时让音乐轻一些，转场时保留前一幕的余音。": [
+  "Lower the music under dialogue and blend tracks at scene changes.",
+  "会話中に音楽を下げ、場面に合わせて曲をつなぎます。"
+ ],
+ "自动跟随设备时间，也可以固定为白天或夜晚。": [
+  "Use device time or keep the sky at day or night.",
+  "端末の時刻に合わせるか、昼か夜に固定します。"
+ ],
+ "按住换人键超过这段时间后展开轮盘。": [
+  "Hold a switch key this long to open the wheel.",
+  "この時間だけ交代キーを押すとリングが開きます。"
+ ],
+ "开启双人后，在另一只手柄上按 Start 加入。": [
+  "Enable co-op, then press Start on a second controller.",
+  "二人プレイを選び、もう一つのパッドで Start を押します。"
  ]
 }

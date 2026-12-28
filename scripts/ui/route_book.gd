@@ -338,7 +338,7 @@ func draw(ui) -> void:
 				var color: Color = [Ink.GOLD,Ink.BLUE,Ink.MINT][i]
 				ui.draw_rect(Rect2(x,161,356,348),Color(color,0.12 if i==focus else 0.055))
 				ui.draw_rect(Rect2(x,161,356,5),color)
-				Ink.stamp(ui,["dash","jump","timed","spring","knot","memory","mark","chalk","thin","book","speed","stamp","relay"][k],Vector2(x+178,236),77,color)
+				Ink.stamp(ui,["dash","jump","timed","spring","knot","memory","mark","chalk","thin","book","speed","stamp","relay","dash","ghost","rope","gravity","trace","spring"][k],Vector2(x+178,236),77,color)
 				button(ui,Rect2(x+19,309,318,70),xp.GIFTS[k][0],i)
 				ui.draw_multiline_string(Ui.BODY,Vector2(x+31,431),Ui.Lang.text(xp.GIFTS[k][1]),HORIZONTAL_ALIGNMENT_LEFT,300,20,3,WHITE)
 			button(ui,Rect2(900,530,300,60),"保留原有手感",3)

@@ -85,7 +85,10 @@ def prepare(source: Path, output: Path):
                 key = entry.filename
                 if key == alias:
                     continue
-                out.writestr(copy(entry), manifest if key == "AndroidManifest.xml" else z.read(entry))
+                payload = manifest if key == "AndroidManifest.xml" else z.read(entry)
+                # Keep stored entries directly accessible to the engine and zipalign.
+                level = 9 if entry.compress_type == zipfile.ZIP_DEFLATED else None
+                out.writestr(copy(entry), payload, compresslevel=level)
             out.writestr(alias, z.read(icon))
 
 

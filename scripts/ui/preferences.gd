@@ -4,13 +4,16 @@ const NAMES := ["显示与画质","声音","操作手感","触屏布局","辅助
 const ICONS := ["floor","keys","speed","pad","eye","jump"]
 const GROUPS := [
 	["window_mode","resolution","quality","frames","vsync","ui_scale","cursor_size","cursor_hide","cursor_time"],
-	["master","music","sfx","muted","idle_mute"],
+	["master","music","sfx","muted","idle_mute","note_volume","adaptive_mix"],
 	["deadzone","pad_layout","stick_nav","auto_hide","key_run","pad_run","pad_repeat","pad_hints","pad_symbols"],
 	["touch","lefty","fixed","touch_sprint","size","alpha","layout"],
-	["notes","text_scale","contrast","reveal","echo","reduce","reading"],
+	["notes","text_scale","contrast","reveal","echo","reduce","reading","sky_mode","wheel_delay"],
 	SettingsManager.KEY_PAGES[0]
 ]
 const LABEL := {
+	"note_volume":"主页琴音","adaptive_mix":"动态配乐","sky_mode":"日月形态","wheel_delay":"长按轮盘时间",
+	"undo":"撤销上一步","solo":"单人复位","record":"记录全队","restore":"返回记录点","assist":"同行工具","advice":"查看提示","help":"操作指南","atlas":"井道图",
+	"p2_left":"向左","p2_right":"向右","p2_jump":"跳跃 / 翻转","p2_skill":"角色能力","p2_next":"切换同伴","p2_sprint":"疾跑",
 	"pad_layout":"手柄映射",
 	"cursor_size":"指针大小","cursor_hide":"自动隐藏指针","cursor_time":"指针停留时间",
 	"key_run":"键盘自动疾跑","pad_run":"手柄自动疾跑","pad_repeat":"长按连续浏览","pad_hints":"手柄按键提示","pad_symbols":"使用图形键标",
@@ -24,6 +27,10 @@ const LABEL := {
 	"alt_left":"向左 · 备用","alt_right":"向右 · 备用","alt_jump":"跳跃 / 翻转 · 备用 1","alt_up":"跳跃 / 翻转 · 备用 2","alt_next":"下一个同伴 · 备用"
 }
 const NOTES := {
+	"note_volume":"点击主页上的七个几何体，弹出不同的音符。",
+	"adaptive_mix":"对白时让音乐轻一些，转场时保留前一幕的余音。",
+	"sky_mode":"自动跟随设备时间，也可以固定为白天或夜晚。",
+	"wheel_delay":"按住换人键超过这段时间后展开轮盘。",
 	"pad_layout":"左右换键，按键自动互换。菜单操作不变。",
 	"cursor_size":"调整折纸指针大小。箭头尖端为点击位置。",
 	"cursor_hide":"静止时隐藏，移动鼠标后重新显示。",
@@ -58,7 +65,7 @@ var saved := {}
 var key_capture := ""
 var swap_with := ""
 var key_page := 0
-const KEY_TABS := ["角色操作","切换同伴","备用与辅助"]
+const KEY_TABS := ["角色","换人","备用","同行","P2"]
 var warning := ""
 var confirm := 0.0
 var slider := ""
@@ -112,7 +119,7 @@ func release(g, cancel := false) -> void:
 	finger = -100
 
 func count() -> int:
-	return 5 if OS.has_feature("mobile") else 6
+	return 6
 
 func change_page(g, page: int) -> void:
 	if key_capture or group!=5:
@@ -140,7 +147,7 @@ func change_group(g, n: int) -> void:
 	saved[group] = g.focus
 	confirm = 0
 	group = posmod(n,count())
-	g.focus = saved.get(group,0)
+	g.focus = clampi(saved.get(group,0),0,actions().size()-1)
 	g.moved = 0
 	g.hot = ""
 	g.widgets.clear()
@@ -186,6 +193,7 @@ func capture(g, code: int) -> void:
 	Sfx.play("ui_error")
 
 const CHOICES := {
+	"sky_mode":["跟随时间","白天","夜晚"],
 	"window_mode":["窗口","无边框全屏","独占全屏"],
 	"quality":["省电","标准","精细"]
 }
@@ -251,6 +259,8 @@ func label(s: SettingsManager, key: String) -> String:
 		return "编辑"
 	if key=="cursor_time":
 		return "%.1f s"%s.option(key)
+	if key=="wheel_delay":
+		return "%d ms"%roundi(s.option(key)*1000)
 	var v = s.option(key)
 	if key in CHOICES:
 		return CHOICES[key][v]
@@ -272,7 +282,7 @@ func draw(g) -> void:
 	var shortcut := "LB / RB  分类    方向键  调整    Y  恢复" if g.pad else "Q / E  分类     ← / →  调整     R  恢复"
 	if group==5:
 		for i in KEY_TABS.size():
-			g.chip(Rect2(396+i*206,47,194,53),KEY_TABS[i],"keypage"+str(i),key_page==i)
+			g.chip(Rect2(368+i*130,47,121,53),KEY_TABS[i],"keypage"+str(i),key_page==i)
 	elif not g.touch():
 		if not g.pad or s.option("pad_hints"):
 			Ink.text(g,Vector2(536,82),g.controller.legend(g,shortcut) if g.pad else shortcut,18,Ink.MUTED,false,494)

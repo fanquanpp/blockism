@@ -258,6 +258,7 @@ func arrive(n: int, stop: int) -> void:
 		stop = 0
 	var start := landing(n,stop)
 	game.roster.assemble(team,room.position,false)
+	game.helpers.reset()
 	for p in game.players:
 		var spot := start if p.index==0 else Vector2(12.2,0)
 		p.spawn_pos = room.position+Vector3(spot.x,spot.y+p.def.height_units()/2+0.018,Player.PLANE_Z)

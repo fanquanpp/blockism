@@ -34,6 +34,15 @@ func run() -> void:
 	await frames(88)
 	check(not ui.opening.active() and ui.widgets.has("start"),"menu ready after intro")
 	if "film" not in OS.get_cmdline_user_args():
+		check(ui.opening.points.size()==7,"all seven cover instruments")
+		for i in 7:
+			var tap := InputEventScreenTouch.new()
+			tap.position = ui.to_global(ui.opening.points[i])
+			tap.pressed = true
+			ui._input(tap)
+			check(ui.opening.impulses[i]==1 and ui.screen=="title","play "+str(i))
+			tap.pressed = false
+			ui._input(tap)
 		var mouse := InputEventMouseButton.new()
 		mouse.button_index = MOUSE_BUTTON_LEFT
 		var touch := InputEventScreenTouch.new()
@@ -76,6 +85,7 @@ func run() -> void:
 		ui._input(mouse)
 		mouse.pressed = false
 		ui._input(mouse)
+		await frames(3)
 		check(game.roster.leader().index==0,"click red")
 		pad.button_index = JOY_BUTTON_RIGHT_SHOULDER
 		pad.pressed = true

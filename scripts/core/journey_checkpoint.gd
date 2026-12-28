@@ -32,7 +32,7 @@ func latched(room: CitySection) -> PackedStringArray:
 	return ids
 
 func tick(g: Main, dt: float, force := false) -> void:
-	if not g.running or g.expedition.active or g.index!=g.settings.checkpoint() or g.players.is_empty():
+	if g.chapter.active or not g.running or g.expedition.active or g.index!=g.settings.checkpoint() or g.players.is_empty():
 		return
 	cooldown -= dt
 	if cooldown>0 and not force:

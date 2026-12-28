@@ -4,6 +4,7 @@ extends RefCounted
 const Save = preload("res://scripts/journey/progress.gd")
 const PATH := "user://city.cfg"
 const DEFAULTS := {
+	"note_volume":0.85,"adaptive_mix":true,"sky_mode":0,"wheel_delay":0.24,
 	"key_run":true,"pad_run":true,"pad_repeat":true,"pad_hints":true,"pad_symbols":false,
 	"cursor_size":1.0,"cursor_hide":true,"cursor_time":2.0,
 	"music": 0.8, "sfx": 0.8, "reduce": false, "contrast": false, "reveal": false,
@@ -16,6 +17,7 @@ const DEFAULTS := {
 const RESOLUTIONS := [Vector2i(960,540),Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)]
 const CAPS := [0,30,60,90,120,144,165,240]
 const RANGES := {
+	"note_volume":[0,1,0.05],"wheel_delay":[0.14,0.44,0.02],
 	"cursor_size":[0.65,2.0,0.05],"cursor_time":[0.5,5.0,0.5],
 	"ui_scale":[0.8,1.05,0.05],
 	"size":[0.8,1.2,0.1],"alpha":[0.4,1.0,0.1],"deadzone":[0.05,0.40,0.05],
@@ -24,14 +26,18 @@ const RANGES := {
 const KEY_PAGES := [
 	["left","right","jump","skill","sprint","recall","pause","book"],
 	["prev","next","slot0","slot1","slot2","slot3","slot4","slot5"],
-	["alt_left","alt_right","alt_jump","alt_up","alt_next","hint_bridge","hint_echo","toggle_fullscreen"]
+	["alt_left","alt_right","alt_jump","alt_up","alt_next","hint_bridge","hint_echo","toggle_fullscreen"],
+	["undo","solo","record","restore","assist","advice","help","atlas"],
+	["p2_left","p2_right","p2_jump","p2_skill","p2_next","p2_sprint"]
 ]
 const KEY_DEFAULTS := {
 	"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"skill":KEY_F,"sprint":KEY_SHIFT,
 	"recall":KEY_R,"pause":KEY_P,"book":KEY_B,"prev":KEY_Q,"next":KEY_E,
 	"slot0":KEY_1,"slot1":KEY_2,"slot2":KEY_3,"slot3":KEY_4,"slot4":KEY_5,"slot5":KEY_6,
 	"alt_left":KEY_LEFT,"alt_right":KEY_RIGHT,"alt_jump":KEY_W,"alt_up":KEY_UP,"alt_next":KEY_TAB,
-	"hint_bridge":KEY_H,"hint_echo":KEY_G,"toggle_fullscreen":KEY_F11
+	"hint_bridge":KEY_H,"hint_echo":KEY_G,"toggle_fullscreen":KEY_F11,
+	"undo":KEY_Z,"solo":KEY_X,"record":KEY_F5,"restore":KEY_F9,"assist":KEY_F2,"advice":KEY_C,"help":KEY_F1,"atlas":KEY_M,
+	"p2_left":KEY_J,"p2_right":KEY_L,"p2_jump":KEY_I,"p2_skill":KEY_K,"p2_next":KEY_U,"p2_sprint":KEY_O
 }
 const ALIASES := {"alt_left":"left","alt_right":"right","alt_jump":"jump","alt_up":"jump","alt_next":"next"}
 var unfocused := false
@@ -106,6 +112,17 @@ func restore(file := PATH) -> void:
 		import_journey("user://journey_v04.cfg")
 	else:
 		progress.restore(cfg, path)
+	# Older saves may already own a newly introduced default. Keep that mapping.
+	var used := {}
+	for name in KEY_DEFAULTS:
+		var code := physical(name)
+		if used.has(code):
+			for candidate in [KEY_V,KEY_N,KEY_T,KEY_Y,KEY_F3,KEY_F4,KEY_F6,KEY_F7,KEY_F8,KEY_F10,KEY_F12,KEY_7,KEY_8,KEY_9,KEY_0,KEY_COMMA,KEY_PERIOD]:
+				if not used.has(candidate) and not key_owner(candidate):
+					cfg.set_value("bindings",name,candidate)
+					code = candidate
+					break
+		used[code] = true
 	failed = progress.protected
 	apply()
 
@@ -133,7 +150,7 @@ func option(key: String):
 		return DEFAULTS[key]
 	match key:
 		"resolution": return clampi(int(value),0,RESOLUTIONS.size()-1)
-		"window_mode","quality": return clampi(int(value),0,2)
+		"sky_mode","window_mode","quality": return clampi(int(value),0,2)
 		"frames": return clampi(int(value),0,CAPS.size()-1)
 	if key in RANGES:
 		return clampf(value,RANGES[key][0],RANGES[key][1])

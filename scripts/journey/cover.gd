@@ -1,5 +1,6 @@
 extends RefCounted
 ## The city and the printing plate are cached in a separate canvas item.
+const Daylight = preload("res://scripts/art/daylight.gd")
 const Art = preload("res://scripts/journey/print_art.gd")
 const INK := Art.DARK
 const IVORY := Art.PAPER
@@ -19,24 +20,12 @@ static func print_city(g: Node2D, act: int, palette := -1) -> void:
 	# Extend the printed sheet through letterboxed tablet and ultrawide layouts.
 	g.draw_rect(Rect2(-1280,-720,3840,2160),INK)
 	var p := Vector2(942, 317)
-	var hair := Color(IVORY, 0.23)
 	for i in 12:
 		g.draw_circle(p,343-i*9,Color(dye,0.009))
 	Art.Horizon.distant(g,rng,dye,sky,act,act+3,p)
-	for r in [257, 266, 306]:
-		g.draw_arc(p, r, -1.87, 3.99, 190, hair, 1, true)
-	for i in 80:
-		var v := Vector2.from_angle(i * TAU / 80)
-		g.draw_line(p + v * 269, p + v * (281 if i % 5 == 0 else 272), hair, 1, true)
-	g.draw_circle(p, 233, dye.darkened(0.31 if act in [4,6] else 0.08), true, -1, true)
-	for i in range(18):
-		var d := 24 + i * 12
-		var w := sqrt(233 * 233 - d * d)
-		g.draw_line(p + Vector2(-w, d), p + Vector2(w, d), INK, 1.4 + 0.48 * i, true)
-	if act in [2,5]:
-		g.draw_circle(p+Vector2(60,-37),182,sky,true,-1,true)
-	Art.face(g,[p.x-228,p.y+44,p.x-91,p.y-212,p.x+69,p.y-221],Color(IVORY,0.105))
-	g.draw_arc(p,232,-2.94,-0.89,100,Color(IVORY,0.44),1.3,true)
+	g.draw_set_transform(p,0,Vector2.ONE*1.73)
+	Daylight.stamp(g,dye,act,Daylight.local_hour(),0,sky)
+	g.draw_set_transform(Vector2.ZERO)
 	if act==2:
 		Art.Horizon.inverted(g,rng,dye,sky)
 	if act in [3,5,6]:

@@ -5,6 +5,7 @@ const PAPER := Ink.PAPER
 const DARK := Ink.NIGHT
 const BLUE := Ink.BLUE
 const LABELS := ["冲刺","蓄力","翻转","隐没","描边","系线"]
+var wheel := preload("res://scripts/ui/companion_wheel.gd").new()
 var prefs := preload("res://scripts/ui/preferences.gd").new()
 var remembered := {}
 var moved := 1.0
@@ -28,6 +29,8 @@ var rt_down := {}
 
 var focus := 0
 var elapsed := 0.0
+var next_sky_refresh := 0
+const FIBRES = preload("res://assets/ink/stock.png")
 var age := 0.0
 var hot := ""
 var widgets := {}
@@ -150,7 +153,9 @@ func adjust() -> void:
 		if prefs.slider=="ui_scale":
 			fit = scale.x
 		elif screen!="gallery":
-			fit *= float(game.settings.option("ui_scale"))
+			var preferred := float(game.settings.option("ui_scale"))
+			# Maintain safe margins for the outer controls on 4:3 and cutout devices.
+			fit = minf(fit*preferred,minf(bounds.size.x/1216.0,bounds.size.y/698.0))
 		scale = Vector2.ONE*fit
 		position = bounds.get_center() - Vector2(640,360)*fit
 		if screen in ["settings","book","help","atlas","pad_layout"] or (screen=="expedition" and expedition.phase in ["home","files"]):
@@ -158,6 +163,12 @@ func adjust() -> void:
 			position.x += rail_extra*fit*0.5
 
 func open(next: String) -> void:
+	game.helpers.second.clear()
+	game.helpers.report = false
+	if game.chapter.active and next in ["book","atlas"] and screen in ["play","pause"]:
+		game.chapter.read_book()
+		return
+	wheel.cancel()
 	if next!="title":
 		opening.finish()
 	prefs.release(self,true)
@@ -243,6 +254,9 @@ func finish_leave() -> void:
 		game.to_title()
 
 func back() -> void:
+	if screen in ["assist","chapter"]:
+		game.chapter.back(self)
+		return
 	if prefs.key_capture:
 		prefs.capture(self,KEY_ESCAPE)
 		return
@@ -307,11 +321,14 @@ func trigger(action: String, step := 1) -> void:
 		game.settings.commit()
 		queue_redraw()
 		return
+	if screen in ["assist","chapter"] and action.begins_with("sheet_"):
+		game.chapter.choose(self,int(action.trim_prefix("sheet_")))
+		return
 	match action:
 		"inspect":
 			var entry := encounter.page
 			open("book")
-			if entry>=0:
+			if entry>=0 and screen=="book":
 				guide.choose(1)
 				guide.pick(entry)
 		"gallery","gallery_card": open("gallery")
@@ -319,7 +336,12 @@ func trigger(action: String, step := 1) -> void:
 		"sky_prev","sky_next": gallery.turn(1 if action=="sky_next" else -1)
 		"sky_freeze": gallery.frozen = not gallery.frozen
 		"sky_clean": gallery.clean = not gallery.clean
+		"stories": game.chapter.menu()
+		"memorial":
+			if game.chapter.active and game.chapter.finishing:
+				game.chapter.show("poster")
 		"start": game.play()
+		"assist": open("assist")
 		"resume": open("play")
 		"passage":
 			if screen=="play":
@@ -363,7 +385,7 @@ func trigger(action: String, step := 1) -> void:
 		"previous": guide.turn(-1)
 		_:
 			if screen=="pad_layout" and action.begins_with("bind_pad_"):
-				controller.change(self,action.right(1).to_int(),step)
+				controller.change(self,action.trim_prefix("bind_pad_").to_int(),step)
 			elif action.begins_with("well_") and screen=="atlas":
 				game.wells.selected = clampi(action.trim_prefix("well_").to_int(),0,17)
 			elif action.begins_with("tab"):
@@ -390,6 +412,7 @@ func _notification(what: int) -> void:
 	if not game or not is_inside_tree():
 		return
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		wheel.cancel()
 		cursor.restore()
 		controller.stop()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -425,7 +448,13 @@ func _notification(what: int) -> void:
 		game.settings.mix()
 
 func _on_pad(_id: int,connected: bool) -> void:
+	if not connected and game.helpers.pad2==_id:
+		game.helpers.pad2 = -1
+		game.helpers.second.clear()
+		game.toast("P2  ·  手柄已断开，可用键盘继续")
 	if not connected:
+		if wheel.port==_id:
+			wheel.cancel()
 		rt_down.erase(_id)
 		game.controls.release("rt"+str(_id))
 		for source in blocked_keys.keys():
@@ -466,8 +495,11 @@ func pointer(at: Vector2, dragged := false) -> void:
 			expedition.book.focus = entry
 			Sfx.play("ui_hover",-6)
 		return
+	if screen in ["chapter","assist"] and item.begins_with("sheet_"):
+		aim(int(item.trim_prefix("sheet_")))
+		return
 	if screen=="pad_layout" and item.begins_with("bind_pad_"):
-		aim(item.right(1).to_int())
+		aim(item.trim_prefix("bind_pad_").to_int())
 		return
 	if screen not in ["title","pause","settings","leave"]:
 		return
@@ -529,6 +561,10 @@ func button_source(e: InputEvent) -> String:
 func _input(e: InputEvent) -> void:
 	if not game:
 		return
+	if screen=="play" and game.helpers.input(e):
+		return
+	if screen=="play" and wheel.handle(self,e):
+		return
 	if e is InputEventMouseButton or (e is InputEventMouseMotion and not e.relative.is_zero_approx()):
 		cursor.idle = 0
 	if screen=="title" and opening.active():
@@ -578,6 +614,9 @@ func _input(e: InputEvent) -> void:
 			return
 		pad = false
 		var action := over(point)
+		if e.pressed and screen=="title" and not action and opening.play_at(point,game.settings.option("note_volume")):
+			held.erase(id)
+			return
 		if e.pressed:
 			pointer(point)
 			if screen!="play" or action or (touch() and deck.positions.has("stick") and deck.hit(point,game.roster.slots.size(),false)!=""):
@@ -653,6 +692,12 @@ func _input(e: InputEvent) -> void:
 		elif key==KEY_ESCAPE:
 			prefs.capture(self,KEY_ESCAPE)
 		return
+	if screen in ["chapter","assist"]:
+		if key==KEY_ESCAPE:
+			back()
+		else:
+			navigate(key)
+		return
 	if screen=="leave":
 		if key==KEY_ESCAPE:
 			back()
@@ -673,6 +718,11 @@ func _input(e: InputEvent) -> void:
 		return
 	if using_pad and screen=="play":
 		action = controller.play_action(e.button_index,game.settings)
+		if action in ["undo","advice"]:
+			if game.helpers.available():
+				if action=="undo": game.helpers.restore()
+				else: game.helpers.request_hint()
+			return
 		if action in ["atlas","help","book"]:
 			trigger(action)
 			return
@@ -688,18 +738,37 @@ func _input(e: InputEvent) -> void:
 		else:
 			open("book")
 		return
-	if screen=="help" and key==KEY_F1 and not using_pad:
+	if screen=="help" and action=="help" and shortcut and not using_pad:
 		back()
 		return
-	if screen=="atlas" and ((using_pad and controller.play_action(e.button_index,game.settings)=="atlas" and key not in [KEY_SPACE,KEY_F,KEY_R]) or (not using_pad and key==KEY_M)):
+	if screen=="atlas" and ((using_pad and controller.play_action(e.button_index,game.settings)=="atlas" and key not in [KEY_SPACE,KEY_F,KEY_R]) or (not using_pad and action=="atlas" and shortcut)):
 		back()
 		return
 	if screen == "play":
-		if key==KEY_F1 and not action:
-			trigger("help")
+		if game.chapter.active and not action and key in [KEY_ENTER,KEY_KP_ENTER]:
+			if game.chapter.finishing:
+				game.chapter.show("poster")
+			else:
+				game.chapter.dialogue.advance(game.settings.option("reading"))
 			return
-		if key==KEY_M and not action:
-			trigger("atlas")
+		if action in ["help","atlas"]:
+			trigger(action)
+			return
+		if action.begins_with("p2_"):
+			return
+		if action in ["undo","solo","record","restore","assist","advice"]:
+			if game.helpers.available() and not e.is_echo():
+				if action=="assist":
+					open("assist")
+				else:
+					match action:
+						"undo": game.helpers.restore()
+						"solo": game.helpers.solo_reset()
+						"record":
+							game.helpers.remember(true)
+							game.toast("已记录全队" if game.helpers.checkpoint else "等待同伴归队后记录")
+						"restore": game.helpers.restore(true)
+						"advice": game.helpers.request_hint()
 			return
 		if not expedition.active and not action:
 			if key in [KEY_ENTER,KEY_KP_ENTER,KEY_DOWN] and game.wells.port>=0:
@@ -715,13 +784,16 @@ func _input(e: InputEvent) -> void:
 	navigate(key)
 
 func navigate(key: int) -> void:
+	if screen in ["assist","chapter"]:
+		game.chapter.navigate(self,key)
+		return
 	if screen=="pad_layout":
 		match key:
-			KEY_UP,KEY_W: aim(posmod(focus-1,9))
-			KEY_DOWN,KEY_S: aim(posmod(focus+1,9))
-			KEY_Q,KEY_E,KEY_TAB: aim((focus+4)%8)
+			KEY_UP,KEY_W: aim(posmod(focus-1,11))
+			KEY_DOWN,KEY_S: aim(posmod(focus+1,11))
+			KEY_Q,KEY_E,KEY_TAB: aim((focus+5)%10)
 			KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D:
-				if focus<8:
+				if focus<10:
 					controller.change(self,focus,-1 if key in [KEY_LEFT,KEY_A] else 1)
 			KEY_ENTER,KEY_KP_ENTER,KEY_SPACE: controller.change(self,focus,1)
 		return
@@ -822,6 +894,8 @@ func actions() -> Array:
 		return ["stay","depart"]
 	if screen == "pause":
 		var menu := ["resume","recall","settings","title"]
+		if game.helpers.available():
+			menu.insert(2,"assist")
 		if expedition.active:
 			menu.insert(2,"expedition")
 		if game.frontier()!=game.index:
@@ -829,7 +903,7 @@ func actions() -> Array:
 		return menu
 	if screen=="settings":
 		return prefs.actions()
-	var list := ["start","expedition","book","settings","help"]
+	var list := ["start","expedition","stories","settings","help","book"]
 	if not OS.has_feature("mobile"):
 		list.append("exit")
 	list.append("language")
@@ -838,6 +912,9 @@ func actions() -> Array:
 func _process(dt: float) -> void:
 	if game:
 		adjust()
+		wheel.tick(self,dt)
+		var dialogue_up: bool = screen=="play" and (not game.captions.text.is_empty() or (game.chapter.active and game.chapter.dialogue.visible(game)))
+		game.music.soundstage(dt/maxf(Engine.time_scale,0.01),dialogue_up,wheel.visible,game.settings.option("adaptive_mix"))
 		controller.tick(self,dt)
 		cursor.tick(self,dt)
 		for i in range(taps.size()-1,-1,-1):
@@ -845,11 +922,17 @@ func _process(dt: float) -> void:
 			if taps[i].z>=0.32:
 				taps.remove_at(i)
 		collection.update_card(self)
+		if screen=="title" and Time.get_ticks_msec()>=next_sky_refresh:
+			next_sky_refresh = Time.get_ticks_msec()+30000
+			plate.queue_redraw()
 		if screen=="title" and not SettingsManager.reduced_motion and collection.choices[0]<0 and collection.available.size()>1:
 			cover_time += dt
 			if cover_time>=27.0:
 				turn_cover()
 		age += dt
+		if screen=="title":
+			for i in opening.impulses.size():
+				opening.impulses[i] = maxf(0,opening.impulses[i]-dt*1.65)
 		if screen=="title" and opening.active():
 			opening.quiet = SettingsManager.reduced_motion
 			opening.tick(dt)
@@ -868,7 +951,10 @@ func _process(dt: float) -> void:
 				prompt_port = game.wells.port
 				prompt_age = 0
 			prompt_age += dt
-			encounter.tick(game,dt)
+			if game.chapter.active:
+				game.chapter.dialogue.tick(game,dt)
+			else:
+				encounter.tick(game,dt)
 		if not SettingsManager.reduced_motion:
 			elapsed += dt
 		queue_redraw()
@@ -881,9 +967,19 @@ func _draw() -> void:
 		story_strip.hide()
 		hint_strip.hide()
 	match screen:
+		"chapter","assist": game.chapter.draw(self)
 		"title": title()
 		"gallery": gallery.controls(self)
-		"play": play()
+		"play":
+			play()
+			if wheel.visible:
+				story_strip.hide()
+				hint_strip.hide()
+			else:
+				game.helpers.draw(self)
+			if game.chapter.active and not wheel.visible:
+				game.chapter.hud(self)
+			wheel.draw(self)
 		"atlas": game.well_art.atlas(self)
 		"book": guide.draw(self)
 		"pause": pause_panel()
@@ -939,6 +1035,10 @@ func facet(r: Rect2, bg: Color, raised := false) -> void:
 		draw_colored_polygon(points,Color("090c1399"))
 		draw_set_transform(Vector2.ZERO)
 	draw_colored_polygon(points,bg)
+	var uv := PackedVector2Array()
+	for pt in points:
+		uv.append((pt-v)/Vector2(maxf(1,r.size.x),maxf(1,r.size.y)*3))
+	draw_colored_polygon(points,Color(Color.WHITE,0.12 if raised else 0.065),uv,FIBRES)
 	draw_line(v,Vector2(w.x-c,v.y),Color(PAPER,0.18 if raised else 0.055),1,true)
 	draw_colored_polygon(PackedVector2Array([Vector2(w.x-c,v.y),Vector2(w.x-c,v.y+c),Vector2(w.x,v.y+c)]),bg.lightened(0.21) if bg.get_luminance()<0.5 else bg.darkened(0.22))
 
@@ -951,6 +1051,11 @@ func chip(r: Rect2, name_text: String, action: String, selected := false) -> voi
 	elif over_button and not selected:
 		bg = Color("384456")
 	var visible_rect := r
+	if not SettingsManager.reduced_motion:
+		var enter := 1.0-smoothstep(0,0.18,age)
+		visible_rect.position.y += roundf(6*enter)
+		if selected and not down:
+			visible_rect.position.y -= roundf(3*ease_in())
 	if down:
 		visible_rect.position += Vector2(2,2)
 	facet(visible_rect,bg,not down and (selected or over_button))
@@ -993,24 +1098,27 @@ func title() -> void:
 	var left := title_left()
 	var width := minf(554,558-left) if mobile else minf(510,558-left)
 	var top := 52 if mobile else 70
-	for i in Geometries.PATHS.size():
-		draw_rect(Rect2(left+i*10,top,7,24),Geometries.get_def(i).color)
-	Ink.text(self,Vector2(left+68,top+20),"存在与连接",21 if mobile else 20,PAPER,false,216)
-	Ink.text(self,Vector2(left+2,top+196),"一群被画错的几何体，沿着彼此留下的路前行。",22 if mobile else 20,Ink.MUTED,false,width)
+	for i in 7:
+		draw_rect(Rect2(left+i*10,top,7,24),opening.tint(i))
+	Ink.text(self,Vector2(left+80,top+20),"存在与连接",21 if mobile else 20,PAPER,false,216)
+	Ink.text(self,Vector2(left+2,top+196),"七个几何体，沿着彼此留下的路前行。",22 if mobile else 20,Ink.MUTED,false,width)
 	var next := game.settings.checkpoint()
 	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if next>0 or game.settings.cfg.has_section("seen") else "开始旅程")
-	var labels := [go,"存档与挑战","旅程图鉴","游戏设置","操作指南","退出游戏"]
-	var extra := [expedition.book.location(game.settings.cfg),"旅程存档   /   %d"%(expedition.slot+1),"FIELD NOTES","SETTINGS","CONTROLS","QUIT"]
-	var icons := ["play","knot","book","settings","jump","exit"]
+	var labels := [go,"存档与挑战","剧情模式","游戏设置","操作指南","旅程图鉴","退出游戏"]
+	var extra := [expedition.book.location(game.settings.cfg),"旅程存档   /   %d"%(expedition.slot+1),"STORY","SETTINGS","CONTROLS","FIELD NOTES","QUIT"]
+	var icons := ["play","knot","paper","settings","jump","book","exit"]
 	var list := actions()
-	var pitch := 82 if mobile else 63
+	var pitch := 69 if mobile else 53
 	for i in list.size()-1:
-		var r := Rect2(left,(271 if mobile else 294)+i*pitch,width,pitch-5)
+		var section_gap := 0 if i<3 else (14 if i<6 else 25)
+		var r := Rect2(left,(271 if mobile else 294)+i*pitch+section_gap,width,pitch-5)
+		if i==3 or i==6:
+			draw_rect(Rect2(r.position+Vector2(0,-10),Vector2(36,3)),Ink.GOLD if i==3 else Ink.MUTED)
 		var active := i==focus
 		var color := DARK if active else PAPER
 		var offset := Vector2.ZERO
 		if active:
-			offset.x = 0
+			offset.x = 6*(1-ease_in())
 			if held.values().has(list[i]):
 				offset.y = 2
 			var face := Rect2(r.position+offset,r.size)
@@ -1031,7 +1139,7 @@ func title() -> void:
 		widgets.clear()
 		return
 	var size := Vector2(206,62) if mobile else Vector2(184,54)
-	var lang := Rect2(to_local(bounds.end)-size-Vector2(42,34),size)
+	var lang := Rect2(to_local(bounds.end)-size-Vector2(42,42),size)
 	var selected := focus==list.size()-1
 	var ink := DARK if selected else PAPER
 	facet(lang,PAPER if selected else Color("282e3a"),selected)
@@ -1045,6 +1153,7 @@ func title() -> void:
 	var arrow := lang.get_center()+Vector2(lang.size.x/2-19,0)
 	draw_polyline(PackedVector2Array([arrow+Vector2(-6,-6),arrow,arrow+Vector2(-6,6)]),ink,2,true)
 	register(lang,"language")
+	Ink.center(self,Vector2(lang.get_center().x,lang.end.y+16),"bate-v"+str(ProjectSettings.get_setting("application/config/version")),15,Ink.MUTED,false,lang.size.x)
 	if pad and game.settings.option("pad_hints"):
 		Ink.text(self,Vector2(left,691),controller.legend(self,"A   确认         B   返回         方向键   选择"),16,Ink.MUTED,false,482)
 
@@ -1079,9 +1188,11 @@ func pause_panel() -> void:
 	if not game.settings.failed and not expedition.active:
 		Ink.text(self,Vector2(left+252,121),"进度已保存",17,Ink.MINT,false,186,HORIZONTAL_ALIGNMENT_RIGHT)
 	var location := ("井道" if game.wells.inside else game.title_text())+"   /   "+game.section.landmark
+	if game.chapter.active:
+		location = game.section.landmark
 	Ink.text(self,Vector2(left,171),location,21,Ink.MUTED,false,438)
-	var labels := {"resume":"继续行走","recall":"召回全队","expedition":"挑战路线","settings":"游戏设置","title":"返回标题"}
-	var icons := {"resume":"play","recall":"recall","frontier":"jump","settings":"settings","title":"exit","expedition":"knot"}
+	var labels := {"assist":"同行工具","resume":"继续行走","recall":"召回全队","expedition":"挑战路线","settings":"游戏设置","title":"返回标题"}
+	var icons := {"assist":"knot","resume":"play","recall":"recall","frontier":"jump","settings":"settings","title":"exit","expedition":"knot"}
 	var list := actions()
 	if "frontier" in list:
 		labels.frontier = "回到最远处  ·  "+game.Chapters.data[game.frontier()].title
@@ -1113,7 +1224,7 @@ func help() -> void:
 		["跳跃 / 翻转",bind.binding("jump")+" / "+bind.binding("alt_jump")+" / "+bind.binding("alt_up"),"A","跳跃主键"],
 		["角色能力",bind.binding("skill"),"X","跳跃旁的副键"],
 		["疾跑",("自动疾跑" if bind.option("key_run") else "按住 "+bind.binding("sprint")),("自动疾跑" if bind.option("pad_run") else "按住 RT"),"摇杆自动疾跑" if bind.option("touch_sprint") else "按住三箭头"],
-		["切换同伴",bind.binding("prev")+" / "+bind.binding("next")+"   或   "+bind.binding("alt_next"),"LB / RB","轻触同伴"],
+		["长按换人轮盘",bind.binding("prev")+" / "+bind.binding("next")+"   或   "+bind.binding("alt_next"),"LB / RB","轻触换人 / 长按拖选"],
 		["召回全队",bind.binding("recall"),"Y","回转箭头"],
 		["井道图","M" if not bind.key_owner(KEY_M) else "—","R3","井道图"],
 		["图鉴 / 暂停",bind.binding("book")+" / "+bind.binding("pause")+"   或   Esc","Back / Start","书页 / 暂停"]
@@ -1191,14 +1302,19 @@ func play() -> void:
 			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else LABELS[p.index]]
 			label += "     "+("RT" if pad else s.binding("sprint"))+"   "+("按住慢走" if s.option("pad_run" if pad else "key_run") else "按住疾跑")
 			if game.roster.slots.size()>1:
-				label += "     "+controller.binding(self,"prev")+" / "+controller.binding(self,"next")+"   换人" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   换人"
+				label += "     "+controller.binding(self,"prev")+" / "+controller.binding(self,"next")+"   长按轮盘" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   长按轮盘"
 			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),controller.legend(self,label) if pad else label,17,Ink.MUTED,false,v.size.x-80)
 	var text_size: float = game.settings.option("text_scale")
 	var x := v.get_center().x
 	var subtitle := deck.subtitle_area(game.players.size()) if touch() else Rect2(x-400,v.end.y-136,800,100)
+	if game.chapter.active and game.chapter.dialogue.visible(game):
+		story_strip.hide()
+		hint_strip.hide()
+		game.chapter.dialogue.draw(self,subtitle)
+		return
 	var y := subtitle.end.y-2
 	var learning: bool = game.settings.option("notes") and encounter.focus!=null and encounter.page>=0
-	if not expedition.active:
+	if not expedition.active and not game.chapter.active:
 		game.well_art.hud(self)
 	if not game.wells.inside and game.clock < 4 and game.index in [2,3,9,16,23]:
 		var newcomer := game.players[0].def
@@ -1238,10 +1354,12 @@ func play() -> void:
 			line = "用头顶接住光   ·   %d / 3" % game.devices.lights
 		if p.index==2 and game.abilities.nearest(p,["water"],2.4):
 			line = "水滴键带同伴一起翻转" if touch() else ("按 %s 带同伴一起翻转"%[controller.binding(self,"skill") if pad else game.settings.binding("skill")])
-		var learn := not game.wells.inside and game.index in [0,1,2,3,6,9,16,18,23,25,27,32]
+		var learn := game.chapter.active or not game.wells.inside and game.index in [0,1,2,3,6,9,16,18,23,25,27,32]
 		var needed := game.still>2.1 or (game.section.mistakes>0 and game.still>0.4)
 		if game.index==32 and not game.wells.inside and game.devices.caught:
 			line = ""
+		if game.chapter.active and game.chapter.stage==9 and game.chapter.progress==3:
+			line = "" if game.section.opened("seat") or game.chapter.finishing else "出口已开。沿折好的纸阶向上走，还能多留一个位置。"
 		if not learning and line and (needed or (learn and game.clock<7.0) or p.armed or p.silence>0 or (game.index==32 and not game.devices.caught) or line!=game.section.hint):
 			hint_strip.present(line,Vector2(x,y),subtitle.size.x,text_size,Ink.MINT,1.0)
 		elif not learning:

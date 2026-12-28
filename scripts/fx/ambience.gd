@@ -37,6 +37,18 @@ var _loading := ""
 var _primed := ""
 var _next_track: AmbienceMotif
 var _elapsed := 0.0
+var depth := 1.0
+var adaptive := true
+var _length := FADE_SECONDS
+var remembered := {}
+
+func soundstage(dt: float, dialogue: bool, wheel: bool, enabled: bool) -> void:
+	adaptive = enabled
+	var goal := (0.56 if dialogue else 0.73 if wheel else 1.0) if enabled else 1.0
+	if depth!=goal:
+		depth = move_toward(depth,goal,dt*(2.6 if goal<depth else 0.9))
+		_mix()
+
 var _out_gain := 0.0
 var _in_gain := 0.0
 var _start_gain := 0.0
@@ -130,7 +142,10 @@ func _start_track(motif_name: String, track: AmbienceMotif) -> void:
 	var previous := _player
 	_player = _outgoing
 	_outgoing = previous
-	_start_gain = _out_gain * cos(_elapsed / FADE_SECONDS * PI * 0.5) if resume else 0.0
+	_start_gain = _out_gain * cos(_elapsed / _length * PI * 0.5) if resume else 0.0
+	if _motif_name and _outgoing.playing:
+		remembered[_motif_name] = _outgoing.get_playback_position()
+	_length = (1.2 if motif_name=="relay" else clampf(240.0/track.bpm,1.6,3.2)) if adaptive else FADE_SECONDS
 	_out_gain = _in_gain
 	_in_gain = _start_gain
 	_elapsed = 0.0
@@ -142,8 +157,8 @@ func _start_track(motif_name: String, track: AmbienceMotif) -> void:
 		_player.stream = track.stream
 	_mix()
 	if not resume:
-		_player.play()
-	Sfx.beat_clock_start(track.bpm, _player.get_playback_position() if resume else 0.0)
+		_player.play(float(remembered.get(motif_name,0.0)) if adaptive else 0.0)
+	Sfx.beat_clock_start(track.bpm, _player.get_playback_position())
 	if get_tree().paused:
 		Sfx.pause_clock(true)
 	set_process(true)
@@ -153,11 +168,11 @@ func _start_track(motif_name: String, track: AmbienceMotif) -> void:
 
 func _process(delta: float) -> void:
 	_poll_track()
-	_elapsed = minf(_elapsed + delta, FADE_SECONDS)
-	var phase := _elapsed / FADE_SECONDS * PI * 0.5
+	_elapsed = minf(_elapsed + delta/maxf(Engine.time_scale,0.01), _length)
+	var phase := _elapsed / _length * PI * 0.5
 	_in_gain = sqrt(lerpf(_start_gain * _start_gain, 1.0, sin(phase) ** 2))
 	_mix()
-	if _elapsed >= FADE_SECONDS:
+	if _elapsed >= _length:
 		_outgoing.stop()
 		_outgoing.stream = null
 		_out_gain = 0.0
@@ -165,6 +180,6 @@ func _process(delta: float) -> void:
 
 
 func _mix() -> void:
-	var master := db_to_linear(BASE_DB) * _volume_scale
+	var master := db_to_linear(BASE_DB) * _volume_scale * depth
 	_player.volume_linear = master * _in_gain
-	_outgoing.volume_linear = master * _out_gain * maxf(0.0, cos(_elapsed / FADE_SECONDS * PI * 0.5))
+	_outgoing.volume_linear = master * _out_gain * maxf(0.0, cos(_elapsed / _length * PI * 0.5))

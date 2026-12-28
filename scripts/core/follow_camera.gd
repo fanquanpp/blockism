@@ -25,7 +25,7 @@ func reset() -> void:
 	ahead = 0.0
 
 func limits(g: Main, half: float) -> Vector2:
-	if g.wells.inside:
+	if g.wells.inside or g.chapter.active:
 		var edge := minf(half-0.75,g.section.length/2)
 		return Vector2(g.section.position.x+edge,g.section.position.x+g.section.length-edge)
 	var route: Array = g.expedition.route if g.expedition.active else Main.itinerary()
@@ -59,11 +59,17 @@ func update(g: Main, dt: float) -> void:
 	var p := g.roster.leader()
 	var xyz := p.get_global_transform_interpolated().origin
 	var pos := Vector2(xyz.x,xyz.y)
+	if g.helpers.partner:
+		var other := g.helpers.partner.position
+		pos = pos.lerp(Vector2(other.x,other.y),0.5)
 	var quiet := SettingsManager.reduced_motion
 	var tower := g.wells.inside
 	var max_y := g.section.upper_limit-3.4
 	var aspect := g.get_viewport().get_visible_rect().size.aspect()
 	var want := maxf(10.65 if g.overlay.touch() else 10.2,15.5/aspect)
+	if g.helpers.partner:
+		var separation := g.helpers.partner.position-p.position
+		want = maxf(want,maxf(absf(separation.y)+5,(absf(separation.x)+7)/aspect))
 	if tower:
 		want = maxf(want,11.6)
 	elif not quiet:

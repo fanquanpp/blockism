@@ -42,23 +42,6 @@ static func world(g: Node2D, n: int, leaf: int) -> void:
 		band(g, Vector2(i * 64, -120), Vector2(i * 64, 812), 1, Color(PAPER, 0.024))
 	for i in range(-3,12):
 		band(g, Vector2(-480,128+i*64), Vector2(1760,128+i*64), 1, Color(PAPER, 0.024))
-	g.draw_circle(p, 135, ink.darkened(0.37), true, -1, true)
-	# A narrow second impression and two paper planes on the solar disc.
-	# Keep the original RNG sequence so skyline silhouettes remain identical.
-	var fold := p+Vector2(-128,40)
-	g.draw_colored_polygon(PackedVector2Array([fold,p+Vector2(-35,-129),p+Vector2(57,-121)]),Color(PAPER,0.042))
-	g.draw_colored_polygon(PackedVector2Array([fold,p+Vector2(57,-121),p+Vector2(31,-54)]),Color(DARK,0.064))
-	g.draw_arc(p,134,-2.96,-0.73,74,Color(PAPER,0.21),1.1,true)
-	for i in 19:
-		var ray := Vector2.from_angle(-2.82+i*0.058)
-		band(g,p+ray*161,p+ray*(171 if i%6==0 else 164),1,Color(PAPER,0.24 if i%6==0 else 0.13))
-	for r in [150, 159, 174]:
-		g.draw_arc(p, r, 0, TAU, 132, Color(ink, 0.4), 1, true)
-	for i in 12:
-		var offset := Vector2(0, 8 * i)
-		band(g, p + Vector2(-154, 18) + offset, p + Vector2(154, 18) + offset, 2 + i * 0.4, sky)
-	if a == 2 or a == 5:
-		g.draw_circle(p + Vector2(37, -12), 115, sky, true, -1, true)
 	for i in 5:
 		var q := Vector2(rng.randi_range(0, 1050), rng.randi_range(180, 410))
 		var size := rng.randi_range(1,6)

@@ -8,10 +8,10 @@ const MENU := {
 	JOY_BUTTON_DPAD_LEFT:KEY_LEFT, JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,
 	JOY_BUTTON_DPAD_UP:KEY_UP, JOY_BUTTON_DPAD_DOWN:KEY_DOWN
 }
-const BUTTONS := [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_RIGHT_STICK,JOY_BUTTON_LEFT_STICK]
-const KEYS := ["A","X","Y","LB","RB","View","R3","L3"]
-const ACTIONS := ["jump","skill","recall","prev","next","book","atlas","help"]
-const NAMES := ["跳跃 / 翻转","角色能力","召回全队","上一个同伴","下一个同伴","旅程图鉴","井道图","操作指南"]
+const BUTTONS := [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_RIGHT_STICK,JOY_BUTTON_LEFT_STICK,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]
+const KEYS := ["A","X","Y","LB","RB","View","R3","L3","D-Up","D-Down"]
+const ACTIONS := ["jump","skill","recall","prev","next","book","atlas","help","advice","undo"]
+const NAMES := ["跳跃 / 翻转","角色能力","召回全队","上一个同伴","下一个同伴","旅程图鉴","井道图","操作指南","查看提示","撤销上一步"]
 const SYMBOLS := {"A":"×","B":"○","X":"□","Y":"△","LB":"L1","RB":"R1","RT":"R2","View":"Share","Start":"Options"}
 const COLORS := {"A":"76e1bf","B":"ff8979","X":"84cbff","Y":"ffcf59"}
 var owner := -1
@@ -21,6 +21,8 @@ var delay := 0.0
 
 func layout(settings: SettingsManager) -> Array:
 	var saved = settings.cfg.get_value("access","pad_layout",[])
+	if saved is Array and saved.size()==8:
+		saved = saved+["advice","undo"]
 	if saved is Array and saved.size()==ACTIONS.size():
 		var valid := true
 		for action in ACTIONS:
@@ -63,7 +65,7 @@ func draw(ui) -> void:
 	ui.paper_header("手柄映射","CONTROLLER")
 	var map := layout(ui.game.settings)
 	for i in ACTIONS.size():
-		var r := Rect2(63-ui.rail_extra+floori(i/4.0)*(581+ui.rail_extra/2),166+(i%4)*100,562+ui.rail_extra/2,80)
+		var r := Rect2(63-ui.rail_extra+floori(i/5.0)*(581+ui.rail_extra/2),153+(i%5)*89,562+ui.rail_extra/2,74)
 		var key := "bind_pad_"+str(i)
 		var chosen: bool = ui.focus==i
 		ui.facet(r,Ink.PAPER if chosen else Color("344052" if ui.hot==key else "252b37"),chosen)
@@ -76,7 +78,7 @@ func draw(ui) -> void:
 		ui.register(r,key)
 	ui.divider()
 	Ink.text(ui,Vector2(63-ui.rail_extra,657),"左右换键，按键自动互换。菜单操作不变。",20,Ink.MUTED,false,835)
-	ui.chip(Rect2(957,620,250,64),"恢复默认","bind_pad_8",ui.focus==8)
+	ui.chip(Rect2(957,620,250,64),"恢复默认","bind_pad_10",ui.focus==10)
 
 func stop(source := "") -> void:
 	if not source or source==repeat_source:
@@ -130,6 +132,8 @@ func hints(ui) -> void:
 		return
 	var marks := {"back":"B"}
 	match ui.screen:
+		"chapter","assist":
+			marks["sheet_"+str(ui.focus)] = "A"
 		"title","pause","leave","settings":
 			if ui.prefs.key_capture:
 				return

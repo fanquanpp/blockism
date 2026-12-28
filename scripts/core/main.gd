@@ -24,6 +24,8 @@ var wells := preload("res://scripts/world/wells.gd").new()
 var follow := preload("res://scripts/core/follow_camera.gd").new()
 var expedition := preload("res://scripts/journey/expedition.gd").new()
 var sound := preload("res://scripts/fx/paper_sound.gd").new()
+var helpers := preload("res://scripts/core/companions.gd").new()
+var chapter := preload("res://scripts/journey/first_chapter.gd").new()
 var controls := PlayerInput.new()
 var autosave := preload("res://scripts/core/journey_checkpoint.gd").new()
 var settings := SettingsManager.new()
@@ -67,6 +69,8 @@ func _ready() -> void:
 	Sfx.init(self)
 	add_child(sound)
 	settings.restore(save_path)
+	helpers.game = self
+	chapter.game = self
 	abilities.game = self
 	devices.game = self
 	wells.game = self
@@ -84,6 +88,7 @@ func _ready() -> void:
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 func _exit_tree() -> void:
+	overlay.wheel.cancel()
 	settings.drain()
 	if I == self:
 		I = null
@@ -118,6 +123,9 @@ func to_title() -> void:
 		autosave.tick(self,0,true)
 	settings.drain()
 	running = false
+	helpers.coop = false
+	helpers.reset()
+	chapter.stop()
 	expedition.restore()
 	wells.leave()
 	abilities.reset()
@@ -127,10 +135,10 @@ func to_title() -> void:
 
 func previous_strip() -> int:
 	var rank := int(Chapters.data[index].rank)
-	return itinerary()[rank-1] if rank>0 and not expedition.active and not wells.inside else -1
+	return itinerary()[rank-1] if not chapter.active and rank>0 and not expedition.active and not wells.inside else -1
 
 func frontier() -> int:
-	if not expedition.active:
+	if not expedition.active and not chapter.active:
 		for rank in range(itinerary().size()-1,int(Chapters.data[index].rank),-1):
 			var id := order[rank]
 			if settings.cfg.has_section_key("seen",str(id)):
@@ -138,6 +146,7 @@ func frontier() -> int:
 	return index
 
 func reset_room(room: CitySection) -> void:
+	overlay.wheel.cancel()
 	arrival += 1
 	captions.clear()
 	captions.factor = settings.option("reading")
@@ -161,6 +170,7 @@ func enter(n: int, seamless: bool, backwards := false, via_well := false, restor
 	if returning:
 		section.open_return_path()
 	roster.assemble(wells.street_team(via_well),section.position,seamless,section.length if returning else 0.0)
+	helpers.reset()
 	if not seamless:
 		follow.reset()
 		camera.position = Vector3(section.position.x + 5.6,2.15,16)
@@ -193,6 +203,13 @@ func enter(n: int, seamless: bool, backwards := false, via_well := false, restor
 	paper.refresh()
 
 func recall() -> void:
+	overlay.wheel.cancel()
+	if expedition.active:
+		expedition.recalls += 1
+	if chapter.active:
+		controls.clear()
+		chapter.build()
+		return
 	if wells.inside:
 		enter(index,false)
 		overlay.deck.clear()
@@ -212,10 +229,14 @@ func recall() -> void:
 	controls.clear()
 	Sfx.play("recall")
 	arrival += 1
+	helpers.reset()
 	overlay.encounter.clear()
 	toast("同伴已归队")
 
 func on_player_died(p: Player) -> void:
+	helpers.note("fall%d"%p.index)
+	if p==helpers.partner:
+		helpers.second.clear()
 	if abilities.owner == p:
 		abilities.unbind()
 	if p.is_active:
@@ -242,6 +263,7 @@ func _physics_process(dt: float) -> void:
 		mate.run.tick(dt)
 		if not mate.dying:
 			mate.run.record(mate.position)
+	helpers.tick(dt)
 	if controls.take("recall"):
 		recall()
 		return
@@ -255,10 +277,17 @@ func _physics_process(dt: float) -> void:
 	controls.take("sprint") # Only a press on the swap tick belongs to the new actor.
 	abilities.tick(dt)
 	devices.step(dt)
+	if expedition.active:
+		expedition.observe()
 	var p := roster.leader()
 	if p.dying:
 		return
+	if helpers.available() and not chapter.active and not helpers.checkpoint and section.circuits.size()>0 and p.is_on_floor():
+		helpers.remember(true)
 	still = still+dt if absf(p.velocity.x)<0.05 and p.is_on_floor() else 0.0
+	if chapter.active:
+		chapter.step(dt)
+		return
 	if wells.update(p):
 		return
 	autosave.tick(self,dt)
@@ -300,7 +329,7 @@ func _process(dt: float) -> void:
 	follow.update(self,dt)
 
 func nearby() -> Array:
-	if wells.inside:
+	if wells.inside or chapter.active:
 		return []
 	if expedition.active:
 		return expedition.neighbors()

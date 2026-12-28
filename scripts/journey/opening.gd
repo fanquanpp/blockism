@@ -5,7 +5,30 @@ const PAPER := Ink.PAPER
 const NIGHT := Ink.NIGHT
 const END := 2.75
 const SUN := Vector2(942,317)
-const OFFSETS := [-198,-120,-54,7,83,177]
+const OFFSETS := [-218,-140,-74,-13,63,157,242]
+const NOTES := ["D4","E4","G4","A4","B4","D5","E5"]
+var points := PackedVector2Array()
+var impulses := PackedFloat32Array([0,0,0,0,0,0,0])
+
+func play_at(point: Vector2, volume: float) -> bool:
+	if active() or points.size()!=7:
+		return false
+	var closest := -1
+	var distance := 53.0
+	for i in 7:
+		var d := points[i].distance_to(point)
+		if d<distance:
+			distance = d
+			closest = i
+	if closest<0:
+		return false
+	impulses[closest] = 1
+	Sfx.play_note(NOTES[closest],true,volume)
+	return true
+
+func tint(id: int) -> Color:
+	return Geometries.get_def(id).color if id<6 else Color("b6b6b1")
+
 var t := 0.0
 var skip_time := -1.0
 var quiet := false
@@ -46,10 +69,11 @@ func curtain(g: Node2D, amount: float) -> void:
 		g.draw_rect(Rect2(-2000,-1300,5280,3320),Color(NIGHT,amount))
 
 func bars(g: Node2D, amount: float) -> void:
-	for i in Geometries.PATHS.size():
-		g.draw_rect(Rect2(582+i*20,340,16,40),Color(Geometries.get_def(i).color,amount))
+	for i in 7:
+		g.draw_rect(Rect2(572+i*20,340,16,40),Color(tint(i),amount))
 
 func draw(g: Node2D, act: int, clock: float) -> void:
+	points.clear()
 	var palette: int = g.cover_palette() if g.has_method("cover_palette") else act
 	var motion := END if quiet else t
 	var travel := smoothstep(1.48,2.47,motion)
@@ -70,12 +94,12 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 	var extend := smoothstep(0.17,0.66,motion)
 	if extend>0:
 		Cover.ramp(g,palette,origin,angle,Vector2(lerpf(0.51,1,travel)*extend,lerpf(0.73,1,travel)*extend),reveal)
-	for i in Geometries.PATHS.size():
-		var color := Geometries.get_def(i).color
+	for i in 7:
+		var color := tint(i)
 		var phase := smoothstep(0.09+0.035*i,0.73+0.035*i,motion)
-		var a := clock*0.15+i*TAU/Geometries.PATHS.size()
+		var a := clock*0.15+i*TAU/7
 		var orbit := center+Vector2.from_angle(a)*lerpf(143,266,travel)
-		var start := Vector2(590+20*i,360)
+		var start := Vector2(580+20*i,360)
 		if phase<1.0:
 			var at := start.lerp(orbit,phase)
 			at.y -= sin(phase*PI)*52
@@ -88,7 +112,7 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 		var entry := smoothstep(2.06+i*0.067,2.37+i*0.067,motion) if i else smoothstep(0.24,0.81,motion)
 		if entry<=0:
 			continue
-		var height := Geometries.get_def(i).height_units()*144
+		var height := Geometries.get_def(i).height_units()*144 if i<6 else 70.0
 		var x := float(OFFSETS[i])
 		var rise := pow(maxf(0,sin(clock*1.65-i*0.85)),5)*14*travel
 		if i==0:
@@ -97,6 +121,9 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 			rise += 91*sin(PI*entry)
 		else:
 			rise += 52*(1-entry)
+		var response := impulses[i]
+		if not quiet:
+			rise += 29*sin(response*PI)*response
 		var foot := origin+Vector2(x,0).rotated(angle)
 		var squash := 1.0
 		if i==0 and motion>=0.81 and motion<1.04:
@@ -104,7 +131,17 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 		g.draw_set_transform(foot,angle)
 		g.draw_rect(Rect2(-height*0.18,0,height*0.46,5),Color(NIGHT,entry*0.35/(1+rise*0.1)))
 		g.draw_set_transform(foot+Vector2(0,-height*0.49*squash-rise).rotated(angle),angle,Vector2(1/squash,squash))
-		Ink.actor(g,i,Vector2.ZERO,height,Color(Color.WHITE,entry))
+		points.append(foot+Vector2(0,-height*0.49*squash-rise).rotated(angle))
+		if i==6:
+			g.draw_arc(Vector2.ZERO,27,0,TAU,60,Color(NIGHT,entry),18,true)
+			g.draw_arc(Vector2.ZERO,27,0,TAU,60,Color(color,entry),13,true)
+			g.draw_arc(Vector2.ZERO,27,-2.8,-0.6,30,Color(PAPER,entry),13,true)
+		else:
+			Ink.actor(g,i,Vector2.ZERO,height,Color(Color.WHITE,entry))
+		if response>0:
+			g.draw_arc(Vector2.ZERO,42+(0 if quiet else (1-response)*31),0,TAU,48,Color(PAPER,response*0.85),2,true)
+			g.draw_set_transform(points[-1]-Vector2(0,62 if quiet else 62+(1-response)*26),0)
+			Ink.center(g,Vector2.ZERO,NOTES[i],18,Color(PAPER,response),true,62)
 		g.draw_set_transform(Vector2.ZERO)
 	var stamp := smoothstep(0.51,0.97,motion)
 	# Slide clear of the ramp before lifting the type into the menu.

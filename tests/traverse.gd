@@ -14,7 +14,7 @@ var actor: Player:
 const ROUTES := [
 	"0 m7 j10.5 m12 j15 m17.7 j21.4 d27 end",
 	"0 m5.3 d8 m9.6 j13 m15.3 j17.9 m18.7 d23 end",
-	"1 m9.8 0 m8 j9.8 d11.75 m14.2 j18.8 d22 end",
+	"1 m9.8 0 m8 j9.8 d11.42 m14.2 j18.8 d22 end",
 	"2 m4 flip m15 flip flip m23 flip end",
 	"2 flip m7.9 1 j2.6 m4.4 0 m3 j6 m9 j12 m15 d16 m18.6 wait38 d23 d26.6 end",
 	"1 m6.3 j9.1 m10.7 j13.5 m15.1 j18.4 m20.6 j23.6 end",
@@ -37,7 +37,7 @@ const ROUTES := [
 	"0 m6.85 1 m4.4 j8 m9.7 d11.6 m13.6 j15.4 j18.5 j21.3 j24 end",
 	"5 m7.1 a 4 m5 j8.6 m17.5 end",
 	"5 m6.7 a 4 m5 j8 m16.65 a m24 0 m5 j8 m22 j26.6 end",
-	"5 m7.2 a swing m17.6 j20.7 end",
+	"5 m7.2 a early_swing m17.1 j20.7 end",
 	"5 m5.4 a wait145 0 m3.2 j6.4 d11 d15.8 m17.6 m20.6 wait80 d23.6 d27 end",
 	"0 m6.7 b13 5 m6.82 j9.45 d14.8 d16.9 m18.2 sync r24.55 d28 end",
 	"1 m9 0 m7 j9 d10.9 m11.9 d16.8 m18.65 j21.5 m23.6 j26.3 end",
@@ -66,7 +66,7 @@ const ROUTES := [
 	"3 m7.25 2 m4 flip m8.8 flip m22 flip m38.3 flip m45 flip m58 flip m65 flip m73.8 flip end",
 	"2 m3 flip m19.7 3 m10.8 a m15 a m22.5 d26 m28.2 j31.7 m33.8 j37 m38.4 a m44.9 a m47.55 d51 m53.4 d57.2 m59.3 d63 m64.6 j68 m69.6 j73 end",
 	"1 m11.3 0 m7.55 2 flip m9.45 flip 1 m14.5 d18 m20.2 d24 m26.5 d30.1 m34.5 d39.2 m41.3 d45 m49.1 m55.4 d59.8 m61.7 d65.7 end",
-	"3 m2.7 a m15.25 a 0 m13 j16.5 m18.55 d22.8 m24.9 d28 m29.4 d31 m33.5 j37 m38.4 j42.5 m48.8 m53.55 d57 m58.6 d62 m63.6 d67 m69.4 j73 m74.5 d79 end",
+	"3 m2.7 a m15.25 a 0 m13 j16.5 m18.55 d22.8 m24.9 d28 m29.4 d31 m32.8 d37 m38.4 j42.5 m48.8 m53.55 d57 m58.6 d62 m63.6 d67 m69.4 j73 m74.5 d79 end",
 	"1 m6.5 3 m5.5 j8.1 m19.8 a m28.2 0 m5.5 j8.1 m17.6 d20 m21.6 d24.7 m26.2 d29.7 j32 m36.55 d41 m42.6 d47.2 m52.5 d56.4 m58.5 d63.4 m64.55 d68.4 m70.6 j74 m76.5 d81 end",
 	"1 m9 0 m7 j9 d11 m13 j17.4 m19.3 d22.3 m23.45 d26.7 d31 m33.4 d38 m39.35 d44 m46.2 d52 m54.35 d58.6 m59.4 d63.5 m64.4 d68.7 end",
 	"2 m5 a m20 4 m19.15 2 a wait72 4 d22.1 m25.8 m27.5 a m39.4 a d43.5 m46 d50.5 m52.4 d56 m57.9 d61.6 m62.45 d65.9 end",
@@ -78,13 +78,13 @@ const ROUTES := [
 	"5 m7.2 a swing m16.2 0 m14 j18.1 d20.8 m22 d26.4 m27.4 d31 m34.3 d39 m40.4 d44.5 m46.4 d50.6 m52.45 d58.3 end",
 	"5 m6 a wait135 1 j3.5 m4.4 j7.5 d11.8 m13.4 d17.7 m23 0 m4.4 j7.5 d11.8 m13.4 d17.7 m21.2 j23 d24.5 m25.7 d30.1 m31.7 d33 m34 d37.5 m39.4 d44 m46.4 d50 m53.4 d58.3 d63.2 m66.4 d71 m72.45 d76.8 end",
 	"5 m5 a wait108 3 m3.3 j6.45 d11.1 m12.5 d17.1 m19 a m26.9 a m30.4 d34.9 m36.1 d40 m46 a wait36 a m46 m51.4 d55.7 m57.4 d62 m63.4 d67.2 end",
-	"0 m6.7 b13 5 m6.82 j9.45 d14.8 m21.4 a wait104 a d26.1 m27.4 d31.5 m33.4 d37.8 m43.2 a swing m53.4 d57.3 m58.45 d63 m64.4 d69 m70.4 d74.8 end",
+	"0 m6.7 b13 5 m6.82 j9.45 d14.8 m21.4 a wait104 a d26.1 m27.4 d31.5 m33.4 d37.8 m43.2 a early_swing m53.1 d57.3 m58.45 d63 m64.4 d69 m70.4 d74.8 end",
 	"0 m8.45 wait74 m11.5 d15.4 m17.4 d22 m23.55 d29.7 m32.3 d36.5 m39.4 d43 m44.45 d47.6 m50.2 wait75 m52.45 d56.4 m58.3 d64.5 m67.35 d72.8 m74.4 d80.1 end",
 	"0 m9.8 1 m8.1 2 m6.4 flip m25 flip m30 flip m40 flip m44 flip m55.5 flip m58.6 flip m70.6 flip end",
 	"0 m5.9 d8.6 m10 d14.1 m15.7 d18.6 m20.5 j22.8 1 m20.6 j24.6 m34 d36.8 m43.55 d47 m48.6 j52.9 m54.45 j57.3 d61 m62 d65.5 m67.6 j70.8 end",
-	"0 m6.6 j10.5 m12.5 d15 m16.4 j19.7 m18.9 d15.3 m16.7 d20 m21 d23.5 m25 j29 m31.6 j35.45 m37.6 d41 d44.6 j48 m50.6 j55 m57 d61 m63.2 j66.7 end",
+	"0 m6.6 j10.5 m12.5 d15 m16.4 j19.7 m18.9 d15.3 m16.7 d20 m21 d23.5 m25 j29 m31.6 j35.45 m37.6 d41 d44.6 j48 m50.6 j55 m56.7 m55 m57 d61 m63.2 j66.7 end",
 	"0 m10 m11.65 m15 m15.8 j19 m19.8 j21.35 m28 d30 m31.4 d36.4 m37.6 j40.5 m44.2 j48 m50.1 d54.8 m57 d63.2 m65.3 j68.9 m70.5 d74.9 end",
-	"1 m8.7 0 m6.8 j8.7 d11.3 m14 j16.9 m17.8 j21.3 m23.5 d27.5 m29.1 m35.6 j39 m40.45 d44.8 m46.7 j50.3 m52 j55.6 m57.5 m60.25 d64 m66.4 d71 end",
+	"1 m8.7 0 m6.8 j8.7 d11.3 m14 j16.9 m17.8 j21.3 m23.5 d27.5 m29.1 m35.6 j39 m40.45 d44.8 m46.7 j50.3 m52 j55.6 m57.5 m60.25 d64 m65.6 d71 end",
 	"1 m9.5 h 0 m7.5 j9.5 m13.1 j16.9 m18.9 d23.1 m25.4 d29.15 m30.6 d33.6 m35.25 d39.8 m43.3 m49.15 d54.8 m57.7 d62.4 m64.25 j67.7 m71.4 d75.5 end",
 	"0 m8 1 m6 j8 d12 m18 h 0 m16 j18 m19.5 m21.5 j24.5 m25.3 j29 m30.8 j34.8 m35.5 j37.6 d42.4 m44.3 j48 m50.95 d55.3 m58.4 d63.5 m65.1 d69.8 end",
 	"1 m8.95 0 m7 j8.95 d10.95 m12.7 d14.6 m15 sync d18.45 d23.15 d28.1 d32.2 m36.2 m38.6 d43.7 m45.6 d49.7 m51.7 d56.2 m60 sync d63.7 d68.45 d73.3 end",
@@ -210,11 +210,11 @@ func step(token: String) -> void:
 		g.controls.press("skill","skill")
 		await frames(66)
 		g.controls.release("skill")
-	elif token=="swing":
+	elif token in ["swing","early_swing"]:
 		g.controls.axis=1
 		await frames(102)
 		await button("skill")
-		await frames(46)
+		await frames(26 if token=="early_swing" else 46)
 		g.controls.axis=0
 	elif token=="end":
 		g.controls.axis=1

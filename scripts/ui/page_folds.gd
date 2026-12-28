@@ -19,13 +19,16 @@ func _process(dt: float) -> void:
 	var next: String = ui.screen
 	var detail: Variant
 	match next:
+		"chapter": detail = [game.chapter.mode,game.chapter.log_view,game.chapter.flip,game.chapter.page,game.chapter.puzzle.id]
+		"gallery": detail = ui.gallery.current_act
+		"help": detail = ui.guide.page
 		"settings": detail = Vector2i(ui.prefs.group,ui.prefs.key_page)
 		"book": detail = Vector2i(ui.guide.tab,ui.guide.page)
 		"expedition": detail = game.expedition.phase
 		"atlas": detail = game.wells.selected
 	var p := game.roster.leader() if next=="play" else null
 	var id := p.index if p else -1
-	if SettingsManager.reduced_motion:
+	if SettingsManager.reduced_motion or ui.wheel.visible:
 		if progress<1:
 			progress = 1.0
 			queue_redraw()
@@ -97,9 +100,13 @@ func _draw() -> void:
 				PrintArt.face(self,[w*0.42,edge,w,edge*0.33,w*0.73,edge*0.39],Color(Ink.PAPER,0.32*remaining))
 			draw_set_transform(Vector2.ZERO)
 		"turn":
-			draw_rect(area,Color(Ink.NIGHT,0.36*remaining))
-			fold(area.size,0.16*remaining,reverse,Ink.GOLD,remaining*0.73)
+			var tint := Ink.MINT if screen in ["book","chapter","help","gallery"] else Ink.GOLD
+			draw_rect(area,Color(Ink.NIGHT,0.20*remaining))
+			fold(area.size,0.17*remaining,reverse,tint,remaining*0.8)
+			fold(area.size,0.053*remaining*remaining,not reverse,PrintArt.RED,remaining)
 		"tab":
+			if screen in ["chapter","gallery","book"]:
+				fold(area.size,0.09*remaining,not reverse,Ink.PAPER,remaining)
 			var left: Vector2 = game.overlay.to_global(Vector2(63,127))
 			var right: Vector2 = game.overlay.to_global(Vector2(1207,127))
 			if reverse:

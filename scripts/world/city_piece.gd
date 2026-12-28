@@ -20,6 +20,7 @@ var collider: PhysicsBody3D
 var base: Vector3
 var sparked := -1.0
 # Visual ownership never changes who can collide with a surface.
+var trail_color := -1
 var circuit_role := -1
 var joined_left := false
 var joined_right := false

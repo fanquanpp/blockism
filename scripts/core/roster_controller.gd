@@ -23,6 +23,14 @@ func switch_to(slot: int) -> void:
 	var next := member(slot)
 	if not next or next==old or next.dying:
 		return
+	Main.I.helpers.remember()
+	if next==Main.I.helpers.partner:
+		Main.I.helpers.partner = old
+		Main.I.helpers.second.clear()
+	Main.I.helpers.note("swap")
+	if Main.I.expedition.active:
+		Main.I.expedition.swaps += 1
+		Main.I.expedition.used[next.index] = true
 	old.release_control()
 	Main.I.controls.handoff(true)
 	next.is_active = true

@@ -13,11 +13,17 @@ func brush() -> float:
 
 var radius := 0.0
 var chorus := 0.0
+var violet_path: Array[Vector3] = []
+var fading := 0.0
+var shadow_dash := false
 var still_water := false
 var trails: Array[CityPiece] = []
 
 
 func reset() -> void:
+	violet_path.clear()
+	fading = 0
+	shadow_dash = false
 	unbind()
 	for piece in trails:
 		release_piece(piece)
@@ -27,6 +33,30 @@ func reset() -> void:
 
 func tick(dt: float) -> void:
 	chorus = maxf(0, chorus - dt)
+	fading = maxf(0,fading-dt)
+	var violet := game.roster.member(3)
+	if violet and violet.phase and not violet.dying:
+		fading = 5
+		if violet_path.is_empty() or violet_path.back().distance_to(violet.position)>0.38:
+			violet_path.append(violet.position)
+			if violet_path.size()>22:
+				violet_path.pop_front()
+			if game.expedition.has(14):
+				ink_step(violet.position,1.8)
+	elif fading<=0:
+		violet_path.clear()
+	var red := game.roster.member(0)
+	if shadow_dash and red and red.dash<=0:
+		shadow_dash = false
+		red.phase = false
+		resolve_phase(red)
+	var yellow := game.roster.member(1)
+	if game.helpers.available() and red and red.dash>0 and yellow and yellow.armed and not yellow.dying and red.position.distance_to(yellow.position)<0.86:
+		red.dash = 0
+		launch(red,yellow)
+		red.velocity.x = 8.5*red.rush_direction
+		red.velocity.y *= 1.08
+		game.toast("超载弹射")
 	if owner and (owner.dying or anchor.midpoint().distance_to(owner.position) > reach()+0.4):
 		unbind()
 	if line:
@@ -52,7 +82,24 @@ func tick(dt: float) -> void:
 			for mate in game.players:
 				piece.update_passage(mate)
 
+func ink_step(pos: Vector3, life: float) -> void:
+	var t := platform(pos.x-0.32,pos.y-0.34,0.64)
+	t.timer = life
+	t.trail_color = 3
+	trails.append(t)
+
+func fix_line(duration: float) -> void:
+	if line and line.enabled:
+		line.timer = duration
+		line.trail_color = 5
+		trails.append(line)
+		line = null
+
 func can_ink(p: Player) -> bool:
+	if game.helpers.available() and line and line.enabled and distance(p,line)<=brush():
+		return true
+	if game.helpers.available() and not violet_path.is_empty() and p.position.distance_to(violet_path.back())<=brush():
+		return true
 	for item in game.section.pieces:
 		if item.kind=="trace" and not item.lit and distance(p,item)<=brush():
 			return true
@@ -62,18 +109,28 @@ func can_ink(p: Player) -> bool:
 	return false
 
 func activate(p: Player) -> void:
+	if game.expedition.active:
+		game.expedition.abilities_used[p.index] = true
 	match p.index:
 		0:
 			if p.dash_ready or (p.wind and p.dash<=0):
 				if not p.dash_ready:
 					p.wind = false
-				var direction := game.controls.move_axis()
+				var direction := game.helpers.controller(p).move_axis()
 				if absf(direction) > 0.1:
 					p.facing = signf(direction)
 				p.dash_ready = false
 				p.rush_direction = p.facing
 				p.motion_phase = 0
 				p.dash = 0.16
+				if game.helpers.available():
+					for point in violet_path:
+						if point.distance_to(p.position)<0.7:
+							shadow_dash = true
+							p.phase = true
+							resolve_phase(p)
+							game.helpers.connect_pair(game.roster.member(3),p)
+							break
 				game.sound.play("rush",p.position.x,-12)
 				PlayerCosmetics.air_burst(p)
 		1:
@@ -82,6 +139,12 @@ func activate(p: Player) -> void:
 				p.charging = -2
 				Sfx.play("switch")
 		2:
+			if owner and anchor.kind=="swing" and game.helpers.available():
+				owner.gravity_dir *= -1
+				owner.up_direction = Vector3.UP*owner.gravity_dir
+				owner.velocity.y *= -1
+				game.helpers.connect_pair(p,owner)
+				return
 			var pool := nearest(p, ["water"], 2.4)
 			if pool or still_water:
 				still_water = not still_water
@@ -97,7 +160,7 @@ func activate(p: Player) -> void:
 					game.section.seal(pool.circuit)
 				Sfx.play("swap")
 			else:
-				game.controls.taps["flip"] = true
+				game.helpers.controller(p).taps["flip"] = true
 		3:
 			p.phase = not p.phase
 			game.sound.play("brush",p.position.x,-15,0.65 if p.phase else 1.2)
@@ -105,6 +168,18 @@ func activate(p: Player) -> void:
 			Sfx.play("switch", -3, 0.83 if p.phase else 1.12)
 		4:
 			var found := false
+			if game.helpers.available():
+				if line and line.enabled and distance(p,line)<=brush():
+					game.helpers.connect_pair(p,owner)
+					fix_line(6)
+					unbind()
+					found = true
+				if not violet_path.is_empty() and p.position.distance_to(violet_path.back())<=brush():
+					for point in violet_path:
+						ink_step(point,4)
+					violet_path.clear()
+					game.helpers.connect_pair(p,game.roster.member(3))
+					found = true
 			for item in game.section.pieces:
 				if item.kind == "trace" and not item.lit and distance(p, item) <= brush():
 					item.sparked = game.city_time
@@ -123,6 +198,8 @@ func activate(p: Player) -> void:
 				game.toast("靠近虚线或隐没的同伴，再描边")
 		5:
 			if owner:
+				if game.expedition.has(15):
+					fix_line(4)
 				unbind()
 				return
 			anchor = nearest(p, ["rope","swing","knot"], reach())
@@ -133,6 +210,7 @@ func activate(p: Player) -> void:
 			anchor.sparked = game.city_time
 			radius = p.position.distance_to(anchor.midpoint())
 			if anchor.kind == "rope":
+				game.helpers.note("bridge")
 				var left := minf(p.position.x, anchor.midpoint().x)
 				line = platform(left, anchor.global_position.y, maxf(absf(anchor.midpoint().x-p.position.x),0.01))
 				line.set_solid(p.is_on_floor() and not p.hidden_body() and line.width>0.01)
@@ -182,7 +260,11 @@ func distance(p: Player, item: CityPiece) -> float:
 	return Vector2(delta.x - clampf(delta.x,0,item.width),delta.y).length()
 
 func launch(p: Player, spring: Player) -> void:
-	p.velocity.y = GeometryDef.jump_v_for(6) / Geometries.UNIT_PX * top_jump()
+	if game.expedition.active:
+		game.expedition.helpers_used[spring.index] = true
+	p.velocity.y = GeometryDef.jump_v_for(6) / Geometries.UNIT_PX * top_jump() * spring.gravity_dir
+	game.helpers.connect_pair(spring,p)
+	game.helpers.note("catch")
 	p.spring_jump = true
 	p._air_jumps_left = 1
 	spring.armed = false
@@ -226,7 +308,7 @@ func platform(x: float, y: float, w: float) -> CityPiece:
 	return piece
 
 func trail(p: Player) -> void:
-	if game.era() < 27 or absf(p.run.fire_x - p.position.x) < 0.34:
+	if (game.era() < 27 and not game.expedition.has(13)) or absf(p.run.fire_x - p.position.x) < 0.34:
 		return
 	for paper in game.section.pieces:
 		if paper.kind!="cinder" or paper.lit:

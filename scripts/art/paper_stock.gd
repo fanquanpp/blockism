@@ -40,7 +40,7 @@ func _process(dt: float) -> void:
 	var playing: bool = game.running and not get_tree().paused
 	var origin := Vector2(0.736,0.44)
 	if game.running and game.paper.sky:
-		var sun := Vector2(800-145*(act%3),284)
+		var sun: Vector2 = game.paper.dial.position
 		origin = (game.paper.sky.position + sun*game.paper.sky.scale)/size.maxf(1.0)
 	if prev_pos!=origin:
 		prev_pos = origin

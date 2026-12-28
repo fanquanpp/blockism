@@ -10,6 +10,8 @@ var offset := Vector2.ZERO
 var extent := Vector2.ZERO
 var accent := PrintArt.RED
 var current_act := -1
+const Daylight = preload("res://scripts/art/daylight.gd")
+var dial: Daylight
 var sky: Node2D
 var layers: Array[Node2D] = []
 var reference_x := 0.0
@@ -36,6 +38,8 @@ func refresh() -> void:
 func build_sky(record: int, origin: float) -> void:
 	var act := PrintArt.act(record)
 	if current_act == act:
+		if game and game.chapter.active:
+			reference_x = origin
 		return
 	accent = Color(PrintArt.TINT[act])
 	current_act = act
@@ -44,6 +48,12 @@ func build_sky(record: int, origin: float) -> void:
 	sky.show_behind_parent = true
 	sky.draw.connect(PrintArt.world.bind(sky,record,act))
 	add_child(sky)
+	dial = Daylight.new()
+	dial.name = "Daylight"
+	dial.act = act
+	dial.dye = accent
+	sky.add_child(dial)
+	dial.update_time(0,SettingsManager.reduced_motion,quality)
 	reference_x = origin
 	layers.clear()
 	for i in PrintArt.PLANES.size():
@@ -114,7 +124,8 @@ func move_sky(shift: float, rise: float, time: float, veiled: bool) -> void:
 	tram.visible = quality>0 and not high and not veiled
 	var travel := 0.0 if quiet else time*54.0
 	tram.position = Vector2(wrapf(180+travel-shift*SCROLL[2],-730,2010)-solar.x,layers[2].position.y)
-	sun_at = sky.position+Vector2(800-145*(current_act%3),284)*sky.scale
+	dial.update_time(time,quiet,quality)
+	sun_at = sky.position+dial.position*sky.scale
 	shade.visible = quality>0 and not high
 	if shade.visible:
 		shade.size = extent
@@ -168,7 +179,7 @@ func _draw() -> void:
 		var back := screen(game.section.position-Vector3.RIGHT*0.95)
 		if back.x>-scale_px and back.x<extent.x+scale_px:
 			Inlays.arch(self,back,scale_px,0 if quiet else game.city_time,accent.lerp(PAPER,0.42),true,false,true,0)
-	var goal := game.index==33 or (game.expedition.active and game.expedition.cursor==7)
+	var goal := game.chapter.active or game.index==33 or (game.expedition.active and game.expedition.cursor==7)
 	var end := screen(game.section.position+Vector3(game.section.length+(-0.75 if goal else 1.45),0,0))
 	if not game.wells.inside and end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
 		var ready := game.index!=33 or game.section.opened("A")
@@ -176,11 +187,16 @@ func _draw() -> void:
 	if game.wells.inside:
 		near = [game.index]
 		game.well_art.shaft(self)
+	if game.chapter.active:
+		near = [game.index]
+		game.chapter.draw_room(self)
 	for idx in near:
-		var strip: CitySection = game.section if game.wells.inside else game.city.get_child(idx)
+		var strip: CitySection = game.section if game.wells.inside or game.chapter.active else game.city.get_child(idx)
 		for layer in strip.paint_layers:
 			for item: CityPiece in layer:
 				var at := screen(item.get_global_transform_interpolated().origin if item.kind=="mover" else item.global_position)
+				if game.chapter.active and game.chapter.stage==5 and item.kind=="lift":
+					continue
 				if item.kind=="fold":
 					var open := not item.circuit or strip.opened(item.circuit)
 					var burst := maxf(0,1.0-(game.city_time-item.sparked)*1.7) if item.sparked>=0 and not quiet else 0.0
@@ -193,7 +209,7 @@ func _draw() -> void:
 				if at.x > extent.x+pad or at.x+item.width*scale_px < -pad:
 					continue
 				paint(item,at,idx)
-	if not game.expedition.active:
+	if not game.expedition.active and not game.chapter.active:
 		game.well_art.doors(self)
 	var active := game.roster.leader()
 	if game.devices.footholds.has(active):
@@ -204,7 +220,15 @@ func _draw() -> void:
 		draw_circle(pin,3,PAPER)
 	for item in game.abilities.trails:
 		var a := screen(item.position)
-		draw_line(a,a+Vector2(item.width*scale_px,0),Color(PrintArt.RED,minf(1,item.timer*2)),6,true)
+		var tint := Geometries.get_def(item.trail_color).color if item.trail_color>=0 else PrintArt.RED
+		draw_line(a,a+Vector2(item.width*scale_px,0),Color(tint,minf(1,item.timer*2)),6,true)
+		if item.timer<1 and not quiet:
+			for j in 4:
+				var dot := a+Vector2(item.width*scale_px*j/4.0,(1-item.timer)*(8+j*4))
+				draw_rect(Rect2(dot,Vector2(3,3)),tint)
+	if game.abilities.fading>0 and game.helpers.available():
+		for point in game.abilities.violet_path:
+			draw_circle(screen(point),3,Color(Geometries.get_def(3).color,minf(0.7,game.abilities.fading)))
 	if game.abilities.anchor:
 		var a := screen(game.abilities.owner.position)
 		var b := screen(game.abilities.anchor.midpoint())

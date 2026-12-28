@@ -37,6 +37,7 @@ var started := false
 var error := ""
 var interval := 0.0
 var age := 0.0
+var sample_gap := 0.05
 var seq := 0
 var last_seq := 0
 var end_remote := 0
@@ -85,6 +86,7 @@ func open(server: bool, ip: String, code: int, route: int, port := PORT) -> void
 	target = Vector2.ZERO
 	actor_id = 0
 	sent_finish = false
+	sample_gap = 0.05
 	seq = 0
 	last_seq = 0
 	end_remote = 0
@@ -222,7 +224,14 @@ func poll(dt: float) -> void:
 		if kind==DONE:
 			if b[6]!=7 or value==0:
 				continue
+			# A reliable finish carries the clock, not a motion sample.
 			end_remote = value
+			remote_ms = value
+			last_seq = b.decode_u32(8)
+			age = 0
+			continue
+		if last_seq>0 and age>0.001:
+			sample_gap = lerpf(sample_gap,clampf(age,0.024,0.22),0.18)
 		age = 0
 		last_seq = b.decode_u32(8)
 		if b[6]!=part or b[5]!=actor_id or point.distance_to(target)>3:
@@ -231,4 +240,4 @@ func poll(dt: float) -> void:
 		actor_id = b[5]
 		remote_ms = value
 		target = point
-	rival = rival.lerp(target,1.0-exp(-dt*18.0))
+	rival = rival.lerp(target,1.0-exp(-dt/clampf(sample_gap,0.04,0.12)))

@@ -56,6 +56,7 @@ var _air_jumps_left := 0
 var _swap_buffer := 0.0
 var _swap_cd := 0.0
 var _swap_air := false
+var extra_flip := false
 var _was_on_floor := false
 var _jump_cut := false
 var _climbing := false
@@ -132,6 +133,14 @@ func _process(_delta: float) -> void:
 	body.scale = extent * Vector3(_squash_x, _squash_y, _squash_x) * shrink
 	# Anchor squash to the supporting face, including inverted gravity.
 	body.position.y = (body.scale.y-def.height_units())*0.5*gravity_dir if is_on_floor() else 0.0
+	var rest := 0.0
+	if Main.I and not SettingsManager.reduced_motion and not is_active and self!=Main.I.helpers.partner and not locked() and is_on_floor() and velocity.length()<0.15:
+		var leader := Main.I.roster.leader()
+		if leader and not _has_riders():
+			rest = clampf(leader.position.x-position.x,-1,1)*0.037
+			if index==1:
+				body.position.y += 0.025*pow(maxf(0,sin(Main.I.city_time*3.1)),4)
+	body.rotation.z = lerpf(body.rotation.z,-rest,1-exp(-_delta*8))
 	body.transparency = 1.0 - focus_alpha * opacity * (0.34 if hidden_body() else 1.0)
 	$Trail.emitting = not SettingsManager.reduced_motion and not dying \
 		and absf(velocity.x) > MovementTuning.I.run_speed * 0.012
@@ -150,12 +159,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if dying:
 		return
-	var controls := Main.I.controls
+	var controls := Main.I.helpers.controller(self)
+	var driven := is_active or self==Main.I.helpers.partner
 	silence = maxf(0, silence - dt)
 	outlined = maxf(0, outlined - dt)
-	if is_active and controls.take("skill") and silence <= 0:
+	if driven and controls.take("skill") and silence <= 0:
 		Main.I.abilities.activate(self)
-	var holding := is_active and controls.held("skill")
+	var holding := driven and controls.held("skill")
 	if index == 1 and not locked() and not hidden_body() and is_on_floor() and holding:
 		charging += dt*(2.0 if Main.I.expedition.has(3) else 1.0)
 		if charging >= 1.0:
@@ -165,16 +175,16 @@ func _physics_process(delta: float) -> void:
 		charging = 0
 	if locked():
 		sprinting = false
-		if is_active:
+		if driven:
 			controls.take("jump")
 		velocity = Vector3.ZERO
 		return
 	var vel := _planar_velocity()
-	var move_input := Vector2(controls.move_axis() if is_active else 0.0, 0.0)
-	sprinting = is_active and def.can_sprint and controls.running(Main.I.settings)
-	var jump_pressed := is_active and controls.take("jump")
-	var jump_held := is_active and controls.held("jump")
-	if index == 2 and is_active and controls.take("flip"):
+	var move_input := Vector2(controls.move_axis() if driven else 0.0, 0.0)
+	sprinting = driven and def.can_sprint and controls.running(Main.I.settings)
+	var jump_pressed := driven and controls.take("jump")
+	var jump_held := driven and controls.held("jump")
+	if index == 2 and driven and controls.take("flip"):
 		jump_pressed = true
 	move_input = move_input.limit_length()
 	input_x = move_input.x
@@ -211,6 +221,7 @@ func _physics_process(delta: float) -> void:
 	_swap_cd -= dt
 	_coyote -= dt
 	if on_ground:
+		extra_flip = def.can_swap and Main.I.expedition.has(16)
 		wind = Main.I.expedition.has(0) and dash<=0
 		dash_ready = dash <= 0
 		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(8) else 0.0)
@@ -236,6 +247,11 @@ func _physics_process(delta: float) -> void:
 		_climbing = false
 
 	var jump_power := def.jump_v * _overload_jump_ratio()
+	if _jump_buffer>0 and on_ground and Main.I.expedition.has(17):
+		for tile in Main.I.section.pieces:
+			if tile.kind=="trace" and tile.enabled and tile.touches(self):
+				jump_power *= 1.2
+				break
 	if _jump_buffer > 0.0 and def.can_jump:
 		if on_ground or _coyote > 0.0:
 
@@ -256,7 +272,9 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("jump2", 0.0, _note_pitch() * 1.26)
 			PlayerCosmetics.air_burst(self)
 	elif _swap_buffer > 0.0 and def.can_swap \
-			and (on_ground or _coyote > 0.0) and _swap_cd <= 0.0:
+			and (on_ground or _coyote > 0.0 or extra_flip) and _swap_cd <= 0.0:
+		if not on_ground and _coyote<=0:
+			extra_flip = false
 		vel = _perform_swap(vel)
 
 
@@ -327,6 +345,12 @@ func _physics_process(delta: float) -> void:
 				restitution *= MovementTuning.I.bounce_settle
 				if _swap_air:
 					restitution *= MovementTuning.I.swap_settle
+			if index==1 and Main.I.expedition.has(18):
+				for mate in Main.I.players:
+					if mate!=self and mate.is_on_floor() and not mate.locked() and not mate.dying and mate.position.distance_to(position)<2.0:
+						mate.velocity.y = 5.5*mate.gravity_dir
+						mate.spring_jump = true
+						PlayerCosmetics.air_burst(mate)
 			vel.y = -impact * restitution * gravity_dir
 			velocity.y = -vel.y / Geometries.UNIT_PX
 			_squash(0.72, 1.3)
@@ -340,7 +364,7 @@ func _physics_process(delta: float) -> void:
 		var col := get_slide_collision(i)
 		var collider := col.get_collider() as Player
 		if collider != null and col.get_normal().dot(up_direction) > 0.7 \
-				and gravity_dir > 0:
+				and (gravity_dir > 0 or (collider.armed and collider.gravity_dir<0)):
 			new_rider = collider
 			break
 	# A zero relative vertical step can omit the slide contact. Retain only an
@@ -376,7 +400,7 @@ func leaps_left() -> int:
 	return 2+int(Main.I.expedition.has(1)) if is_on_floor() or _coyote>0 else _air_jumps_left
 
 func has_leap() -> bool:
-	return leaps_left()>0 if def.can_jump else _swap_cd<=0 and (is_on_floor() or _coyote>0)
+	return leaps_left()>0 if def.can_jump else _swap_cd<=0 and (is_on_floor() or _coyote>0 or extra_flip)
 
 func _perform_swap(vel: Vector2) -> Vector2:
 	gravity_dir *= -1
@@ -447,7 +471,7 @@ func apply_speed_gate() -> void:
 	wind_start = Main.I.city_time
 	var cap := _target_multiplier(true) * MovementTuning.I.run_speed / Geometries.UNIT_PX
 	# The rail sets a faster cruising speed. Never push a parked partner off a switch.
-	var axis := Main.I.controls.move_axis() if is_active else 0.0
+	var axis := Main.I.helpers.controller(self).move_axis() if is_active or self==Main.I.helpers.partner else 0.0
 	if absf(axis)>0.1:
 		velocity.x = signf(axis)*maxf(absf(velocity.x) if signf(axis)==signf(velocity.x) else 0.0, cap*absf(axis))
 	if not was:
@@ -583,6 +607,7 @@ func recall_to(pos: Vector3, reviving := false) -> void:
 	velocity = Vector3.ZERO
 	gravity_dir = def.gravity_dir
 	up_direction = Vector3.UP * gravity_dir
+	extra_flip = false
 	_swap_air = false
 	_swap_buffer = 0.0
 	_swap_cd = 0.0

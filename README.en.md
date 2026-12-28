@@ -1,6 +1,8 @@
 # Blockism · Existence and Connection
 
-[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.13** · Godot 4.8 · Windows x64 / Android ARM64
+[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.14** · Godot 4.8 · Windows x64 / Android ARM64
+
+**[Discover Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**
 
 <p align="center">
   <img src="icon.png" width="112" alt="Blockism icon">
@@ -11,6 +13,12 @@ A group of misdrawn geometric companions follows the paths they leave for one an
 **BLOCKISM** is a constructivist side-scrolling puzzle platformer about existence and connection, told through paper, geometry, colour and sound. The campaign is fully playable offline, with no accounts or in-app purchases. Keyboard, gamepad and landscape touch controls are supported. Play in Simplified Chinese, English or Japanese.
 
 ![A rooftop in the paper city](docs/images/roof.jpg)
+
+## New in 0.99.14
+
+Play the seven shapes like an instrument on the cover. Each skyline follows the local clock. Select a fixed day or night in accessibility settings. Story Mode contains ten scenes and six interactive paper puzzles. Story text is in Chinese.
+
+Hold Q/E or LB/RB to choose a companion. Open Team tools with F2 to view statistics, undo a move or enable local co-op. Press Start on the second controller to join. The default P2 keys are J/L, I, K, U and O. Remap them under Keyboard → P2.
 
 ## Features
 
@@ -39,7 +47,7 @@ Keys 1–6 correspond to the companions above. Only those already present in the
 
 [Choose your Windows or Android build](README.md#downloads) · [All release files](https://github.com/fanquanpp/blockism/releases/latest)
 
-For a new Android install or an upgrade from the GitHub v0.70.0 APK, choose Android-arm64. Only previous Device testers need the Device variant. Keep the original app installed to protect local saves.
+The single Android ARM64 APK uses the Device signing key. The old standard APK and v0.70.0 cannot upgrade in place. Keep the original installation to protect your local save.
 
 To run from source, clone the project, import [project.godot](project.godot) into Godot 4.8 and press F5 after import.
 
@@ -67,7 +75,7 @@ Install export templates matching your editor version. For Windows and Android e
 | Toggle room plan in atlas | Tab | X | Room plan |
 | Recenter atlas | R | Y | Find my shaft |
 
-- Swap eight gameplay bindings in Gamepad mapping. Auto-run is independent for keyboard, controller and touch. Adjust pointer size and timeout in display settings.
+- Swap ten gameplay bindings in Gamepad mapping. Auto-run is independent for keyboard, controller and touch. Adjust pointer size and timeout in display settings.
 - The atlas tracks visited floors and shortcuts. The room plan shows platforms, companions and devices in your current section. Press B on the keyboard at an entrance for one of four illustrated passage guides. Stand by the downward arrow beneath the pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
 - Open 17 shortcuts from floor 5 of the later well to floor 3 of the previous one. Use recruited companions to unlock nine side passages. Return to earlier sections through a well to bring the indicated guest and open eight rooftop connections from above. Open routes persist per save slot.
 - Walk left through the mint arch at a campaign entrance to return to the previous exit. Fold gates also work in reverse. Recall resets the puzzle at the entrance. The pause menu lets you return to the furthest section you have visited. Challenge routes keep their original order.

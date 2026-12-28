@@ -16,7 +16,13 @@ const GIFTS := [
 	["护页","每段路首次失足免罚时。零失足目标仍会中断。"],
 	["长拍","连跳可间隔两秒半。从第三跳起，每跳减时半秒。"],
 	["双印","达成目标多减一秒半。同段也取得刻印，再多减一秒。"],
-	["合页","第一次打开每组机关减时半秒。每段至多三组，召回不会刷新。"]
+	["合页","第一次打开每组机关减时半秒。每段至多三组，召回不会刷新。"],
+	["余迹","红冲刺留下两秒可站立的纸带。"],
+	["浮墨","紫隐没时为同行者留下短暂的桥面。"],
+	["长线","橙松手后，绳桥继续保持四秒。"],
+	["反折","蓝每次离开地面后，可在空中再翻转一次。"],
+	["弹墨","在白描出的桥上起跳，获得额外弹力。"],
+	["震纸","黄落地反弹时，让身旁站稳的同伴一同跃起。"]
 ]
 var received := 0
 var reserves := 0
@@ -28,6 +34,13 @@ var notice := ""
 var notice_time := 0.0
 var handoffs: Array[int] = []
 var split_start := 0
+var helpers_used := {}
+var abilities_used := {}
+var ceiling := false
+var airborne := false
+var swaps := 0
+var recalls := 0
+var used := {}
 var goal := 0
 var goals_met := 0
 var clean_start := 0
@@ -79,7 +92,7 @@ func slot_file(i: int) -> String:
 	return base_path if i==0 else base_path+".%d"%i
 
 func has_journey(c: ConfigFile, i: int) -> bool:
-	return c.has_section("seen") or c.has_section("marks") or c.has_section("relay95") \
+	return c.has_section("chapter1") or c.has_section("seen") or c.has_section("marks") or c.has_section("relay95") \
 		or c.get_value("story","next",0)!=0 or c.get_value("story","complete",false) \
 		or FileAccess.file_exists(slot_file(i)+".today") or FileAccess.file_exists(slot_file(i)+".last")
 
@@ -363,7 +376,22 @@ func begin_goal() -> void:
 	clean_start = falls
 	streak = 0
 	speed_chain = 0
-	goal = (course+cursor)%3
+	swaps = 0
+	recalls = 0
+	used = {game.roster.leader().index:true}
+	helpers_used.clear()
+	abilities_used.clear()
+	ceiling = false
+	airborne = false
+	goal = (course+cursor)%10
+	if goal==6 and game.players.size()<3:
+		goal = 4
+	if goal==7 and 2 not in game.section.cast:
+		goal = 3
+	if goal==8 and 0 not in game.section.cast:
+		goal = 0
+	if goal in [4,5,6,9] and game.players.size()<2:
+		goal = 3
 	if goal==2:
 		var runner := false
 		for id in game.section.cast:
@@ -371,6 +399,40 @@ func begin_goal() -> void:
 				runner = true
 		if not runner:
 			goal = 0
+
+func observe() -> void:
+	var p := game.roster.leader()
+	if not active or not p or p.dying or goal not in [7,8,9]:
+		return
+	if p.index==2 and p.gravity_dir<0 and p.is_on_floor():
+		ceiling = true
+	if p.index==0 and p.dash>0 and not p.is_on_floor():
+		airborne = true
+	if goal!=9 or not helpers_used.is_empty():
+		return
+	if p.rider_of:
+		helpers_used[p.rider_of.index] = true
+	if game.abilities.line and game.abilities.line.enabled and p!=game.abilities.owner and game.abilities.line.touches(p):
+		helpers_used[5] = true
+	for item in game.section.pieces:
+		if item.occupants and item.kind in ["relay","pad","gravity","pigment","ghost","scale","trace","keys","stamp"]:
+			for member in game.players:
+				if item.occupants & (1<<member.index):
+					helpers_used[member.index] = true
+
+func met_goal() -> bool:
+	match goal:
+		0: return clean_start==falls
+		1: return seals.has(game.index)
+		2: return streak>=3
+		3: return recalls==0
+		4: return used.size()==game.players.size()
+		5: return swaps<=game.players.size()*3
+		6: return abilities_used.size()>=3
+		7: return ceiling
+		8: return airborne
+		9: return not helpers_used.is_empty()
+	return false
 
 func baton() -> bool:
 	return (cursor%2==0)==link.host
@@ -386,7 +448,7 @@ func team_score() -> int:
 func advance() -> void:
 	receive_aid()
 	update_bonuses()
-	if [clean_start==falls,seals.has(game.index),streak>=3][goal]:
+	if met_goal():
 		goals_met+=1
 		bonus+=goal_bonus()
 		announce("目标达成   −%.1f 秒"%(goal_bonus()*0.001))
@@ -404,15 +466,24 @@ func advance() -> void:
 		rng.seed = course*31+cursor
 		picks.clear()
 		var pool := [1,6,8,9,10,11]
+		var extra := []
 		for n in route.slice(cursor+1):
 			var future: CitySection = game.city.get_child(n)
 			for id in future.cast:
 				match id:
-					0: pool.append(0)
-					1: pool.append(3)
+					0:
+						pool.append(0)
+						extra.append(13)
+					3: extra.append(14)
+					1:
+						pool.append(3)
+						extra.append(18)
+					2: extra.append(16)
 					5: pool.append(4)
 			for obj in future.pieces:
 				if obj.circuit and obj.kind in ["lift","pad","door","fold","ghost","stamp","bellows","chime","relay","scale"]: pool.append(12)
+				if obj.kind=="rope": extra.append(15)
+				if obj.kind=="trace": extra.append(17)
 				if obj.kind in ["timed","eye"]: pool.append(2)
 				if obj.kind in ["memory","veil"]: pool.append(5)
 				if obj.kind in ["trace","negative"]: pool.append(7)
@@ -424,7 +495,12 @@ func advance() -> void:
 			for i in GIFTS.size():
 				if i not in unique and i not in perks:
 					unique.append(i)
+		# Keep the first two seeded choices stable for existing routes.
 		while picks.size()<3:
+			if picks.size()==2:
+				for id in extra:
+					if id not in unique and id not in perks and id not in picks:
+						unique.append(id)
 			picks.append(unique.pop_at(rng.randi_range(0,unique.size()-1)))
 		phase = "draft"
 		book.focus = 0
@@ -520,9 +596,13 @@ func _draw() -> void:
 	Ink.text(self,at+Vector2(width-29,24),str(seals.size()),16,Ink.GOLD,true)
 	if ready_time>0:
 		Ink.center(self,area.get_center(),str(ceili(ready_time)),78,Ink.GOLD,true)
-	var mission: String = ["零失足","取刻印","三连跳"][goal]
+	var mission: String = ["零失足","取刻印","三连跳","不召回","全员接力 %d/%d"%[used.size(),game.players.size()],"换人 %d/%d"%[swaps,game.players.size()*3],"三色能力 %d/3"%abilities_used.size(),"倒挂触顶","空中横冲","协助同伴"][goal]
+	if goal>=6 and met_goal():
+		mission += "  ·  达成"
 	if goal==0 and clean_start!=falls:
 		mission = "已失足"
+	if goal==3 and recalls>0:
+		mission = "已召回"
 	if in_race:
 		mission += ("   对方 %d/8"%(link.part+1) if link.connected else "   离线")
 		if link.connected and baton():
@@ -543,5 +623,5 @@ func _draw() -> void:
 	if link.connected and link.part==cursor and link.end_remote==0:
 		var p := Vector3(game.section.position.x+link.rival.x,link.rival.y,0)
 		var loc: Vector2 = game.paper.screen(p)
-		Ink.actor(self,link.actor_id,loc,Geometries.get_def(link.actor_id).height_units()*game.paper.scale_px,Color(Ink.MINT,0.58))
-		Ink.center(self,loc-Vector2(0,47),"对方",16,Ink.MINT,true,80)
+		Ink.actor(self,link.actor_id,loc,Geometries.get_def(link.actor_id).height_units()*game.paper.scale_px,Color(Ink.MINT,0.58*(1-smoothstep(0.45,2.0,link.age))))
+		Ink.center(self,loc-Vector2(0,47),"等待同步" if link.age>0.55 else "对方",16,Ink.MINT,true,106)
