@@ -603,10 +603,6 @@
   "Journal",
   "旅の記録"
  ],
- "起跳后再跳一次，贴墙按住跳跃向上爬。轻点能力沿输入方向横冲，空中也能用，落地恢复。六位同伴使用触屏摇杆时默认自动疾跑。": [
-  "Jump again in midair. Hold Jump against a wall to climb. Tap Ability to dash. Auto sprint applies to all six on touch.",
-  "空中でもう一度跳べる。壁でジャンプ長押しで登る。能力でダッシュ。タッチ操作では全員が自動で走る。"
- ],
  "站在黄的头顶再起跳，越过高墙。遇到火线时，从上方冲刺点火，让橙接力。": [
   "Jump off Yellow to clear high walls. Dash above fire trails and switch to Orange to keep them lit.",
   "黄の頭から跳んで高い壁を越える。火の道の上でダッシュし橙に交代。"
@@ -1339,9 +1335,13 @@
   "Start Journey",
   "旅を始める"
  ],
- "旅程选项": [
-  "Journeys",
-  "旅の選択"
+ "手柄映射": [
+  "Gamepad mapping",
+  "パッド割り当て"
+ ],
+ "左右换键，按键自动互换。菜单操作不变。": [
+  "Left and right swap bindings. Menu controls stay fixed.",
+  "左右でボタンを交換。メニュー操作は変わりません。"
  ],
  "游戏设置": [
   "Settings",
@@ -5082,5 +5082,105 @@
  "每格代表一层，亮格表示已到达": [
   "One bar per floor. Lit bars show visited floors.",
   "各マスは1階分。到達した階は点灯します。"
+ ],
+ "存档与挑战": [
+  "Saves & Challenges",
+  "セーブと挑戦"
+ ],
+ "挑战路线": [
+  "Challenge route",
+  "挑戦ルート"
+ ],
+ "房间总览": [
+  "Room plan",
+  "部屋の全体図"
+ ],
+ "机关": [
+  "Devices",
+  "仕掛け"
+ ],
+ "危险": [
+  "Hazards",
+  "危険"
+ ],
+ "红圈为当前角色，三角为危险，圆点为通道": [
+  "Red ring · leader     Triangle · hazard     Dot · passage",
+  "赤い輪は操作中の仲間、三角は危険、丸は通路"
+ ],
+ "按住慢走": [
+  "Hold to walk",
+  "長押しで歩く"
+ ],
+ "键盘自动疾跑": [
+  "Keyboard auto-run",
+  "キーボードの自動ダッシュ"
+ ],
+ "手柄自动疾跑": [
+  "Gamepad auto-run",
+  "パッドの自動ダッシュ"
+ ],
+ "长按连续浏览": [
+  "Hold to scroll",
+  "長押しで連続移動"
+ ],
+ "手柄按键提示": [
+  "Gamepad prompts",
+  "ボタンガイド"
+ ],
+ "使用图形键标": [
+  "Symbol buttons",
+  "図形のボタン表示"
+ ],
+ "指针大小": [
+  "Pointer size",
+  "カーソルの大きさ"
+ ],
+ "自动隐藏指针": [
+  "Hide idle pointer",
+  "カーソルを自動で隠す"
+ ],
+ "指针停留时间": [
+  "Pointer timeout",
+  "非表示までの時間"
+ ],
+ "调整折纸指针大小。箭头尖端为点击位置。": [
+  "Resize the folded pointer. Click with the tip.",
+  "折り紙のカーソルを拡大・縮小します。先端でクリックします。"
+ ],
+ "静止时隐藏，移动鼠标后重新显示。": [
+  "Hide the pointer when idle. Move the mouse to show it.",
+  "停止中は隠し、マウスを動かすと再表示します。"
+ ],
+ "自动隐藏前等待的秒数。": [
+  "Seconds before the pointer fades from view.",
+  "カーソルが消えるまでの秒数です。"
+ ],
+ "移动时自动疾跑，按住疾跑键可慢走。关闭后按住疾跑键加速。": [
+  "Run by default and hold Sprint to walk. Turn off to hold Sprint to run.",
+  "移動中は自動で走り、ダッシュキーを押すと歩きます。オフでは押すと走ります。"
+ ],
+ "推满左摇杆或按方向键疾跑。轻推慢走，按住右扳机可切换速度。": [
+  "Tilt fully or use the D-pad to run. Tilt lightly to walk. Hold the right trigger to change pace.",
+  "左スティックを倒すか方向キーで走り、軽く倒すと歩きます。右トリガーで速度を変更。"
+ ],
+ "按住方向键或左摇杆连续选择，确认和返回只触发一次。": [
+  "Hold the D-pad or stick to browse. Confirm and Back never repeat.",
+  "方向キーか左スティックの長押しで連続選択。決定と戻るは一度だけ有効です。"
+ ],
+ "按当前页面显示手柄操作提示。": [
+  "Show controller prompts for the current screen.",
+  "現在の画面に合わせて操作ガイドを表示します。"
+ ],
+ "切换字母与图形按键提示，按键位置不变。": [
+  "Switch between letters and symbols without changing the controls.",
+  "操作を変えずに文字と図形の表示を切り替えます。"
+ ],
+ "进入游戏后自动收起底部操作说明。": [
+  "Hide the bottom controls after play begins.",
+  "プレイ開始後に下部のガイドを隠します。"
+ ],
+ "起跳后再跳一次，贴墙按住跳跃向上爬。轻点能力沿输入方向横冲，空中也能用，落地恢复。自动疾跑可在设置中调整。": [
+  "Jump twice. Hold Jump against a wall to climb. Tap Ability to dash in the air or on the ground. Adjust auto-run in settings.",
+  "二段ジャンプ。壁際でジャンプを長押しすると登れる。能力で空中でも突進できる。自動ダッシュは設定で変更可能。"
  ]
 }

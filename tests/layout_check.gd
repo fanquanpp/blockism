@@ -47,6 +47,11 @@ func run() -> void:
 		if action=="atlas":
 			ui.trigger("well_0")
 			await snap("origin")
+			ui.navigate(KEY_TAB)
+			check(ui.room_view,"room plan")
+			await snap("room")
+			ui.navigate(KEY_TAB)
+			check(not ui.room_view,"return to atlas")
 			ui.trigger("locate")
 			check(net.selected==net.district(),"map recenter")
 		await snap(action)

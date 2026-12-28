@@ -1,5 +1,6 @@
 extends RefCounted
 const Art = preload("res://scripts/art/passage_ink.gd")
+const Plan = preload("res://scripts/art/room_plan.gd")
 const Well = preload("res://scripts/world/wells.gd")
 const D := Ink.NIGHT
 const W := Ink.PAPER
@@ -120,7 +121,7 @@ func hud(ui) -> void:
 
 func node_pos(n: int, extra: float) -> Vector2:
 	var row := floori(n/6.0)
-	return Vector2(115-extra+(n%6 if row%2==0 else 5-n%6)*(126+extra/5),506-142*row)
+	return Vector2(132-extra+(n%6 if row%2==0 else 5-n%6)*(119+extra/5),506-142*row)
 
 func known(net, n: int) -> bool:
 	if n==net.district() or net.visited(n):
@@ -134,61 +135,93 @@ func atlas(ui) -> void:
 	var game: Main = ui.game
 	var net := game.wells
 	var pick := net.selected
-	ui.paper_header("井道图","SHAFT   ATLAS")
+	ui.paper_header("房间总览" if ui.room_view else "井道图","ROOM   PLAN" if ui.room_view else "SHAFT   ATLAS")
+	if not game.expedition.active:
+		ui.chip(Rect2(825,41,208,65),"井道图" if ui.room_view else "房间总览","room",true)
+	if ui.room_view:
+		Plan.draw(ui,game)
+		return
 	var totals := counts(net)
 	for j in 4:
-		var x: float = 326-ui.rail_extra+j*(173+ui.rail_extra/4)
-		Ink.text(ui,Vector2(x,81),["已到达","近路","侧门","天窗"][j],17,DIM,false,88)
-		Ink.text(ui,Vector2(x+91,81),"%02d / %02d"%[totals[j],[18,17,9,8][j]],17,W,true,74)
+		var x: float = 291-ui.rail_extra+j*(131+ui.rail_extra/4)
+		Ink.text(ui,Vector2(x,64),["已到达","近路","侧门","天窗"][j],16,DIM,false,119)
+		Ink.text(ui,Vector2(x,96),"%02d / %02d"%[totals[j],[18,17,9,8][j]],21,M if totals[j] else W,true,114)
+	var sheet := Rect2(63-ui.rail_extra,151,737+ui.rail_extra,431)
+	Plan.sheet(ui,sheet)
+	# The route is a single folded strip. Cutouts indicate a missing connection.
 	for i in 17:
-		var a := node_pos(i,ui.rail_extra)
-		var b := node_pos(i+1,ui.rail_extra)
+		var a := node_pos(i,ui.rail_extra)-Vector2(0,13)
+		var b := node_pos(i+1,ui.rail_extra)-Vector2(0,13)
+		if a.x==b.x:
+			var side := -1 if a.x<400 else 1
+			var elbow := Vector2(side*59,0)
+			var link_color := Plan.TEAL if net.connected(net.latch(i)) else Color("a99e8b")
+			ui.draw_line(a,a+elbow,link_color,10)
+			ui.draw_line(b,b+elbow,link_color,10)
+			a += elbow
+			b += elbow
 		var mid := (a+b)/2
-		var gap := (b-a).normalized()*4
-		if net.connected(net.latch(i)):
-			ui.draw_line(a,b,M,5)
-		else:
-			ui.draw_line(a,mid-gap,Color("52596a"),4)
-			ui.draw_line(mid+gap,b,Color("52596a"),4)
+		var dir := (b-a).normalized()
+		var off := dir.orthogonal()*7
+		var tint := Plan.TEAL if net.connected(net.latch(i)) else Color("a99e8b")
+		ui.draw_line(a,b,tint,9 if a.x==b.x else 14)
+		if not net.connected(net.latch(i)):
+			ui.draw_line(mid-dir*3,mid+dir*3,Plan.BONE,14)
+		ui.draw_colored_polygon(PackedVector2Array([mid+dir*9,mid-dir*3+off,mid-dir*3-off]),Plan.BONE)
 	var route := net.link(pick)
 	var other: int = route[1] if route[0]==pick else route[0]
 	var role: int = route[2]
 	var paired := net.connected(net.wing_key(pick)) or (net.visited(pick) and known(net,other))
 	for i in 18:
 		var pt := node_pos(i,ui.rail_extra)
-		var r := Rect2(pt-Vector2(52,49),Vector2(104,98))
+		var r := Rect2(pt-Vector2(50,49),Vector2(100,98))
 		var key := "well_"+str(i)
 		var here := i==net.district()
 		var seen := known(net,i)
-		var tone := D if i==pick else (W if seen else Color("818896"))
-		var paper := Color("333d4b") if seen else Color("1c212c")
-		ui.facet(r,W if i==pick else (Color("454f60") if ui.hot==key else paper),i==pick)
+		var active := i==pick
+		var paint := Plan.RUST if here else (Plan.TEAL if seen else Color("b7ab93"))
+		if active or ui.hot==key:
+			var rect := r.grow(5)
+			ui.draw_rect(rect,D if active else Color(D,0.12))
+			ui.draw_colored_polygon(PackedVector2Array([rect.position,rect.position+Vector2(20,0),rect.position+Vector2(0,20)]),G)
+		var tone := W if active else D
+		var center := pt-Vector2(0,13)
+		var top := center-Vector2(0,31)
+		var bottom := center+Vector2(0,26)
+		var wing := Vector2(38,0)
+		ui.draw_colored_polygon(PackedVector2Array([center-wing,top,center+wing,bottom]),paint)
+		ui.draw_colored_polygon(PackedVector2Array([center-wing,top,bottom]),paint.darkened(0.23))
+		ui.draw_colored_polygon(PackedVector2Array([center-wing,center+wing,bottom]),Color(D,0.15))
 		if here:
-			ui.draw_rect(Rect2(r.position,Vector2(6,98)),G)
-			ui.draw_colored_polygon(PackedVector2Array([pt+Vector2(-9,-65),pt+Vector2(9,-65),pt+Vector2(0,-54)]),G)
-		Ink.center(ui,pt-Vector2(0,21),"%02d"%(i+1),26,tone,true,80)
-		Ink.center(ui,pt+Vector2(0,9),Well.NAMES[i] if seen else "—",17,tone,true,90)
+			ui.draw_arc(center,28,0,TAU,40,G if active else Plan.RUST,3,true)
+		Ink.center(ui,center,"%02d"%(i+1),21,W if seen else D,true,45)
+		Ink.center(ui,pt+Vector2(0,26),Well.NAMES[i] if seen else "—",17,tone,true,102)
 		for f in 6:
 			var lit := net.reached(i*6+f)
-			var tint := (Color("24746c") if i==pick else M) if lit else Color(tone,0.21)
-			ui.draw_rect(Rect2(pt.x-41+14*f,pt.y+30,12,5),tint)
+			var tint := (M if active else Plan.TEAL) if lit else Color(tone,0.19)
+			ui.draw_rect(Rect2(pt.x-41+14*f,pt.y+41,12,5),tint)
 		if paired and i==other:
 			ui.draw_circle(pt+Vector2(36,-37),14,D)
 			Ink.actor(ui,role,pt+Vector2(36,-37),20)
 		ui.register(r,key)
 	details(ui,game,pick,other,role,paired)
 	ui.divider()
-	ui.draw_rect(Rect2(63-ui.rail_extra,636,6,24),G)
+	ui.draw_circle(Vector2(66-ui.rail_extra,648),9,Plan.RUST)
 	Ink.text(ui,Vector2(82-ui.rail_extra,655),"当前位置",18,W,true,150)
 	ui.draw_line(Vector2(248-ui.rail_extra,647),Vector2(284-ui.rail_extra,647),M,5)
 	Ink.text(ui,Vector2(296-ui.rail_extra,655),"双向通行",18,W,true,148)
 	Ink.text(ui,Vector2(458-ui.rail_extra,655),"每格代表一层，亮格表示已到达",18,DIM,false,480)
 	ui.chip(Rect2(981,620,226,61),"定位当前井","locate")
+	if not ui.touch() and not ui.pad:
+		Ink.center(ui,Vector2(928,116),"Tab",14,DIM)
+		Ink.center(ui,Vector2(1094,691),"R",14,DIM)
 
 func details(ui, game: Main, pick: int, other: int, role: int, paired: bool) -> void:
 	var net := game.wells
 	var seen := known(net,pick)
 	ui.facet(Rect2(827,151,380,431),Color("232a36"))
+	PrintArt.face(ui,[827,151,1084,151,1024,209,827,209],Color("393747"))
+	PrintArt.face(ui,[827,151,912,151,879,209,827,209],Plan.RUST)
 	var title: String = Well.NAMES[pick] if seen else "未抵达"
 	Ink.text(ui,Vector2(849,194),"%02d"%(pick+1),24,G,true)
 	Ink.text(ui,Vector2(902,194),title,24,W,true,280)

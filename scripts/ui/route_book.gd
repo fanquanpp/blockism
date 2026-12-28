@@ -260,7 +260,7 @@ func draw(ui) -> void:
 	if mode!=xp.phase:
 		mode = xp.phase
 		focus = 0
-	var top := "旅程选项"
+	var top := "挑战路线" if game.running else "存档与挑战"
 	match xp.phase:
 		"seed": top = "同路挑战"
 		"files": top = "旅程存档"

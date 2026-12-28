@@ -1,0 +1,31 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- wix build -arch x64 -d Version=0.99.13 -d Bin=... -d Icon=... tools/windows.wxs -->
+  <Package Name="Blockism" Manufacturer="Blockism" Version="$(Version)"
+           UpgradeCode="44F68184-FA34-41D2-AD4B-F599E3963998" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Blockism is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="Blockism.exe" SourceFile="$(Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="Blockism.exe" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="GamePrograms" Name="Programs">
+        <Directory Id="INSTALLDIR" Name="Blockism">
+          <Component Id="Game" Guid="6D207049-4BA8-4D34-A4DE-12288D15A27E">
+            <File Id="GameExe" Source="$(Bin)\Blockism.exe" />
+            <RegistryValue Root="HKCU" Key="Software\Blockism" Name="InstallPath" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
+            <RemoveFolder Id="GameFolder" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenu" Guid="D0738C41-2E65-41D1-B4E0-220A6DC68FC8">
+        <Shortcut Id="Launch" Name="Blockism" Target="[#GameExe]" WorkingDirectory="INSTALLDIR" />
+        <RegistryValue Root="HKCU" Key="Software\Blockism" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Main">
+      <ComponentRef Id="Game" />
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+  </Package>
+</Wix>

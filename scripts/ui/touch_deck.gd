@@ -70,7 +70,7 @@ func layout(bounds: Rect2) -> void:
 	saved_layout = custom
 	safe = bounds
 	var s := safe.size
-	var edge := [Vector2(163,s.y-119),s-Vector2(123,137),s-Vector2(255,94),Vector2(s.x-95,s.y*0.395),Vector2(61,56),Vector2(s.x-61,56),Vector2(s.x-139,56),s-Vector2(252,211),Vector2(s.x-217,56),Vector2(s.x-295,56)]
+	var edge := [Vector2(163,s.y-119),s-Vector2(123,137),s-Vector2(255,94),Vector2(s.x-95,s.y*0.395),Vector2(61,56),Vector2(s.x-61,56),Vector2(s.x-155,56),s-Vector2(252,211),Vector2(s.x-233,56),Vector2(s.x-311,56)]
 	var factor := minf(1.0,minf(s.y/720.0,s.x/1130.0))
 	for i in NAMES.size():
 		var key: String = NAMES[i]
@@ -316,8 +316,6 @@ func draw(g, edit: bool) -> void:
 	var p: Player = null if edit else g.game.roster.leader()
 	show_sprint = edit or (p and p.def.can_sprint and not prefs.option("touch_sprint"))
 	for key in ["jump","skill","recall","pause","book","sprint","atlas","help"]:
-		if key=="atlas" and not edit and g.game.expedition.active:
-			continue
 		if key=="sprint" and not show_sprint:
 			continue
 		at = positions[key]

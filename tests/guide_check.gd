@@ -79,7 +79,11 @@ func start() -> void:
 	game.controls.release("test")
 	game.controls.axis = -1
 	await physics_frame
-	verify(not red.sprinting,"pad overrides touch")
+	verify(red.sprinting,"full stick auto run")
+	game.settings.change("pad_run",false)
+	await physics_frame
+	await physics_frame
+	verify(not red.sprinting,"manual pad overrides touch")
 	game.controls.axis = 0
 	deck.release(7)
 	await physics_frame

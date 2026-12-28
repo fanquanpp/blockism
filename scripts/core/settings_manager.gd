@@ -4,6 +4,8 @@ extends RefCounted
 const Save = preload("res://scripts/journey/progress.gd")
 const PATH := "user://city.cfg"
 const DEFAULTS := {
+	"key_run":true,"pad_run":true,"pad_repeat":true,"pad_hints":true,"pad_symbols":false,
+	"cursor_size":1.0,"cursor_hide":true,"cursor_time":2.0,
 	"music": 0.8, "sfx": 0.8, "reduce": false, "contrast": false, "reveal": false,
 	"echo": true, "notes": true, "touch": false, "lefty": false, "size": 1.0,
 	"alpha": 0.8, "fixed": false, "touch_sprint": true, "fullscreen": false, "muted": false,
@@ -14,6 +16,7 @@ const DEFAULTS := {
 const RESOLUTIONS := [Vector2i(960,540),Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)]
 const CAPS := [0,30,60,90,120,144,165,240]
 const RANGES := {
+	"cursor_size":[0.65,2.0,0.05],"cursor_time":[0.5,5.0,0.5],
 	"ui_scale":[0.8,1.05,0.05],
 	"size":[0.8,1.2,0.1],"alpha":[0.4,1.0,0.1],"deadzone":[0.05,0.40,0.05],
 	"reading":[0.8,2.0,0.2],"text_scale":[0.9,1.3,0.1],"music":[0,1,0.05],"master":[0,1,0.05],"sfx":[0,1,0.05]

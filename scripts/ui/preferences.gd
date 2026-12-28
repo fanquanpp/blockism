@@ -3,14 +3,17 @@ extends RefCounted
 const NAMES := ["显示与画质","声音","操作手感","触屏布局","辅助功能","键盘映射"]
 const ICONS := ["floor","keys","speed","pad","eye","jump"]
 const GROUPS := [
-	["window_mode","resolution","quality","frames","vsync","ui_scale"],
+	["window_mode","resolution","quality","frames","vsync","ui_scale","cursor_size","cursor_hide","cursor_time"],
 	["master","music","sfx","muted","idle_mute"],
-	["deadzone","swap_buttons","stick_nav","auto_hide"],
+	["deadzone","pad_layout","stick_nav","auto_hide","key_run","pad_run","pad_repeat","pad_hints","pad_symbols"],
 	["touch","lefty","fixed","touch_sprint","size","alpha","layout"],
 	["notes","text_scale","contrast","reveal","echo","reduce","reading"],
 	SettingsManager.KEY_PAGES[0]
 ]
 const LABEL := {
+	"pad_layout":"手柄映射",
+	"cursor_size":"指针大小","cursor_hide":"自动隐藏指针","cursor_time":"指针停留时间",
+	"key_run":"键盘自动疾跑","pad_run":"手柄自动疾跑","pad_repeat":"长按连续浏览","pad_hints":"手柄按键提示","pad_symbols":"使用图形键标",
 	"window_mode":"窗口模式","resolution":"窗口分辨率","quality":"渲染品质","frames":"帧率上限","vsync":"垂直同步","ui_scale":"菜单缩放",
 	"master":"主音量","music":"音乐","sfx":"交互与环境音","muted":"静音","idle_mute":"切到后台时静音",
 	"deadzone":"手柄摇杆死区","swap_buttons":"互换手柄跳跃与能力","stick_nav":"左摇杆浏览菜单","auto_hide":"自动隐藏按键提示",
@@ -21,6 +24,15 @@ const LABEL := {
 	"alt_left":"向左 · 备用","alt_right":"向右 · 备用","alt_jump":"跳跃 / 翻转 · 备用 1","alt_up":"跳跃 / 翻转 · 备用 2","alt_next":"下一个同伴 · 备用"
 }
 const NOTES := {
+	"pad_layout":"左右换键，按键自动互换。菜单操作不变。",
+	"cursor_size":"调整折纸指针大小。箭头尖端为点击位置。",
+	"cursor_hide":"静止时隐藏，移动鼠标后重新显示。",
+	"cursor_time":"自动隐藏前等待的秒数。",
+	"key_run":"移动时自动疾跑，按住疾跑键可慢走。关闭后按住疾跑键加速。",
+	"pad_run":"推满左摇杆或按方向键疾跑。轻推慢走，按住右扳机可切换速度。",
+	"pad_repeat":"按住方向键或左摇杆连续选择，确认和返回只触发一次。",
+	"pad_hints":"按当前页面显示手柄操作提示。",
+	"pad_symbols":"切换字母与图形按键提示，按键位置不变。",
 	"window_mode":"游戏中按 %s 可在窗口与全屏间切换。",
 	"resolution":"调整后进入窗口模式，过大的窗口会按屏幕等比缩小。",
 	"quality":"省电降低渲染负担，精细增强边缘抗锯齿与纸面细节。",
@@ -30,7 +42,7 @@ const NOTES := {
 	"master":"同时控制配乐、机关、纸张与环境声音。","music":"调整配乐音量。","sfx":"包括跳跃、同伴、机关与城市里的声音。",
 	"muted":"保留音量设置，关闭所有声音。","idle_mute":"切回游戏时自动恢复原来的音量。",
 	"deadzone":"摇杆松手后仍会移动时，请调高数值。","swap_buttons":"菜单确认键保持不变。","stick_nav":"关闭后，仍可用方向键在菜单中移动。",
-	"auto_hide":"移动后收起按键说明。使用手柄时隐藏鼠标按钮。",
+	"auto_hide":"进入游戏后自动收起底部操作说明。",
 	"touch":"在电脑上显示触屏布局。使用手柄时自动收起。","lefty":"镜像摇杆、动作键与同伴位置。",
 	"touch_sprint":"所有同伴使用触屏摇杆时自动疾跑，小幅移动可慢走。关闭后显示独立疾跑键。",
 	"fixed":"关闭后，在移动区域按下即可放置摇杆。","size":"摇杆、同伴与动作键将一起调整。","alpha":"调低数值可以让更多场景透过按钮。",
@@ -118,7 +130,7 @@ func actions() -> Array:
 		return SettingsManager.KEY_PAGES[key_page]
 	var list: Array = GROUPS[group].duplicate()
 	if OS.has_feature("mobile"):
-		for key in ["resolution","window_mode","vsync","touch"]:
+		for key in ["resolution","window_mode","vsync","touch","cursor_size","cursor_hide","cursor_time","key_run"]:
 			list.erase(key)
 	return list
 
@@ -147,6 +159,8 @@ func reset(g) -> void:
 		for key in actions():
 			if s.cfg.has_section_key("access",key):
 				s.cfg.erase_section_key("access",key)
+		if group==2 and s.cfg.has_section_key("access","swap_buttons"):
+			s.cfg.erase_section_key("access","swap_buttons")
 		if group==0:
 			s.cfg.set_value("access","fullscreen",false)
 			s.cfg.set_value("access","window_mode",0)
@@ -233,8 +247,10 @@ func step(g, key: String, direction: int) -> void:
 func label(s: SettingsManager, key: String) -> String:
 	if key in SettingsManager.KEY_DEFAULTS:
 		return s.binding(key)
-	if key=="layout":
+	if key in ["layout","pad_layout"]:
 		return "编辑"
+	if key=="cursor_time":
+		return "%.1f s"%s.option(key)
 	var v = s.option(key)
 	if key in CHOICES:
 		return CHOICES[key][v]
@@ -258,7 +274,8 @@ func draw(g) -> void:
 		for i in KEY_TABS.size():
 			g.chip(Rect2(396+i*206,47,194,53),KEY_TABS[i],"keypage"+str(i),key_page==i)
 	elif not g.touch():
-		Ink.text(g,Vector2(594,82),shortcut,18,Ink.MUTED)
+		if not g.pad or s.option("pad_hints"):
+			Ink.text(g,Vector2(536,82),g.controller.legend(g,shortcut) if g.pad else shortcut,18,Ink.MUTED,false,494)
 	if OS.has_feature("pc") and group==0 and DisplayServer.get_name()!="headless":
 		var window := DisplayServer.window_get_size()
 		Ink.text(g,Vector2(65-g.rail_extra,64+count()*68+112),"当前窗口    %d × %d"%[window.x,window.y],16,Ink.MUTED)

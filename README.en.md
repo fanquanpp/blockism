@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[简体中文](README.md) · Current source **0.99.12** · Godot 4.8 · Windows x64 / Android ARM64
+[简体中文](README.md) · Current source **0.99.13** · Godot 4.8 · Windows x64 / Android ARM64
 
 <p align="center">
   <img src="icon.png" width="112" alt="Blockism icon">
@@ -37,8 +37,8 @@ Keys 1–6 correspond to the companions above. Only those already present in the
 
 ## Download and run
 
-- **Current source version:** 0.99.12, under ongoing development. The repository includes the resources needed to run the game; Blender is not required to play from source.
-- **Historical release:** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) currently lists [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0), an earlier Android debug APK, not a packaged build of 0.99.12.
+- **Current source version:** 0.99.13, under ongoing development. The repository includes the resources needed to run the game; Blender is not required to play from source.
+- **Historical release:** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) currently lists [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0), an earlier Android debug APK, not a packaged build of 0.99.13.
 - **Run the current source:** clone or download the repository, import [project.godot](project.godot) in the standard Godot 4.8 editor, let the initial import finish and press F5.
 
 ```bash
@@ -55,13 +55,13 @@ Install export templates matching your editor version. For Windows and Android e
 | Move | A/D or Left/Right | Left stick or D-pad | Horizontal stick |
 | Jump / invert gravity | Space, W or Up | A | Main action button |
 | Ability | F | X | Secondary action button |
-| Sprint (all companions) | Hold Shift | Hold RT | Push the stick fully to sprint; lightly to walk |
+| Sprint (all companions) | Auto, hold Shift to walk | Auto, hold RT to walk | Push the stick fully to sprint; lightly to walk |
 | Switch companion | Q/E or 1–6 | LB/RB | Companion cards |
 | Recall party | R | Y | Return arrow |
 | Pause / cancel | Esc | Start | Pause icon |
 | Field guide | B | Back | Book icon |
 
-- Open the atlas with M, R3 or the folded map at the top right. The book and question mark open the guide and controls. Press B at an entrance for one of four illustrated passage guides. Stand by the downward arrow beneath the pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
+- Open the atlas with M, R3 or the folded map at the top right. The book and question mark open the guide and controls. Tab or X toggles the room plan. R or Y recenters the atlas. L3 opens controls. Swap eight gameplay bindings in Gamepad mapping. Auto-run is independent for keyboard, controller and touch. Adjust pointer size and timeout in display settings. Press B at an entrance for one of four illustrated passage guides. Stand by the downward arrow beneath the pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
 - Open 17 shortcuts from floor 5 of the later well to floor 3 of the previous one. Use recruited companions to unlock nine side passages. Return to earlier sections through a well to bring the indicated guest and open eight rooftop connections from above. Open routes persist per save slot.
 - Walk left through the mint arch at a campaign entrance to return to the previous exit. Fold gates also work in reverse. Recall resets the puzzle at the entrance. The pause menu lets you return to the furthest section you have visited. Challenge routes keep their original order.
 - Device colors identify the companion involved. Look for individual badges on shared doors and follow the overhead seal indicator to find optional upper paths.
@@ -76,7 +76,7 @@ Install export templates matching your editor version. For Windows and Android e
 
 Each of four groups supplies a short sprint and a longer cooperative section. After every two sections, choose one of three offered perks from a pool of 13, or keep the original movement. Perks last only for that run; land in quick succession, collect seals and satisfy section objectives to reduce adjusted time, while falls incur a penalty. Objectives include a clean section, collecting the seal or chaining three jumps; the normal objective bonus is 1.5 seconds.
 
-Menu scale in display settings ranges from 80% to 105%. Use the language button in the lower right of the title screen to cycle through Chinese, English and Japanese. The first item in Journeys opens the three save slots. In Field Guide → Scenery Gallery, select a title scene, palette and music independently. Only discovered themes are available. Select again to reset. In full screen use Left and Right to browse, Space or a tap to hide controls, P to freeze motion and Esc to return.
+Menu scale in display settings ranges from 80% to 105%. Use the language button in the lower right of the title screen to cycle through Chinese, English and Japanese. The first item in Saves & Challenges opens the three save slots. In Field Guide → Scenery Gallery, select a title scene, palette and music independently. Only discovered themes are available. Select again to reset. In full screen use Left and Right to browse, Space or a tap to hide controls, P to freeze motion and Esc to return.
 
 Journey Options provides random runs, a daily route and route-code entry. Daily routes use the UTC date. Solo players can race the best shadow for a matching route where a compatible local recording exists. Three local save slots keep campaign progress, seals and challenge records separate.
 
