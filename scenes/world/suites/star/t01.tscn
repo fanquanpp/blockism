@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 83.0
 cast = PackedInt32Array(1, 0)
 hint = "黄停在邮戳里，让红站上来，再起跳碰亮高处的信铃。"
+upper_limit = 14.0
 landmark = "双人邮戳"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -107,19 +108,19 @@ pigment = 0
 note = "A4"
 
 [node name="14_door" type="Node3D" parent="."]
-position = Vector3(15.65, 9, 0)
+position = Vector3(15.65, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 15.5
 circuit = "stamp"
 
 [node name="15_door" type="Node3D" parent="."]
-position = Vector3(17.25, 9, 0)
+position = Vector3(17.25, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 15.5
 circuit = "peal"
 
 [node name="16_thin" type="Node3D" parent="."]
@@ -130,7 +131,7 @@ width = 4
 height = 0.18
 
 [node name="17_mark" type="Node3D" parent="."]
-position = Vector3(25.78, 4.57, 0)
+position = Vector3(34.28, 7.16, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
@@ -164,11 +165,11 @@ pigment = 0
 note = "F4"
 
 [node name="21_door" type="Node3D" parent="."]
-position = Vector3(65.8, 9, 0)
+position = Vector3(65.8, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 15.5
 circuit = "bell"
 instruction = "两枚信铃都亮起，桥边的门才会开。"
 
@@ -178,3 +179,24 @@ script = ExtResource("piece")
 kind = "ice"
 width = 2.37
 height = 0.18
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(28.85, 5.35, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.75
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(33, 6.68, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.1
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(38.05, 5.14, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.8
+height = 0.15

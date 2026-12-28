@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 30.0
 cast = PackedInt32Array(0, 1)
 hint = "红停在第一块踏板上，黄独自踩亮第二块，放下回程梯。"
+upper_limit = 14.0
 landmark = "空井"
 
 [node name="floor_1" type="Node3D" parent="."]
@@ -45,11 +46,11 @@ pigment = 1
 order = 2
 
 [node name="door_5" type="Node3D" parent="."]
-position = Vector3(13.5, 9, 0)
+position = Vector3(13.5, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.4
-height = 9
+height = 14.5
 circuit = "A"
 
 [node name="floor_6" type="Node3D" parent="."]
@@ -90,8 +91,36 @@ width = 4
 height = 0.53
 
 [node name="mark_11" type="Node3D" parent="."]
-position = Vector3(18.98, 5.3, 0)
+position = Vector3(20.38, 7.42, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
 height = 0.6
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(15.8, 5.64, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.35
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(19.3, 6.96, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.6
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(23.25, 5.08, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.6
+height = 0.15
+
+[node name="gallery_4" type="Node3D" parent="."]
+position = Vector3(26.6, 2.95, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.3
+height = 0.15

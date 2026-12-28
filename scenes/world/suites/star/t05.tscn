@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 79.0
 cast = PackedInt32Array(0, 5, 4)
 hint = "红在裂缝上方点火。橙踩稳火线后压住继电台。白沿接力桥补上最后一段。"
+upper_limit = 14.0
 landmark = "煤屑和星星"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -76,11 +77,11 @@ circuit = "spark"
 pigment = 5
 
 [node name="10_door" type="Node3D" parent="."]
-position = Vector3(16.6, 9, 0)
+position = Vector3(16.6, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 15.5
 circuit = "spark"
 
 [node name="11_lift" type="Node3D" parent="."]
@@ -118,11 +119,11 @@ circuit = "ink"
 instruction = "白把最后一段描实，再去触碰高处的铃。"
 
 [node name="15_door" type="Node3D" parent="."]
-position = Vector3(45, 9, 0)
+position = Vector3(45, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 15.5
 circuit = "ink"
 
 [node name="16_thin" type="Node3D" parent="."]
@@ -133,7 +134,7 @@ width = 4
 height = 0.18
 
 [node name="17_mark" type="Node3D" parent="."]
-position = Vector3(51.68, 4.7, 0)
+position = Vector3(52.02, 7.28, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
@@ -158,9 +159,30 @@ height = 0.18
 period = 4
 
 [node name="20_door" type="Node3D" parent="."]
-position = Vector3(70.8, 9, 0)
+position = Vector3(70.8, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 15.5
 circuit = "light"
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(54.85, 5.45, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.32
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(51, 6.8, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.45
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(47.1, 5.53, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.75
+height = 0.15

@@ -16,12 +16,18 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 		refill = clampf((Main.I.city_time-times.get(Main.I.roster.leader().index,-2.0))/1.6,0,1)
 		active = refill>=1
 	var ink := Ink.MINT if active else (Ink.BLUE if k.kind in ["ice","speed","water"] else c)
+	if k.role()>=0:
+		ink = c.lightened(0.26) if active else c
 	var h := 37.0 if k.kind=="water" else 28.0
 	var center := Vector2(w/2,h/2)
 	g.draw_set_transform(at,0,Vector2.ONE*(unit/70))
 	var fold := minf(12.0,w*0.2)
-	PrintArt.face(g,[0,0,w,0,w-fold,h,fold*0.6,h],D.lerp(ink,0.36 if active else 0.22))
-	PrintArt.face(g,[0,0,w*0.7,0,fold*0.6,h],Color(W,0.09))
+	var depth := h*(0.78 if active and k.kind!="water" else 1.0)
+	PrintArt.face(g,[0,0,w,0,w-fold,h,fold*0.6,h],D)
+	PrintArt.face(g,[0,0,w,0,w-fold,depth,fold*0.6,depth],D.lerp(ink,0.49 if active else 0.30))
+	PrintArt.face(g,[0,0,w*0.7,0,fold*0.6,depth],Color(W,0.12))
+	PrintArt.face(g,[0,0,fold*1.45,0,fold*0.6,depth],ink)
+	PrintArt.face(g,[w,0,w-fold,depth,w-fold*1.55,depth],ink.darkened(0.22))
 	g.draw_line(Vector2(0,1.5),Vector2(w,1.5),W.lerp(ink,0.5),3)
 	match k.kind:
 		"water":
@@ -70,20 +76,21 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 		g.draw_rect(Rect2(4,3,w-8,3),Color(W,0.75))
 	g.draw_set_transform(Vector2.ZERO)
 
-static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, opened: bool, final_gate: bool, exit_side: bool, burst: float, piece: CityPiece = null) -> void:
+static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, opened: bool, final_gate: bool, exit_side: bool, burst: float, piece: CityPiece = null, opacity := 1.0) -> void:
 	var r := piece.width*35.0 if piece else (51.0 if final_gate else 46.0)
 	var h := piece.height*70.0 if piece else (213.0 if final_gate else 152.0)
 	var dye := color if opened else Ink.MUTED
+	dye.a *= opacity
 	g.draw_set_transform(base,0,Vector2.ONE*unit/70)
 	var outline := PackedVector2Array([Vector2(-r,0),Vector2(-r,35-h),Vector2(0,-h),Vector2(r,35-h),Vector2(r,0)])
-	g.draw_colored_polygon(outline,Color(D,0.43))
+	g.draw_colored_polygon(outline,Color(D,0.43*opacity))
 	for j in 3:
-		g.draw_polyline(outline,Color(dye,0.06+burst*0.09),32-j*9,true)
-	g.draw_polyline(outline,D,11,true)
+		g.draw_polyline(outline,Color(dye,(0.06+burst*0.09)*opacity),32-j*9,true)
+	g.draw_polyline(outline,Color(D,opacity),11,true)
 	g.draw_polyline(outline,dye,2.7,true)
 	for side in [-1,1]:
 		var x: float = r*side
-		PrintArt.face(g,[x,0,x-11*side,-21,x-11*side,45-h,x,35-h],Color(dye,0.42))
+		PrintArt.face(g,[x,0,x-11*side,-21,x-11*side,45-h,x,35-h],Color(dye,0.42*opacity))
 		g.draw_line(Vector2(x,0),Vector2(x,35-h),dye,4,true)
 		for n in 4:
 			var y := -29-n*17
@@ -93,20 +100,23 @@ static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, 
 			var u := fposmod(i*0.618+t*0.24,1.0)
 			var x := (r-14)*sin(i*27.8)
 			var y := -u*(h-38)
-			g.draw_line(Vector2(x,y),Vector2(x,y-6-i%5*2),Color(dye,sin(u*PI)*0.75),1.8,true)
+			g.draw_line(Vector2(x,y),Vector2(x,y-6-i%5*2),Color(dye,sin(u*PI)*0.75*opacity),1.8,true)
 	var pivot := Vector2(0,25-h+4*sin(2*t))
 	for j in 2:
 		var a := 24-j*7
 		g.draw_polyline(PackedVector2Array([pivot+Vector2(-a,0),pivot+Vector2(0,-a),pivot+Vector2(a,0),pivot+Vector2(0,a),pivot+Vector2(-a,0)]),dye,2,true)
-	Ink.stamp(g,"mark" if final_gate else ("fold" if opened else "door"),pivot,23,W)
+	var backwards := exit_side and (not piece or not Main.I.expedition.active)
+	var icon := "back" if backwards else "fold"
+	Ink.stamp(g,"mark" if final_gate else (icon if opened else "door"),pivot,23,Color(W,opacity))
 	if exit_side:
 		for side in [-1,1]:
-			g.draw_line(Vector2(side*7,-8),Vector2(side*20,-8),Color(W,0.8),2,true)
-	if not exit_side and opened:
+			g.draw_line(Vector2(side*7,-8),Vector2(side*20,-8),Color(W,0.8*opacity),2,true)
+	if opened and (not exit_side or backwards):
+		var direction := -1 if exit_side else 1
 		for j in 2:
 			var q := Vector2(-10+j*12+3*sin(2*t),-49)
-			g.draw_polyline(PackedVector2Array([q-Vector2(6,9),q+Vector2(4,0),q+Vector2(-6,9)]),Color(dye,0.78),3,true)
+			g.draw_polyline(PackedVector2Array([q-Vector2(direction*6,9),q+Vector2(direction*4,0),q+Vector2(-direction*6,9)]),Color(dye,0.78*opacity),3,true)
 	g.draw_line(Vector2(-r,0),Vector2(r,0),dye,4,true)
 	if not piece:
-		g.draw_line(Vector2(0,-7),Vector2(0,2),W,3,true)
+		g.draw_line(Vector2(0,-7),Vector2(0,2),Color(W,opacity),3,true)
 	g.draw_set_transform(Vector2.ZERO)

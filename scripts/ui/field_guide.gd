@@ -44,8 +44,16 @@ const ITEMS := [
 	["relay","供电板","让同色的同伴留在板上，换人过桥。","同伴一离开，桥就会收起。先找好下一个落点。"],
 	["ghost","暗记","让紫隐没，穿过空心的菱框。","框内浮出亮色时，暗记已经留下，可以安全现身。"],
 	["bellows","风箱","六位同伴都可以借风箱弹起，分别计时。","在空中调整方向，越过高墙。失手后离开风箱，等两秒再踩。"],
-	["fold","折跃门","走上金色门的底边，身体会沿折痕抵达薄荷色出口。","暗门需要先接通回路。一次只能传送一名同伴，另一位留在原地。"]
+	["fold","折跃门","走上金色门的底边，身体会沿折痕抵达薄荷色出口。","暗门需要先接通回路。一次只能传送一名同伴，其余同伴留在原地。主线可从出口向左穿回。"]
 ]
+# Travel points are drawn at runtime, separate from authored CityPiece kinds.
+const ROUTES := [
+	["well","井道入口","认准金色圆轮和向下的亮梯。站稳后按 Enter 或方向键下，触屏点上方提示。","每井有六层。沿中间薄台向上跳，从两侧落下。按 M 或从暂停菜单打开井道图。","18 座井道    /    召回可回到原分区"],
+	["shortcut","井间近路","带横杆的门连接前后两座井。先到后一井的 5 层，走到右边的金色门前。","穿过金色门，横杆打开，抵达前一井的 3 层。此后两边都能通行，进度随存档保留。","17 条近路    /    从 5 层打开"],
+	["wing","同伴侧门","井底左侧的双翼标出所需同伴。初见同伴后，回到对应井道，就能换人解开机关。","黄蓄力让红顶弹，蓝翻转触顶，紫隐没穿墙，白描边落桥，橙系线。开门后可双向走。","9 对侧门    /    井道图可查起点"],
+	["skylight","天窗","放射状圆窗连接远处的分区。与窗上标出的同伴相遇后，从井道回到上层天窗所在分区。","带黄回印刷厂屋顶，登上高台，从天窗前往校纸秤。开通后也能从下方返回。","8 条天窗路线    /    从高处打开"]
+]
+const PAGES := ITEMS + ROUTES
 const Atlas = preload("res://scripts/art/folio.gd")
 const ROWS := 6
 const SWATCHES := ["f85439","ffcd47","5eaffd","c29afe","e8dbba","ff8c42"]
@@ -60,8 +68,15 @@ var paused := false
 var changed_at := 0.0
 var previous_age := 0.0
 
+func route_page(key: String) -> void:
+	for i in ROUTES.size():
+		if ROUTES[i][0]==key:
+			choose(1)
+			pick(ITEMS.size()+i)
+			return
+
 func count() -> int:
-	return [Geometries.ALL.size(),ITEMS.size(),Main.itinerary().size()][tab]
+	return [Geometries.ALL.size(),PAGES.size(),Main.itinerary().size()][tab]
 
 func toggle() -> void:
 	if SettingsManager.reduced_motion:
@@ -115,7 +130,7 @@ func draw(g) -> void:
 	var rise := 1.0 if still else smoothstep(0.0,0.19,g.age-changed_at)
 	var memory := Main.itinerary()[page] if tab==2 else 0
 	var badge := Color(SWATCHES[page]) if tab==0 else (Ink.GOLD if tab==1 else Color(PrintArt.TINT[PrintArt.act(memory)]))
-	var key: String = ITEMS[page][0] if tab==1 else ""
+	var key: String = PAGES[page][0] if tab==1 else ""
 	if tab==1:
 		badge = Atlas.pigment(key)
 	var ink := Ink.PAPER
@@ -146,8 +161,12 @@ func draw(g) -> void:
 				title = Geometries.get_def(i).full_name
 				Ink.actor(g,i,spot,34)
 			1:
-				title = ITEMS[i][1]
-				Ink.stamp(g,ITEMS[i][0],spot,31,tint if selected else Atlas.pigment(ITEMS[i][0]))
+				title = PAGES[i][1]
+				var dye := tint if selected else Atlas.pigment(PAGES[i][0])
+				if i>=ITEMS.size():
+					FieldDiagram.route_symbol(g,PAGES[i][0],spot,dye)
+				else:
+					Ink.stamp(g,PAGES[i][0],spot,31,dye)
 			2:
 				title = Main.Chapters.data[Main.itinerary()[i]].title if data.has_section_key("seen",str(Main.itinerary()[i])) else "未抵达"
 				var found := data.has_section_key("marks",str(Main.itinerary()[i]))
@@ -170,13 +189,17 @@ func draw(g) -> void:
 		label = ACTIONS[page]
 		stat = "宽 %.2f   高 %.2f    /    重量 %.2f   承重 %.2f" % [geo.bottom_units(),geo.height_units(),geo.weight,geo.carry]
 	elif tab==1:
-		name_text = ITEMS[page][1]
+		name_text = PAGES[page][1]
 		code = "纸城构件    /    " + key.to_upper()
-		first = ITEMS[page][2]
-		second = ITEMS[page][3]
-		var first_strip := Atlas.location(g.game,key)
+		first = PAGES[page][2]
+		second = PAGES[page][3]
 		label = "动作图解"
-		stat = "初见    /    " + first_strip.landmark if first_strip else "纸城"
+		if page>=ITEMS.size():
+			code = "纸城路线    /    "+key.to_upper()
+			stat = PAGES[page][4]
+		else:
+			var first_strip := Atlas.location(g.game,key)
+			stat = "初见    /    " + first_strip.landmark if first_strip else "纸城"
 	else:
 		var marked := data.has_section_key("marks",str(memory))
 		code = "沿途手记    /    MEMORY"

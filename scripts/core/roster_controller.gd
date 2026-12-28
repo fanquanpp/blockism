@@ -46,7 +46,7 @@ func rotate(step: int) -> void:
 			switch_to(id)
 			return
 
-func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool) -> void:
+func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool, exit_x := 0.0) -> void:
 	slots = ids.duplicate()
 	slots.sort()
 	var old := players.duplicate()
@@ -59,6 +59,9 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool) -> void:
 	active_slot = maxi(0,lead)
 	for id in ids:
 		var offset := x-players.size()*0.66 if players.size()<3 else x+(players.size()-2)*0.66
+		if exit_x>0:
+			# Mirror the formation behind the returning leader, inside the flat seam.
+			offset = exit_x-0.95+posmod(players.size()-active_slot,ids.size())*0.66
 		var spot := base + Vector3(offset, Geometries.get_def(id).height_units() * 0.5 + 0.018, Player.PLANE_Z)
 		var p: Player
 		for candidate in old:

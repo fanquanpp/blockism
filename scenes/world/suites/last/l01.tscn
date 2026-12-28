@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 72.0
 cast = PackedInt32Array(1, 0)
 hint = "黄守住低音，红借力压住高音。两道台阶会接到断桥。"
+upper_limit = 14.0
 landmark = "第七根弦"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -101,11 +102,11 @@ pigment = 0
 order = 1
 
 [node name="13_door" type="Node3D" parent="."]
-position = Vector3(14, 9, 0)
+position = Vector3(14, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 15.5
 circuit = "duet"
 
 [node name="14_lift" type="Node3D" parent="."]
@@ -132,7 +133,7 @@ width = 3.5
 height = 0.18
 
 [node name="17_mark" type="Node3D" parent="."]
-position = Vector3(24.08, 5.29, 0)
+position = Vector3(16.45, 7.42, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
@@ -179,11 +180,11 @@ order = 4
 note = "D4"
 
 [node name="22_door" type="Node3D" parent="."]
-position = Vector3(54.1, 9, 0)
+position = Vector3(54.1, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 15.5
 circuit = "roll"
 
 [node name="23_ice" type="Node3D" parent="."]
@@ -192,3 +193,24 @@ script = ExtResource("piece")
 kind = "ice"
 width = 1.67
 height = 0.14
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(19.3, 6.04, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.65
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(15.33, 6.94, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.6
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(15.4, 4.45, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.05
+height = 0.15

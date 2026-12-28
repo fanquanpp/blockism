@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 78.0
 cast = PackedInt32Array(3)
 hint = "隐没能穿过门却不会触发传送。穿过红光，记得在金门前现身。"
+upper_limit = 14.0
 landmark = "影子海关"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -73,11 +74,11 @@ circuit = "dark"
 travel = Vector2(15, 1)
 
 [node name="09_wall" type="Node3D" parent="."]
-position = Vector3(34, 7, 0)
+position = Vector3(34, 14.5, 0)
 script = ExtResource("piece")
 kind = "wall"
 width = 0.3
-height = 8
+height = 15.5
 
 [node name="10_thin" type="Node3D" parent="."]
 position = Vector3(36, 3.1, 0)
@@ -87,7 +88,7 @@ width = 3
 height = 0.18
 
 [node name="11_mark" type="Node3D" parent="."]
-position = Vector3(37.28, 3.8, 0)
+position = Vector3(44, 6.32, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
@@ -119,3 +120,24 @@ width = 3
 height = 5.2
 circuit = "pass"
 travel = Vector2(0.6, 0)
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(39.5, 4.42, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.65
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(42.94, 5.85, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.5
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(46.32, 4.04, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.35
+height = 0.15

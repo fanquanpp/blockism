@@ -8,6 +8,9 @@ const RED := PrintArt.RED
 
 static func pigment(key: String) -> Color:
 	match key:
+		"well": return Ink.MINT
+		"wing": return Color("c3a2ff")
+		"skylight": return Ink.BLUE
 		"eye","mark","cinder","speed": return Color("fc8059")
 		"gravity","water","memory","mover","ice","timed": return Ink.BLUE
 		"negative","veil","wall","grey": return Color("bda6f6")

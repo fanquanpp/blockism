@@ -8,6 +8,7 @@ var sequence := {}
 var patrols: Array[CityPiece] = []
 # Each bellows recharges independently for each companion.
 var launch_times := {}
+var fold_guard := {}
 var lights := 0
 var caught := false
 var insight := false
@@ -18,6 +19,7 @@ func reset() -> void:
 	footholds.clear()
 	sequence.clear()
 	launch_times.clear()
+	fold_guard.clear()
 	caught = false
 	lights = 0
 
@@ -29,7 +31,7 @@ func step(dt: float) -> void:
 	for p in game.players:
 		if p.dying:
 			continue
-		if p.position.y < -4.6 or p.position.y > 10.8:
+		if p.position.y < -4.6 or p.position.y > section.upper_limit:
 			p.die()
 			continue
 		if p.position.x < section.position.x - 1.8:
@@ -49,6 +51,18 @@ func step(dt: float) -> void:
 					if p.is_active and zone.inside(p):
 						veiled = not game.expedition.has(5)
 		game.abilities.resolve_phase(p)
+		# On flat seams allow a reversal through the waiting formation.
+		# Keep jumping onto a companion and stacking elsewhere unchanged.
+		if game.players.size()>1 and not game.expedition.active:
+			var x := p.position.x-section.position.x
+			var axis := game.controls.move_axis()
+			var leaving := (x<2.2 and axis<0 and game.previous_strip()>=0) or (x>section.length-2.2 and axis>0 and game.returning)
+			for mate in game.players:
+				if mate==p:
+					continue
+				var overlap := absf(p.position.x-mate.position.x)<(p.extent.x+mate.extent.x)*0.5+0.02
+				var passing := p.is_active and leaving and p.is_on_floor() and mate.is_on_floor() and not p.rider_of and not mate.rider_of
+				p.set_passage(mate,passing or (overlap and p.passages.has(mate)))
 		if p.is_active and p.is_on_floor() and not p.rider_of and not p.hidden_body() and p.gravity_dir>0 and not p.settling:
 			remember(p)
 		if p.index == 3 and p.hidden_body():
@@ -81,6 +95,17 @@ func step(dt: float) -> void:
 			var contact := item.touches(p)
 			if item.kind in ["mark","gravity"]:
 				contact = item.inside(p,1.15 if item.kind=="mark" and game.expedition.has(6) else 0.0)
+			if item.kind=="fold" and p.is_active and p.gravity_dir>0:
+				var exit := item.midpoint()+Vector3(item.travel.x,item.travel.y,0)
+				var feet := p.position-Vector3.UP*p.def.height_units()*0.5
+				var at_exit := absf(feet.x-exit.x)<=item.width/2 and absf(feet.y-exit.y)<0.06 and p.is_on_floor()
+				if fold_guard.get(p)==item:
+					if absf(feet.x-exit.x)>item.width/2+0.4 and absf(feet.x-item.midpoint().x)>item.width/2+0.4:
+						fold_guard.erase(p)
+					continue
+				if at_exit and not game.expedition.active and game.controls.move_axis() < -0.1 and (not item.circuit or section.opened(item.circuit)):
+					fold_to(p,item,item.midpoint())
+					continue
 			if not contact:
 				continue
 			var bit := 1 << p.index
@@ -89,15 +114,7 @@ func step(dt: float) -> void:
 				"fold":
 					if not p.is_active or p.gravity_dir<0 or (item.circuit and not section.opened(item.circuit)):
 						continue
-					var dst := item.midpoint()+Vector3(item.travel.x,item.travel.y+p.def.height_units()/2+0.02,0)
-					if game.abilities.owner==p:
-						game.abilities.unbind()
-					p.recall_to(dst)
-					p.reset_physics_interpolation()
-					item.sparked = game.city_time
-					game.follow.reset()
-					game.trail.clear()
-					Sfx.play("arrive",-5)
+					fold_to(p,item,item.midpoint()+Vector3(item.travel.x,item.travel.y,0))
 				"speed":
 					if not p.speed_buffed or not (before & bit):
 						p.apply_speed_gate()
@@ -147,9 +164,11 @@ func step(dt: float) -> void:
 		if item.kind == "keys" or (item.kind in ["pad","gravity"] and item.order>0):
 			var hit := item.lit if item.kind == "keys" else item.occupants > 0
 			pairs[item.circuit] = hit and pairs.get(item.circuit,true)
+		if item.occupants and not before and item.kind in ["speed","pad","ice","gravity","negative","pigment"]:
+			item.sparked = game.city_time
 		update_device(item,dt)
 	for circuit in power:
-		if section.opened(circuit)!=power[circuit]:
+		if not game.returning and section.opened(circuit)!=power[circuit]:
 			if power[circuit]:
 				section.seal(circuit)
 			else:
@@ -163,6 +182,16 @@ func step(dt: float) -> void:
 	for id in pairs:
 		if pairs[id]:
 			section.seal(id)
+
+func fold_to(p: Player, item: CityPiece, base: Vector3) -> void:
+	if game.abilities.owner==p:
+		game.abilities.unbind()
+	fold_guard[p] = item
+	p.recall_to(base+Vector3.UP*(p.def.height_units()/2+0.02))
+	item.sparked = game.city_time
+	game.follow.reset()
+	game.trail.clear()
+	Sfx.play("arrive",-5)
 
 func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
 	var count := 0
@@ -217,6 +246,8 @@ func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
 					game.section.seal(item.circuit)
 					game.sound.play("rush",p.position.x,-9)
 					PlayerCosmetics.air_burst(p)
+	if item.kind in ["relay","scale","stamp"] and item.occupants & ~before:
+		item.sparked = game.city_time
 	match item.kind:
 		"chime": pairs[item.circuit] = item.lit and pairs.get(item.circuit,true)
 		"scale":
@@ -301,7 +332,8 @@ func remember(p: Player) -> void:
 	if p.position.x-game.section.position.x < 5 or p.position.y>4.65 or p.velocity.y>0.06:
 		return
 	var prev: Vector3 = footholds.get(p,p.spawn_pos)
-	if prev.x+3.8 > p.position.x:
+	var direction := -1 if game.returning else 1
+	if (p.position.x-prev.x)*direction < 3.8:
 		return
 	for piece in game.section.pieces:
 		if piece.kind!="floor" or not piece.touches(p):

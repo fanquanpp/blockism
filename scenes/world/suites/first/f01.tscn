@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 64
 cast = PackedInt32Array(0)
 hint = "从梁的边沿起跳。在空中再跳一次，就能跨过宽缝。"
+upper_limit = 14.0
 landmark = "晒纸台"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -121,3 +122,38 @@ script = ExtResource("piece")
 kind = "mark"
 width = 0.44
 height = 0.62
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(25.45, 5.64, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.3
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(29.8, 6.95, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.4
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(35.2, 6.32, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.2
+height = 0.15
+
+[node name="gallery_4" type="Node3D" parent="."]
+position = Vector3(40, 5.1, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.4
+height = 0.15
+
+[node name="gallery_5" type="Node3D" parent="."]
+position = Vector3(44.8, 3.25, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 3.4
+height = 0.15

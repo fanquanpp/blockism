@@ -119,7 +119,9 @@ func open(next: String) -> void:
 		remembered["pause"] = 0
 	if next=="book" and screen!="leave":
 		book_from = screen
-		if screen=="play" and encounter.focus:
+		if screen=="play" and game.wells.guide_key()!="":
+			guide.route_page(game.wells.guide_key())
+		elif screen=="play" and encounter.focus:
 			guide.choose(1)
 			guide.pick(encounter.page)
 	if next=="title":
@@ -180,6 +182,7 @@ func back() -> void:
 			open(leave_from)
 			if screen=="title" and actions()[focus]=="exit":
 				focus = 0
+		"atlas": open(game.wells.map_from)
 		"pause": open("play")
 		"play": open("pause")
 		"layout": open("settings")
@@ -228,9 +231,27 @@ func trigger(action: String, step := 1) -> void:
 			prefs.change_page(self,action.right(1).to_int())
 			return
 	match action:
-		"inspect": open("book")
+		"inspect":
+			var entry := encounter.page
+			open("book")
+			if entry>=0:
+				guide.choose(1)
+				guide.pick(entry)
 		"start": game.play()
 		"resume": open("play")
+		"passage":
+			if screen=="play":
+				game.controls.taps["passage"] = true
+		"atlas":
+			if game.running and not expedition.active and screen in ["pause","play"]:
+				game.wells.selected = game.wells.district()
+				game.wells.map_from = screen
+				open("atlas")
+		"frontier":
+			var destination := game.frontier()
+			if destination!=game.index:
+				game.enter(destination,false)
+				open("play")
 		"exit": ask_leave(true)
 		"stay": back()
 		"depart": finish_leave()
@@ -252,7 +273,9 @@ func trigger(action: String, step := 1) -> void:
 		"following": guide.turn(1)
 		"previous": guide.turn(-1)
 		_:
-			if action.begins_with("tab"):
+			if action.begins_with("well_") and screen=="atlas":
+				game.wells.selected = clampi(action.trim_prefix("well_").to_int(),0,17)
+			elif action.begins_with("tab"):
 				guide.choose(action.right(1).to_int())
 			elif action.begins_with("entry"):
 				guide.pick(action.trim_prefix("entry").to_int())
@@ -520,7 +543,17 @@ func _input(e: InputEvent) -> void:
 		else:
 			open("book")
 		return
+	if screen=="atlas" and key==KEY_M:
+		back()
+		return
 	if screen == "play":
+		if not expedition.active and not action:
+			if key==KEY_M:
+				trigger("atlas")
+				return
+			if key in [KEY_ENTER,KEY_KP_ENTER,KEY_DOWN] and game.wells.port>=0:
+				game.controls.taps["passage"] = true
+				return
 		if using_pad:
 			for binding in ["left","right","jump","skill","sprint","next","prev","slot0","slot1","slot2","slot3","slot4","slot5","recall"]:
 				if e.is_action(binding):
@@ -538,6 +571,18 @@ func _input(e: InputEvent) -> void:
 	navigate(key)
 
 func navigate(key: int) -> void:
+	if screen=="atlas":
+		var i := game.wells.selected
+		var row := floori(i/6.0)
+		var col := i%6 if row%2==0 else 5-i%6
+		match key:
+			KEY_LEFT,KEY_A: col = maxi(0,col-1)
+			KEY_RIGHT,KEY_D: col = mini(5,col+1)
+			KEY_UP,KEY_W: row = mini(2,row+1)
+			KEY_DOWN,KEY_S: row = maxi(0,row-1)
+			KEY_SPACE,KEY_ENTER,KEY_KP_ENTER: back()
+		game.wells.selected = row*6+(col if row%2==0 else 5-col)
+		return
 	if screen=="leave":
 		if key in [KEY_LEFT,KEY_A,KEY_UP]:
 			aim(0)
@@ -596,7 +641,12 @@ func actions() -> Array:
 	if screen=="leave":
 		return ["stay","depart"]
 	if screen == "pause":
-		return ["resume","recall","book","expedition","settings","help","title"]
+		var menu := ["resume","recall","book","expedition","settings","help","title"]
+		if not expedition.active:
+			menu.insert(3,"atlas")
+		if game.frontier()!=game.index:
+			menu.insert(2,"frontier")
+		return menu
 	if screen=="settings":
 		return prefs.actions()
 	var list := ["start","book","expedition","settings","help"]
@@ -638,6 +688,7 @@ func _draw() -> void:
 	match screen:
 		"title": title()
 		"play": play()
+		"atlas": game.well_art.atlas(self)
 		"book": guide.draw(self)
 		"pause": pause_panel()
 		"leave": leave_panel()
@@ -802,14 +853,22 @@ func pause_panel() -> void:
 	Ink.text(self,Vector2(63,132),"稍作停留",48,PAPER,true)
 	if not game.settings.failed and not expedition.active:
 		Ink.text(self,Vector2(320,129),"进度已保存",18,Ink.MINT)
-	Ink.text(self,Vector2(66,182),game.title_text()+"   /   "+game.section.landmark,20,Ink.MUTED)
+	var location := ("井道" if game.wells.inside else game.title_text())+"   /   "+game.section.landmark
+	Ink.text(self,Vector2(66,182),location,20,Ink.MUTED)
 	var list := actions()
+	var labels := ["继续行走","召回全队","旅程图鉴","旅程选项","游戏设置","操作指南","返回标题"]
+	if "atlas" in list:
+		labels.insert(3,"井道图")
+	var spacing := 65
+	if "frontier" in list:
+		labels.insert(2,"回到最远处  ·  "+game.Chapters.data[game.frontier()].title)
+	spacing = mini(spacing,floori(495.0/list.size()))
 	for i in list.size():
 		var active := i==focus
-		var pos := Vector2(65,215+i*65)
+		var pos := Vector2(65,215+i*spacing)
 		var push := 11*ease_in() if active else 0.0
-		chip(Rect2(pos+Vector2(push,0),Vector2(395,56)),["继续行走","召回全队","旅程图鉴","旅程选项","游戏设置","操作指南","返回标题"][i],list[i],active)
-		register(Rect2(pos,Vector2(406,65)),list[i])
+		chip(Rect2(pos+Vector2(push,0),Vector2(395,minf(56,spacing-4))),labels[i],list[i],active)
+		register(Rect2(pos,Vector2(406,spacing)),list[i])
 
 func preferences() -> void:
 	prefs.draw(self)
@@ -880,7 +939,9 @@ func play() -> void:
 	var subtitle := deck.subtitle_area(game.players.size()) if touch() else Rect2(x-400,v.end.y-136,800,100)
 	var y := subtitle.end.y - 26
 	var learning: bool = game.settings.option("notes") and encounter.focus!=null and encounter.page>=0
-	if game.clock < 4 and game.index in [2,3,9,16,23]:
+	if not expedition.active:
+		game.well_art.hud(self)
+	if not game.wells.inside and game.clock < 4 and game.index in [2,3,9,16,23]:
 		var newcomer := game.players[0].def
 		var title: String = newcomer.full_name + "   ·   " + LABELS[newcomer.index]
 		Ink.center(self,Vector2(x,v.position.y+42),title,20,newcomer.color.lightened(0.55),true,380)
@@ -905,13 +966,13 @@ func play() -> void:
 			line = "黄已待命，换人跳到它头顶"
 		elif p.silence > 0:
 			line = "黄正在恢复  ·  %.1f" % p.silence
-		if game.index==32 and not game.devices.caught:
+		if game.index==32 and not game.wells.inside and not game.devices.caught:
 			line = "用头顶接住光   ·   %d / 3" % game.devices.lights
 		if p.index==2 and game.abilities.nearest(p,["water"],2.4):
 			line = "水滴键带同伴一起翻转" if touch() else ("按 %s 带同伴一起翻转"%[("A" if game.settings.option("swap_buttons") else "X") if pad else game.settings.binding("skill")])
-		var learn := game.index in [0,1,2,3,6,9,16,18,23,25,27,32]
+		var learn := not game.wells.inside and game.index in [0,1,2,3,6,9,16,18,23,25,27,32]
 		var needed := game.still>2.1 or (game.section.mistakes>0 and game.still>0.4)
-		if game.index==32 and game.devices.caught:
+		if game.index==32 and not game.wells.inside and game.devices.caught:
 			line = ""
 		if not learning and line and (needed or (learn and game.clock<7.0) or p.armed or p.silence>0 or (game.index==32 and not game.devices.caught) or line!=game.section.hint):
 			y = subtitle.end.y - (76 if subtitle_text else 26)

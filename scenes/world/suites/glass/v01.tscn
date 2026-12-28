@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 73
 cast = PackedInt32Array(4)
 hint = "白在断口前描边，再亲自踩稳。下一道线可能在头顶或脚下。"
+upper_limit = 14.0
 landmark = "磨边作坊"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -83,11 +84,11 @@ circuit = "shore"
 instruction = "让白在岸边描出第一道桥，走上去。"
 
 [node name="11_door" type="Node3D" parent="."]
-position = Vector3(15.4, 10, 0)
+position = Vector3(15.4, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 10
+height = 14.5
 circuit = "shore"
 
 [node name="12_trace" type="Node3D" parent="."]
@@ -100,11 +101,11 @@ circuit = "lip"
 instruction = "在岸沿描边，向斜上方跳。"
 
 [node name="13_door" type="Node3D" parent="."]
-position = Vector3(26.4, 10, 0)
+position = Vector3(26.4, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 8.65
+height = 13.15
 circuit = "lip"
 
 [node name="14_thin" type="Node3D" parent="."]
@@ -129,7 +130,7 @@ width = 2.9
 height = 0.18
 
 [node name="17_mark" type="Node3D" parent="."]
-position = Vector3(36.08, 6.25, 0)
+position = Vector3(32.38, 7.44, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
@@ -144,11 +145,11 @@ height = 0.19
 circuit = "wane"
 
 [node name="19_door" type="Node3D" parent="."]
-position = Vector3(43.6, 10, 0)
+position = Vector3(43.6, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 8.9
+height = 13.4
 circuit = "wane"
 
 [node name="20_trace" type="Node3D" parent="."]
@@ -160,9 +161,30 @@ height = 0.19
 circuit = "rise"
 
 [node name="21_door" type="Node3D" parent="."]
-position = Vector3(59.2, 10, 0)
+position = Vector3(59.2, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.39
-height = 9.45
+height = 13.95
 circuit = "rise"
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(31.5, 6.96, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.25
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(27.45, 5.95, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.65
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(39.3, 4.68, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.55
+height = 0.15

@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 26.0
 cast = PackedInt32Array(5)
 hint = "在岸边系住高桩，向前荡过最低点，上升时再按能力松手。"
+upper_limit = 14.0
 landmark = "吊索塔"
 
 [node name="floor_1" type="Node3D" parent="."]
@@ -53,8 +54,29 @@ width = 4
 height = 0.53
 
 [node name="mark_7" type="Node3D" parent="."]
-position = Vector3(14.78, 3, 0)
+position = Vector3(20.98, 5.52, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
 height = 0.6
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(16.9, 3.65, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.2
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(19.85, 5.05, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.6
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(23.2, 4.05, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.3
+height = 0.15

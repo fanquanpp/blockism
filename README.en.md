@@ -31,7 +31,7 @@ A group of misdrawn geometric companions follows the paths they leave for one an
 | White | Trace | Draw temporary bridges, solidify outlines and trace a phased companion so others can use it |
 | Orange | Tether | Attach, swing or pull moving platforms; a steady tether can support a companion as a bridge |
 
-Keys 1–6 correspond to the companions above. Only those already present in the current section can be selected. Seamless transitions preserve the active companion where possible; the story can introduce a new leader. Recall restores the section's initial formation.
+Keys 1–6 correspond to the companions above. Only those already present in the current section can be selected. On a return trip through a well, the indicated companion can join if you have met them. Seamless transitions preserve the active companion where possible; the story can introduce a new leader. Recall restores the section's initial formation.
 
 ![The illustrated field guide](docs/images/guide.jpg)
 
@@ -61,12 +61,16 @@ Install export templates matching your editor version. For Windows and Android e
 | Pause / cancel | Esc | Start | Pause icon |
 | Field guide | B | Back | Book icon |
 
+- Open the atlas with M or from Pause. Press B at an entrance for one of four illustrated passage guides. Stand at the gold pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
+- Open 17 shortcuts from floor 5 of the later well to floor 3 of the previous one. Use recruited companions to unlock nine side passages. Return to earlier sections through a well to bring the indicated guest and open eight rooftop connections from above. Open routes persist per save slot.
+- Walk left through the mint arch at a campaign entrance to return to the previous exit. Fold gates also work in reverse. Recall resets the puzzle at the entrance. The pause menu lets you return to the furthest section you have visited. Challenge routes keep their original order.
+- Device colors identify the companion involved. Look for individual badges on shared doors and follow the overhead seal indicator to find optional upper paths.
 - Tap jump for a short leap; hold for a higher leap. Red can climb walls and dash horizontally, in the direction of movement or facing when stationary. Its aerial dash recovers on landing.
 - All companions can sprint and use wind tracks; the wind effect belongs to the character who stepped on the track and resets on recall or a new section.
 - Slide from jump toward the secondary touch button to chain a dash. Disable auto-sprint in the touch layout settings to restore the dedicated sprint button.
 - Keyboard bindings, alternate keys, shortcuts, gamepad actions and stick dead zones are configurable. Each touch control can be moved and resized independently; changes are saved automatically.
 - Reduced motion, high contrast and always-visible hidden bridges are separate options. Subtitles and first-encounter hints appear along the bottom; select a hint to open a matching guide animation.
-- Falls return a companion to the last safe beam. Recall resets the current section's mechanisms. The campaign saves when paused or backgrounded, resuming at the current section's entrance. Leaving requires confirmation. Challenge and multiplayer runs cannot be resumed mid-run.
+- Falls return a companion to the last safe beam. Recall resets the current section's mechanisms. The campaign saves when paused or backgrounded, resuming at the current section's entrance or the last well landing. Leaving requires confirmation. Challenge and multiplayer runs cannot be resumed mid-run.
 
 ## Eight-Fold Resonance and daily runs
 

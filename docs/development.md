@@ -28,7 +28,13 @@
 
 ## 保存与重试
 
-主线在进入下一段时记录，拾取刻印时即时记录；0.99.4 起通过后台串行写入合并连续变更，在暂停、换档或退出前等待保存完成。安全梁记录只在本段有效，召回全队会清空临时落点。三份本地存档使用 `user://city.cfg`、`city.cfg.1` 和 `city.cfg.2`，原存档默认在第一份。临时文件验证成功后再替换，保留可用备份。无法识别的新版文件保持只读。键位、声音、显示和触控偏好随切换带过去。
+相机由 `scripts/core/follow_camera.gd` 管理。水平死区随可视宽度变化，短跳保留上次落脚高度，井道长落时按下降速度向下预看。横向边界按行程首尾计算，井内改用本井范围。跨入口或召回时调用 `reset()` 清空惯性。用 `tests/camera_check.gd` 检查不同帧率、转向和井道边界。
+
+`scripts/art/folded_stock.gd` 绘制单向台、闸门折面和动态背景。静态地块在 CitySection 初始化时标记同高接缝，接触面保持在碰撞顶边。调整入口外观时同步检查 `passage_ink.gd` 和旅程图鉴最后四页。
+
+井道由 `scripts/world/wells.gd` 按需构建，位于 City 以外，保留原 108 个分区的存档 ID。每六个相邻行程共用一座井。`LINKS` 的三列为起始井、目标井和同伴 ID，`WINDOWS` 依次为原场景 ID、gallery 编号、落地场景 ID 和同行角色。井号、行程和楼层在代码里从零开始。每个存档的 `wells` 记录探访、井内落点和同行状态，`passages` 记录近路、侧门和天窗。初次载入线性旧档时，按原进度恢复此前必遇的同伴。
+
+主线双向切换时记录当前分区，暂停菜单按行程顺序从本存档的 `seen` 找到最远位置。回程从出口侧入场，续玩与召回仍从当前分区入口开始。拾取刻印时即时记录；0.99.4 起通过后台串行写入合并连续变更，在暂停、换档或退出前等待保存完成。安全梁记录只在本段有效，召回全队会清空临时落点。三份本地存档使用 `user://city.cfg`、`city.cfg.1` 和 `city.cfg.2`，原存档默认在第一份。临时文件验证成功后再替换，保留可用备份。无法识别的新版文件保持只读。键位、声音、显示和触控偏好随切换带过去。
 
 共鸣每组各抽一次短跑和一次长途联动。每两段选一枚回响，共三次，也可以保持原有手感。连续向前落地从第三次开始每次减 0.3 秒，失足加两秒。每日记录按 UTC 区分。独自挑战时按 10 Hz 记录位置，最多保留 30 分钟的身影。分别保留今日路线以及最近一次非每日路线的最佳身影。编码版本和路线码必须匹配。中途离开会结束本局。
 
@@ -53,6 +59,9 @@ godot --headless --fixed-fps 60 --script tests/company_check.gd
 godot --headless --fixed-fps 60 --script tests/transition_check.gd
 godot --headless --fixed-fps 60 --script tests/interaction_check.gd
 godot --headless --fixed-fps 60 --script tests/traverse.gd
+godot --headless --fixed-fps 60 --script tests/backtrack_check.gd
+godot --headless --fixed-fps 60 --script tests/gallery_check.gd
+godot --headless --fixed-fps 60 --script tests/wells_check.gd
 godot --headless --fixed-fps 60 --script tests/relay_check.gd
 godot --resolution 1280x720 --fixed-fps 60 --script tests/opening_check.gd
 godot --resolution 1280x720 --fixed-fps 60 --script tests/menu_check.gd

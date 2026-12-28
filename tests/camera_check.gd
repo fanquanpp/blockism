@@ -92,6 +92,23 @@ func run() -> void:
 	g.paper._process(0.016)
 	check(is_equal_approx(fixed,g.paper.layers.back().global_position.x),"quiet mode holds background")
 	SettingsManager.reduced_motion = false
+	g.wells.arrive(0,0)
+	var base := g.section.position.x
+	var narrow := g.follow.limits(g,24.0)
+	check(narrow.x==narrow.y and narrow.x==base+g.section.length/2,"wide viewport centers narrow shaft")
+	g.follow.reset()
+	var start := sample(Vector2(base+16,17.25),1.0/60)
+	for i in 60:
+		var hop := sin(PI*i/60.0)
+		var center := sample(Vector2(base+16+hop,17.25+2.35*hop),1.0/60)
+		check(center.distance_to(start)<0.01,"shaft hop stays in dead zone")
+	for i in 90:
+		var y := 17.25-15.0*i/90
+		var center := sample(Vector2(base+16,y),1.0/60)
+		check(center.y-y<=g.camera.size*0.33+0.001,"shaft keeps descent visible")
+	var edges := g.follow.limits(g,g.camera.size*root.get_visible_rect().size.aspect()/2)
+	check(is_equal_approx(sample(Vector2(base,0),0.016).x,edges.x),"shaft left stop")
+	check(is_equal_approx(sample(Vector2(base+32,0),0.016).x,edges.y),"shaft right stop")
 	g.queue_free()
 	await process_frame
 	for ext in ["",".bak",".tmp"]:

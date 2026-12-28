@@ -94,6 +94,7 @@ func activate(p: Player) -> void:
 					mate.velocity.y = 0
 					mate.rider_of = null
 				if pool:
+					pool.sparked = game.city_time
 					game.section.seal(pool.circuit)
 				Sfx.play("swap")
 			else:
@@ -107,6 +108,7 @@ func activate(p: Player) -> void:
 			var found := false
 			for item in game.section.pieces:
 				if item.kind == "trace" and not item.lit and distance(p, item) <= brush():
+					item.sparked = game.city_time
 					item.timer = 8 if game.expedition.has(7) else 4
 					item.set_solid(true)
 					found = true
@@ -129,6 +131,7 @@ func activate(p: Player) -> void:
 				game.toast("靠近圆环锚点，再系线")
 				return
 			owner = p
+			anchor.sparked = game.city_time
 			radius = p.position.distance_to(anchor.midpoint())
 			if anchor.kind == "rope":
 				var left := minf(p.position.x, anchor.midpoint().x)
@@ -234,6 +237,7 @@ func trail(p: Player) -> void:
 		if dx< -half.x or dx>paper.width+half.x or p.position.y+half.y<paper.global_position.y:
 			continue
 		if not paper.enabled:
+			paper.sparked = game.city_time
 			game.sound.play("brush",p.position.x,-11)
 			game.toast("火线已亮  ·  换橙落在上面")
 		paper.timer = 6

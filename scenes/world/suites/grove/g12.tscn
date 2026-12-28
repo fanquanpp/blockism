@@ -8,6 +8,7 @@ script = ExtResource("root")
 length = 96
 cast = PackedInt32Array(2, 1, 0)
 hint = "三色各触一铃。黄在塔下蓄力，红追上高处的声音。"
+upper_limit = 14.0
 landmark = "无名乐池"
 
 [node name="floor_01" type="Node3D" parent="."]
@@ -111,11 +112,11 @@ width = 3
 height = 0.17
 
 [node name="door_14" type="Node3D" parent="."]
-position = Vector3(20.8, 9, 0)
+position = Vector3(20.8, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.36
-height = 11.4
+height = 16.9
 circuit = "trio"
 
 [node name="lift_15" type="Node3D" parent="."]
@@ -158,19 +159,19 @@ pigment = 0
 order = 0
 
 [node name="door_20" type="Node3D" parent="."]
-position = Vector3(39, 9, 0)
+position = Vector3(39, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.36
-height = 11.4
+height = 16.9
 circuit = "gift"
 
 [node name="door_21" type="Node3D" parent="."]
-position = Vector3(42.9, 9, 0)
+position = Vector3(42.9, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.36
-height = 11.4
+height = 16.9
 circuit = "tower"
 
 [node name="keys_22" type="Node3D" parent="."]
@@ -260,16 +261,37 @@ width = 3.3
 height = 0.17
 
 [node name="door_32" type="Node3D" parent="."]
-position = Vector3(84, 9, 0)
+position = Vector3(84, 14.5, 0)
 script = ExtResource("piece")
 kind = "door"
 width = 0.36
-height = 11.4
+height = 16.9
 circuit = "finale"
 
 [node name="mark_33" type="Node3D" parent="."]
-position = Vector3(69.78, 5.45, 0)
+position = Vector3(72.96, 7.18, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
 height = 0.6
+
+[node name="gallery_1" type="Node3D" parent="."]
+position = Vector3(71.8, 6.7, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.9
+height = 0.15
+
+[node name="gallery_2" type="Node3D" parent="."]
+position = Vector3(76.35, 6.05, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.75
+height = 0.15
+
+[node name="gallery_3" type="Node3D" parent="."]
+position = Vector3(78.9, 5.04, 0)
+script = ExtResource("piece")
+kind = "thin"
+width = 2.4
+height = 0.15

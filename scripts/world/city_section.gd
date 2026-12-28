@@ -2,6 +2,7 @@
 class_name CitySection
 extends Node3D
 
+@export var upper_limit := 10.8
 @export var length := 26.0
 @export var cast := PackedInt32Array([0])
 @export var hint := ""
@@ -23,6 +24,28 @@ func _ready() -> void:
 			var layer := 2 if child.kind in CityPiece.INLAYS else (0 if child.kind in ["floor","mover"] else 1)
 			paint_layers[layer].append(child)
 
+	# Fixed decks share their lip. Moving and switchable edges need their own caps.
+	for deck: CityPiece in paint_layers[0]:
+		if deck.kind!="floor":
+			continue
+		for other: CityPiece in paint_layers[0]:
+			if other==deck or other.kind!="floor" or absf(deck.position.y-other.position.y)>0.01:
+				continue
+			if absf(deck.position.x+deck.width-other.position.x)<0.02:
+				deck.joined_right = true
+				other.joined_left = true
+
+	# A shared lock stays neutral. Its individual badges carry each required dye.
+	var roles := {}
+	for source in pieces:
+		if not source.circuit or source.role()<0 or source.kind=="wall":
+			continue
+		var id := source.role()
+		roles[source.circuit] = id if roles.get(source.circuit,id)==id else -1
+	for target in pieces:
+		if target.kind in ["door","lift","mover","fold"]:
+			target.circuit_role = roles.get(target.circuit,-1)
+
 func reset() -> void:
 	circuits.clear()
 	for piece in pieces:
@@ -36,6 +59,16 @@ func reset() -> void:
 		if piece.kind=="mover":
 			piece.reset_physics_interpolation()
 		piece.set_solid(piece.kind not in ["trace","lift","cinder"])
+
+func open_return_path() -> void:
+	# Arrival from the far side proves the route was cleared, including old saves.
+	# Keep return bridges available even when their switch is on the far bank.
+	for piece in pieces:
+		if piece.kind in ["door","wall","lift","fold","trace","cinder"] and piece.circuit:
+			circuits[piece.circuit] = true
+			piece.lit = true
+			if piece.kind!="fold":
+				piece.set_solid(piece.kind in ["lift","trace","cinder"])
 
 func opened(id: String) -> bool:
 	return circuits.get(id,false)

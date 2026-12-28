@@ -89,7 +89,7 @@ static func scenery(g: Node2D, layer: int, act_id: int) -> void:
 			Horizon.foreground(g,act_id,ink,sky)
 
 
-static func slab(g: Node2D, r: Rect2, accent := BLUE) -> void:
+static func slab(g: Node2D, r: Rect2, accent := BLUE, left := false, right := false) -> void:
 	var x := r.position.x
 	var y := r.position.y
 	var end := r.end.x
@@ -104,13 +104,30 @@ static func slab(g: Node2D, r: Rect2, accent := BLUE) -> void:
 	g.draw_rect(r,shade.darkened(0.26))
 	face(g,[x,y,x+tuck,z,x,z],shade.lightened(0.16))
 	face(g,[end,y,end,z,end-tuck*0.62,z],shade.darkened(0.13))
-	band(g,Vector2(x,y),Vector2(x,z),1.5,Color(paper,0.65))
-	band(g,Vector2(end,y),Vector2(end,z),1.5,Color(paper,0.65))
+	if not left:
+		band(g,Vector2(x,y),Vector2(x,z),1.5,Color(paper,0.65))
+	if not right:
+		band(g,Vector2(end,y),Vector2(end,z),1.5,Color(paper,0.65))
 	face(g,[x,y, end,y, end-tuck*0.62,z, x+tuck,z],shade)
 	face(g,[x,y, x+w*0.61,y, x+tuck,z],shade.lightened(0.082))
 	face(g,[end-tuck*0.62,z, end,y, end-w*0.52,y],Color(DARK,0.29))
-	face(g,[x,y, x+tuck,z, x+tuck*1.31,y],paper.darkened(0.34))
-	face(g,[end-tuck*1.24,y, end,y, end-tuck*0.62,z],shade.lightened(0.22))
+	if w>h*3:
+		var bays := clampi(roundi(w/(h*2.6)),2,12)
+		for i in bays:
+			var a := x+w*i/bays
+			var b := x+w*(i+1)/bays
+			face(g,[a,z,b,z,lerpf(a,b,0.68),y],Color(DARK,0.29))
+			face(g,[a,z,lerpf(a,b,0.68),y,lerpf(a,b,0.39),z],Color(accent,0.17))
+	if left:
+		face(g,[x,y,x+tuck*0.52,y,x,y+tuck],accent)
+	else:
+		face(g,[x,y,x+tuck,z,x+tuck*1.31,y],paper.darkened(0.28))
+		face(g,[x,y,x+tuck*0.68,y,x+tuck,z],accent)
+	if right:
+		face(g,[end,y,end,y+tuck,end-tuck*0.52,y],accent.darkened(0.3))
+	else:
+		face(g,[end-tuck*1.24,y,end,y,end-tuck*0.62,z],shade.lightened(0.26))
+		face(g,[end,y,end-tuck*0.62,z,end-tuck*0.36,y],accent.darkened(0.14))
 	face(g,[x,y, end,y, end-tuck*0.25,y+edge, x+tuck*0.34,y+edge*1.18],paper)
 	band(g,Vector2(x,y+0.75),Vector2(end,y+0.75),1.5,PAPER)
 

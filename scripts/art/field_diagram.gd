@@ -6,10 +6,14 @@ const MINT := Ink.MINT
 const BLUE := Ink.BLUE
 const GOLD := Ink.GOLD
 const RED := PrintArt.RED
+const Art = preload("res://scripts/art/passage_ink.gd")
 
 static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 	var t := fposmod(tick/4.3,1)
 	var u := smoothstep(0.08,0.91,t)
+	if key in ["well","shortcut","wing","skylight"]:
+		route(g,key,center,tick,u)
+		return
 	var stride := lerpf(-115,115,u)
 	var arch := sin(PI*u)
 	var light := MINT if u > 0.54 else GOLD
@@ -245,3 +249,56 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 				Ink.stamp(g,key,Vector2(124,45),38,GOLD)
 			Ink.actor(g,4 if key=="trace" else 0,Vector2(stride*0.8,50),43)
 	g.draw_set_transform(Vector2.ZERO)
+
+static func route_symbol(g: Node2D, key: String, at: Vector2, dye: Color) -> void:
+	match key:
+		"well":
+			Art.ring(g,at-Vector2.DOWN*5,9,dye,0)
+			Art.chevron(g,at+Vector2.DOWN*10,7,1,dye)
+		"shortcut":
+			g.draw_arc(at,12,0,TAU,28,dye,2,true)
+			g.draw_line(at-Vector2(16,0),at+Vector2(16,0),dye,3)
+			g.draw_circle(at+Vector2(5,0),4,dye)
+		"wing":
+			for side in [-1,1]:
+				g.draw_colored_polygon(PackedVector2Array([at+Vector2(side*2,9),at+Vector2(side*16,-11),at+Vector2(side*2,-4)]),dye)
+		"skylight":
+			g.draw_arc(at,9,0,TAU,24,dye,2,true)
+			for i in 8:
+				var v := Vector2.from_angle(i*PI/4)
+				g.draw_line(at+v*11,at+v*16,dye,2,true)
+
+static func route(g: Node2D, key: String, center: Vector2, tick: float, u: float) -> void:
+	var top := center+Vector2(-86,-22)
+	var low := center+Vector2(86,80)
+	var after := u>0.5
+	var pulse := clampf(absf(0.5-u)*12,0,1)
+	if key=="wing":
+		PrintArt.slab(g,Rect2(center+Vector2(-155,72),Vector2(310,22)),GOLD)
+		Art.portal(g,center+Vector2(-95,72),65,tick,GOLD,key,after,true,1)
+		var rise := smoothstep(0.12,0.43,u)
+		var arc := smoothstep(0.43,0.84,u)
+		var red := center+Vector2(137-81*rise-151*arc,54-50*rise-35*sin(PI*rise)+50*arc-116*sin(PI*arc))
+		Ink.actor(g,1,center+Vector2(56,45),54,Color(PAPER,0.24 if after else 1.0))
+		Ink.actor(g,0,red,36)
+	else:
+		for point in [top,low]:
+			PrintArt.slab(g,Rect2(point-Vector2(69,0),Vector2(138,19)),BLUE)
+		match key:
+			"well":
+				Art.well(g,top,52,tick,true)
+				Art.portal(g,low,53,tick,MINT,key,true,true)
+			"shortcut":
+				Art.portal(g,top,51,tick,GOLD,key,true,true)
+				Art.portal(g,low,51,tick,MINT if after else Ink.MUTED,key,after,after)
+				Ink.center(g,top+Vector2(0,36),"5 层",17,GOLD)
+				Ink.center(g,low+Vector2(0,34),"3 层",17,MINT)
+			"skylight":
+				Art.skylight(g,top,51,tick,1,true,1)
+				Art.skylight(g,low,51,tick,1,after,-1)
+		var a := top+Vector2(10,28)
+		var b := low-Vector2(45,26)
+		Ink.dash(g,a,b,Color(MINT,0.48))
+		g.draw_circle(a.lerp(b,smoothstep(0.39,0.61,u)),4,MINT)
+		var pos := low+Vector2(89*(u-0.5),-16) if after else top+Vector2(89*(u-0.5),-16)
+		Ink.actor(g,0,pos,32,Color(PAPER,pulse))

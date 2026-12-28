@@ -25,8 +25,8 @@ func footing(game: Main, p: Player, foot: Vector3) -> Vector3:
 		var base := p.rider_of
 		var hw := base.def.size.x*0.005
 		return Vector3(0,base.position.x-hw,base.position.x+hw)
-	for id in game.nearby():
-		var strip: CitySection = game.city.get_child(id)
+	for id in ([game.index] if game.wells.inside else game.nearby()):
+		var strip: CitySection = game.section if game.wells.inside else game.city.get_child(id)
 		for part in strip.pieces:
 			if part.collider and part.enabled and part.kind not in ["door","wall"]:
 				best = project_face(part,p,foot,best)

@@ -19,6 +19,8 @@ func era() -> int:
 	return int(Chapters.data[index].get("after",index+1))-1
 
 static var I: Main
+var well_art := preload("res://scripts/art/well_ink.gd").new()
+var wells := preload("res://scripts/world/wells.gd").new()
 var follow := preload("res://scripts/core/follow_camera.gd").new()
 var expedition := preload("res://scripts/journey/expedition.gd").new()
 var sound := preload("res://scripts/fx/paper_sound.gd").new()
@@ -28,6 +30,8 @@ var abilities := Abilities.new()
 var devices := Mechanisms.new()
 var index := 0
 var section: CitySection
+var crossed_seam := false
+var returning := false
 var running := false
 var clock := 0.0
 var city_time := 0.0
@@ -60,6 +64,7 @@ func _ready() -> void:
 	settings.restore(save_path)
 	abilities.game = self
 	devices.game = self
+	wells.game = self
 	overlay.connect_game(self)
 	paper.game = self
 	$Interface.add_child(expedition)
@@ -85,13 +90,19 @@ func toast(text: String) -> void:
 func play() -> void:
 	running = true
 	overlay.open("play")
-	enter(settings.checkpoint(),false)
+	# Saves predating the junctions followed a single compulsory sequence.
+	if not settings.cfg.has_section("wells"):
+		settings.cfg.set_value("wells","legacy",107 if settings.finished() else int(Chapters.data[settings.checkpoint()].rank))
+	var guest: bool = settings.cfg.get_value("wells","guest",false)==true
+	enter(settings.checkpoint(),false,false,guest,true)
+	wells.restore()
 	Sfx.play("start", -6)
 
 func to_title() -> void:
 	settings.drain()
 	running = false
 	expedition.restore()
+	wells.leave()
 	abilities.reset()
 	for p in players:
 		p.queue_free()
@@ -100,28 +111,56 @@ func to_title() -> void:
 	music.set_motif("title")
 	overlay.open("title")
 
-func enter(n: int, seamless: bool) -> void:
+func previous_strip() -> int:
+	var rank := int(Chapters.data[index].rank)
+	return itinerary()[rank-1] if rank>0 and not expedition.active and not wells.inside else -1
+
+func frontier() -> int:
+	if not expedition.active:
+		for rank in range(itinerary().size()-1,int(Chapters.data[index].rank),-1):
+			var id := order[rank]
+			if settings.cfg.has_section_key("seen",str(id)):
+				return id
+	return index
+
+func reset_room(room: CitySection) -> void:
+	crossed_seam = false
+	returning = false
 	abilities.reset()
 	devices.reset()
 	clock = 0
 	echo_life = 0
 	trail.clear()
 	echo.clear()
-	index = n
-	section = city.get_child(n)
+	section = room
 	section.reset()
 	section.mistakes = 0
-	roster.assemble(section.cast,section.position,seamless)
+	still = 0
+
+func enter(n: int, seamless: bool, backwards := false, via_well := false, restoring := false) -> void:
+	wells.leave()
+	reset_room(city.get_child(n))
+	index = n
+	crossed_seam = seamless and not expedition.active
+	returning = backwards and not expedition.active
+	if returning:
+		section.open_return_path()
+	roster.assemble(wells.street_team(via_well),section.position,seamless,section.length if returning else 0.0)
 	if not seamless:
 		follow.reset()
 		camera.position = Vector3(section.position.x + 5.6,2.15,16)
 		camera.reset_physics_interpolation()
-	still = 0
 	if expedition.active:
 		caption_time = 0
 		music.set_motif("relay")
 		paper.refresh()
 		return
+	if not restoring and settings.cfg.has_section_key("wells","at"):
+		settings.cfg.erase_section_key("wells","at")
+	if wells.guest>=0:
+		settings.cfg.set_value("wells","guest",true)
+	elif settings.cfg.has_section_key("wells","guest"):
+		settings.cfg.erase_section_key("wells","guest")
 	var key := str(n)
 	if not settings.cfg.has_section_key("seen",key):
 		settings.cfg.set_value("seen",key,true)
@@ -129,16 +168,27 @@ func enter(n: int, seamless: bool) -> void:
 			toast(Chapters.data[n].caption)
 	else:
 		caption_time = 0
+	if wells.guest>=0:
+		toast(Geometries.get_def(wells.guest).name+"已同行   ·   寻找高处的天窗")
+	if returning:
+		toast("回到 " + section.landmark + "   ·   召回全队可回到入口")
 	settings.advance(n,true)
 	music.set_motif(SCORE[PrintArt.act(n)])
 	paper.refresh()
 
 func recall() -> void:
+	if wells.inside:
+		enter(index,false)
+		overlay.deck.clear()
+		Sfx.play("recall")
+		return
+	crossed_seam = false
+	returning = false
 	follow.reset()
 	abilities.reset()
 	devices.reset()
 	section.reset()
-	roster.assemble(section.cast, section.position,false)
+	roster.assemble(wells.street_team(wells.guest>=0),section.position,false)
 	clock = 0
 	controls.clear()
 	echo_life = 0
@@ -188,7 +238,19 @@ func _physics_process(dt: float) -> void:
 	if p.dying:
 		return
 	still = still+dt if absf(p.velocity.x)<0.05 and p.is_on_floor() else 0.0
-	if p.position.x > section.position.x + section.length and p.phase:
+	if wells.update(p) or wells.inside:
+		return
+	var local_x := p.position.x-section.position.x
+	if local_x <= -0.95 and previous_strip()>=0 and controls.move_axis() < -0.1 and p.is_on_floor() and p.gravity_dir>0 and not p.hidden_body():
+		var previous := previous_strip()
+		# A junction can skip an unvisited puzzle. Enter it at the start,
+		# without silently releasing locks meant only for cleared passages.
+		var known := wells.reached(int(Chapters.data[previous].rank))
+		enter(previous,known,known)
+		if not known:
+			overlay.deck.clear()
+		return
+	if (local_x > section.length or local_x < 0) and p.phase:
 		p.phase = false
 		abilities.resolve_phase(p)
 	if trail.size() >= 180:
@@ -215,6 +277,8 @@ func _process(dt: float) -> void:
 	follow.update(self,dt)
 
 func nearby() -> Array:
+	if wells.inside:
+		return []
 	if expedition.active:
 		return expedition.neighbors()
 	var rank := int(Chapters.data[index].rank)

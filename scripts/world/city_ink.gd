@@ -18,6 +18,7 @@ var high := false
 var quiet := false
 var quality := 1
 var bloom := 0.0
+const Stock = preload("res://scripts/art/folded_stock.gd")
 const Scan = preload("res://scripts/art/scan_ink.gd")
 const Inlays = preload("res://scripts/art/inlays.gd")
 const Machines = preload("res://scripts/art/paper_machines.gd")
@@ -26,7 +27,7 @@ const DARK := Ink.NIGHT
 
 func refresh() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var act := PrintArt.act(game.index)
+	var act := PrintArt.act(game.wells.scenery())
 	if current_act == act:
 		return
 	accent = Color(PrintArt.TINT[act])
@@ -34,7 +35,7 @@ func refresh() -> void:
 	var old := sky
 	sky = Node2D.new()
 	sky.show_behind_parent = true
-	var record := game.index
+	var record := game.wells.scenery()
 	sky.draw.connect(PrintArt.world.bind(sky,record,act))
 	add_child(sky)
 	reference_x = game.section.position.x
@@ -87,7 +88,7 @@ func _process(dt: float) -> void:
 	for i in layers.size():
 		var span: float = SPACING[i]
 		var x := wrapf(-shift*SCROLL[i],-span*0.5,span*0.5)
-		layers[i].position = Vector2(x,rise*SCROLL[i]*0.45)-solar
+		layers[i].position = Vector2(x,rise*SCROLL[i]*0.86)-solar
 	sun_at = sky.position+Vector2(800-145*(current_act%3),284)*sky.scale
 	shade.visible = quality>0 and not high
 	if shade.visible:
@@ -105,6 +106,9 @@ func _draw() -> void:
 		return
 	var near := game.nearby()
 	if not high and quality>0:
+		if not quiet and not game.devices.veiled:
+			var shift := Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
+			Stock.wind(self,extent,sun_at,shift,game.city_time,accent,quality)
 		Machines.panorama(self,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size())
 		if not game.devices.veiled:
 			for id in near:
@@ -117,7 +121,7 @@ func _draw() -> void:
 					var pos := screen(strip.position+Vector3(strip.length*(0.13+j*0.36),6.25+(id+j)%3*0.43,0))
 					if pos.x> -2*scale_px and pos.x<extent.x+2*scale_px:
 						Machines.mobile(self,pos,scale_px,0.0 if quiet else game.city_time,id+j,accent)
-	if current_act==6:
+	if current_act==6 and not game.wells.inside:
 		var base := screen(game.section.position+Vector3(game.section.length-2.45,0.0,0.0))
 		var notes: int = game.devices.sequence.get("A",0)
 		Machines.blossom(self,base,scale_px,0.0 if quiet else game.city_time,notes,smoothstep(0,1,bloom))
@@ -132,13 +136,26 @@ func _draw() -> void:
 			var drift := 1.1+0.55*sin(a+game.city_time*0.78)
 			q.x += 6*sin(a+game.city_time*0.36)
 			draw_colored_polygon(PackedVector2Array([q+Vector2(-drift,0),q+Vector2(0,-1.7),q+Vector2(drift,0),q+Vector2(0,1.7)]),Color(PAPER,0.20+0.14*sin(a+game.city_time)))
+	# Keep the crossed arch in place while the opposite direction becomes available.
+	if game.crossed_seam and not quiet and game.clock<0.48:
+		var x := game.section.length-0.95 if game.returning else 1.45
+		var arrival := screen(game.section.position+Vector3.RIGHT*x)
+		var fade := 1.0-smoothstep(0.0,0.48,game.clock)
+		Inlays.arch(self,arrival,scale_px,game.city_time,Ink.MINT if game.returning else accent,true,false,game.returning,fade,null,fade)
+	if game.previous_strip()>=0:
+		var back := screen(game.section.position-Vector3.RIGHT*0.95)
+		if back.x>-scale_px and back.x<extent.x+scale_px:
+			Inlays.arch(self,back,scale_px,0 if quiet else game.city_time,Ink.MINT,true,false,true,0)
 	var goal := game.index==33 or (game.expedition.active and game.expedition.cursor==7)
 	var end := screen(game.section.position+Vector3(game.section.length+(-0.75 if goal else 1.45),0,0))
-	if end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
+	if not game.wells.inside and end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
 		var ready := game.index!=33 or game.section.opened("A")
 		Inlays.arch(self,end,scale_px,0 if quiet else game.city_time,Ink.GOLD if goal else accent,ready,goal,false,bloom*0.2)
+	if game.wells.inside:
+		near = [game.index]
+		game.well_art.shaft(self)
 	for idx in near:
-		var strip: CitySection = game.city.get_child(idx)
+		var strip: CitySection = game.section if game.wells.inside else game.city.get_child(idx)
 		for layer in strip.paint_layers:
 			for item: CityPiece in layer:
 				var at := screen(item.get_global_transform_interpolated().origin if item.kind=="mover" else item.global_position)
@@ -148,12 +165,14 @@ func _draw() -> void:
 					for side in 2:
 						var base := at+Vector2(item.width/2+side*item.travel.x,-side*item.travel.y)*scale_px
 						if base.x> -100 and base.x<extent.x+100:
-							Inlays.arch(self,base,scale_px,0 if quiet else game.city_time,Ink.MINT if side else Ink.GOLD,open,false,side==1,burst,item)
+							Inlays.arch(self,base,scale_px,0 if quiet else game.city_time,item.dye(Ink.MINT if side else Ink.GOLD),open,false,side==1,burst,item)
 					continue
 				var pad := 100.0 + (absf(item.travel.x)*scale_px if item.kind=="eye" else 0.0)
 				if at.x > extent.x+pad or at.x+item.width*scale_px < -pad:
 					continue
 				paint(item,at,idx)
+	if not game.expedition.active:
+		game.well_art.doors(self)
 	var active := game.roster.leader()
 	if game.devices.footholds.has(active):
 		var saved: Vector3 = game.devices.footholds[active]
@@ -227,8 +246,9 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 	var r := Rect2(at,Vector2(w,h))
 	var mid := at + Vector2(w/2,0)
 	var c := Ink.MINT if item.lit or item.occupants > 0 else accent
-	if item.pigment >= 0 and not item.lit and not item.occupants:
-		c = Geometries.get_def(item.pigment).color.lightened(0.27)
+	c = item.dye(c)
+	if item.kind=="cinder" and not item.enabled:
+		c = PrintArt.RED
 	if item.sparked>=0 and not quiet:
 		var u := clampf((game.city_time-item.sparked)/0.77,0,1)
 		if u<1 and item.kind not in ["floor","fold"]:
@@ -241,20 +261,25 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				root = screen(item.catch_center())
 			elif item.kind in ["wall","door"]:
 				root.y += h-60
-			draw_arc(root,20+u*64,0,TAU,48,Color(Ink.MINT,(1-u)*0.68),2,true)
-			for i in 9:
-				var ray := Vector2.from_angle(TAU/9*i+u*0.45)
-				var tip := root + ray*(22+u*(44+(i%3)*14))
-				draw_line(tip,tip-ray*11,Color(Ink.GOLD,1-u),3,true)
+			elif item.kind=="rope":
+				root.y -= 33
+			burst_ink(root,u,c,w,item.kind)
 	match item.kind:
 		"chime","ghost":
 			var glyph := mid-Vector2(0,h*0.5)
-			var tone := Ink.MINT if item.lit else (c if item.pigment>=0 else Ink.GOLD)
+			var tone := item.dye(Ink.MINT if item.lit else Ink.GOLD)
 			var path := PackedVector2Array()
 			for dir in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
 				path.append(glyph+dir*r.size/2)
-			draw_colored_polygon(path.slice(0,4),Color(tone,0.09))
-			draw_polyline(path,tone,1.8,true)
+			draw_colored_polygon(path.slice(0,4),Color(DARK.lerp(tone,0.35 if item.lit else 0.09),0.93))
+			for i in 4:
+				var inward := glyph.lerp((path[i]+path[i+1])*0.5,0.58)
+				var lightness: float = [0.52,0.25,0.40,0.85][i]
+				draw_colored_polygon(PackedVector2Array([path[i],path[i+1],inward]),DARK.lerp(tone,lightness))
+			draw_polyline(path,DARK,3,true)
+			draw_polyline(path,tone.lightened(0.18),1.5,true)
+			if item.lit:
+				draw_arc(glyph,minf(w,h)*0.28,0,TAU,32,Ink.MINT,2,true)
 			var icon := minf(minf(w,h)*0.62,42)
 			Ink.stamp(self,item.kind,glyph,icon,tone.lightened(0.22))
 			if item.pigment>=0 and not item.lit:
@@ -267,7 +292,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 					for i in 3:
 						var extra := 2.0+i*1.8
 						draw_rect(Rect2(at+drift+Vector2(0,extra),r.size).grow(extra),Color("060913",0.09))
-				PrintArt.slab(self,r,accent)
+				PrintArt.slab(self,r,item.dye(accent),item.joined_left,item.joined_right)
 			else:
 				Ink.dash(self,at,at+Vector2(w,0),PAPER)
 			if item.kind == "mover":
@@ -289,18 +314,14 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			if item.kind in ["trace","cinder"] and not item.lit and item.timer < 1 and not quiet:
 				visibility = 0.83 + sin(game.clock * 8) * 0.13
 			if item.enabled:
-				draw_rect(r,Color(c,visibility*(0.54 if accepts else 0.19)))
-				if accepts:
-					draw_line(at,at+Vector2(w,0),Color(PAPER,visibility),4,true)
-				else:
-					Ink.dash(self,at,at+Vector2(w,0),Color(c,visibility),2.5)
+				Stock.deck(self,r,scale_px,c,visibility,accepts)
 				if item.kind in ["trace","cinder"] and not item.lit:
 					draw_rect(Rect2(at,Vector2(w*item.timer/(6 if item.kind=="cinder" else (8 if game.expedition.has(7) else 4)),5)),Ink.GOLD)
 				if item.kind == "timed":
 					var fraction := clampf(1-item.progress/(0.85 if game.expedition.has(2) else 0.7),0,1)
 					draw_rect(Rect2(at,Vector2(w*fraction,4)),Ink.GOLD if fraction>0.2 else PrintArt.RED)
 			else:
-				Ink.dash(self,at,at+Vector2(w,0),Color(PAPER,0.52))
+				Ink.dash(self,at,at+Vector2(w,0),Color(c if item.role()>=0 else PAPER,0.8))
 				if item.kind=="timed":
 					var threshold := 0.85 if game.expedition.has(2) else 0.7
 					var remaining := clampf((1-item.progress)/(1-threshold),0,1)
@@ -328,11 +349,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			h=(item.position.y-ground)*scale_px
 			r.size.y=h
 			if item.enabled:
-				draw_rect(r,Color(DARK,0.84))
-				draw_rect(r,Color(c,0.22))
-				for i in range(0,int(h),18):
-					draw_line(at + Vector2(0,i),at+Vector2(w,i-9),Color(c,0.6),1,true)
-				draw_rect(r,c,false,2)
+				Stock.jamb(self,r,c)
 				if item.kind=="door":
 					var seam := mid+Vector2(0,h)
 					var shine := 0.3 if quiet else 0.35+0.12*sin(game.city_time*2)
@@ -350,7 +367,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 						var icon_at := mid+Vector2(0,h-119-j*42)
 						var lit: bool = source.occupants!=0 or source.lit
 						draw_circle(icon_at,18,DARK,true,-1,true)
-						draw_arc(icon_at,18,0,TAU,32,Ink.MINT if lit else Color(PAPER,0.55),2,true)
+						draw_arc(icon_at,18,0,TAU,32,Ink.MINT if lit else source.dye(Color(PAPER,0.55)),2,true)
 						if source.pigment>=0:
 							Ink.actor(self,source.pigment,icon_at,25)
 						elif source.kind=="keys" or source.kind=="catch":
@@ -378,14 +395,14 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				draw_line(at,at+Vector2(w,0),Ink.MINT,3,true)
 				Ink.stamp(self,"tide",mid-Vector2(0,25),24,Ink.MINT)
 		"negative":
-			var tone := Ink.MINT if item.lit else (PAPER if item.occupants else c)
+			var tone := c.lightened(0.32) if item.lit else c
 			var frame_h := scale_px*(Geometries.get_def(item.pigment).height_units()+0.08) if item.pigment>=0 else scale_px
 			draw_rect(Rect2(at-Vector2(0,frame_h),Vector2(w,frame_h)),Color(tone,0.10))
 			draw_rect(Rect2(at-Vector2(0,frame_h),Vector2(w,frame_h)),tone,false,1.5)
 			draw_line(at,at+Vector2(w,0),tone,4,true)
 			signage(mid-Vector2(0,frame_h+29),"negative",tone)
-			if item.occupants and not item.lit:
-				Ink.actor(self,4,mid-Vector2(0,frame_h+76),36)
+			if not item.lit:
+				Ink.actor(self,4,mid-Vector2(0,frame_h+72),36 if item.occupants else 25)
 		"grey","veil":
 			draw_rect(Rect2(at-Vector2(0,h),r.size),Color(PAPER,0.11))
 			for i in range(0,int(w),17):
@@ -398,16 +415,18 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			var lock := mid
 			if item.kind=="gravity":
 				lock.y -= h/2
-				var edge := Ink.MINT if item.lit or item.occupants else Ink.GOLD
+				var edge := c
 				for side in [-1,1]:
 					var corner := mid+Vector2(side*w/2,0)
 					draw_polyline(PackedVector2Array([corner-Vector2(side*10,0),corner,corner-Vector2(0,h),corner-Vector2(side*10,h)]),Color(edge,0.85),2,true)
 			elif item.kind=="rope":
 				lock.y -= 33
-				draw_line(mid,lock,Ink.GOLD,2.5,true)
+				draw_line(mid,lock,c,2.5,true)
 			var linked := game.abilities.anchor==item
 			var can_link := item.kind!="gravity" and game.roster.leader().index==5 and not game.abilities.owner and game.abilities.nearest(game.roster.leader(),["rope","swing","knot"],game.abilities.reach())==item
-			signage(lock,item.kind,Ink.MINT if linked or item.lit or item.occupants else Ink.GOLD)
+			signage(lock,item.kind,c)
+			if linked or item.lit or item.occupants:
+				draw_arc(lock,25,0,TAU,36,Ink.MINT,2,true)
 			if can_link:
 				for side in [-1,1]:
 					var pin := lock+Vector2(side*26,0)
@@ -415,7 +434,13 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 		"mark":
 			if not (game.expedition.seals.has(idx) if game.expedition.active else game.settings.cfg.has_section_key("marks",str(idx))):
 				var pulse := 0.0 if quiet else sin(game.clock*2)
-				Scan.seal_print(self,mid-Vector2(0,h/2),r.size/2,pulse)
+				var seal := mid-Vector2(0,h/2)
+				Scan.seal_print(self,seal,r.size/2,pulse)
+				if idx==game.index and seal.y<0 and absf(seal.x-extent.x/2)<extent.x*0.36:
+					var pin := Vector2(seal.x,extent.y*0.155+3*pulse)
+					draw_circle(pin,16,DARK,true,-1,true)
+					Ink.stamp(self,"mark",pin,22,Ink.GOLD)
+					draw_polyline(PackedVector2Array([pin+Vector2(-7,-18),pin-Vector2(0,24),pin+Vector2(7,-18)]),Ink.GOLD,2,true)
 		"catch":
 			if item.order>game.devices.lights+1:
 				Ink.dash(self,at,at+Vector2(w,0),Color(Ink.GOLD,0.64))
@@ -431,6 +456,31 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				draw_line(at,at+Vector2(w,0),Ink.GOLD,5)
 			else:
 				Ink.stamp(self,"catch",mid-Vector2(0,68),48,Ink.MINT)
+
+func burst_ink(root: Vector2, u: float, dye: Color, width: float, kind: String) -> void:
+	var fade := 1.0-u
+	var spread := 1.0-fade*fade*fade
+	var radius := scale_px*(0.18+spread*0.94)
+	draw_circle(root,radius,Color(dye,0.24*fade*fade))
+	draw_arc(root,radius,0,TAU,36,Color(dye,fade),1+3*fade,true)
+	if kind in ["door","wall"]:
+		for side in [-1,1]:
+			var beam := root+Vector2(side*width/2,scale_px*0.7)
+			draw_line(beam,beam+Vector2.UP*scale_px*spread*5,Color(dye,fade*0.62),1+fade*6,true)
+	elif kind in CityPiece.INLAYS or kind in ["trace","lift","pigment","cinder"]:
+		var span := Vector2.RIGHT*width*0.5*spread
+		draw_line(root-span,root+span,Color(PAPER,fade),2+fade*6,true)
+	if quality==0:
+		return
+	# Folded scraps lift off, turn edge-on, then settle under gravity.
+	for i in (8 if quality==1 else 15):
+		var ray := Vector2.from_angle(i*2.4)
+		var flight := ray*spread*(0.53+0.23*(i%5))+Vector2.UP*(2.8*u-3.1*u*u)
+		var tip := root+flight*scale_px
+		var edge := ray.rotated(u*5)*scale_px*0.095
+		var wing := edge.orthogonal()*cos(i+u*10)*0.62
+		var ink := dye if i%3 else PAPER
+		draw_colored_polygon(PackedVector2Array([tip-edge,tip+wing,tip+edge,tip-wing]),Color(ink,fade))
 
 func signage(at: Vector2, icon: String, color: Color) -> void:
 	draw_circle(at,21,DARK,true,-1,true)

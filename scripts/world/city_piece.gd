@@ -19,6 +19,11 @@ const THIN := ["thin","trace","pigment","memory","lift","timed","cinder"]
 var collider: PhysicsBody3D
 var base: Vector3
 var sparked := -1.0
+# Visual ownership never changes who can collide with a surface.
+var circuit_role := -1
+var joined_left := false
+var joined_right := false
+
 var lit := false
 var enabled := true
 var timer := 0.0
@@ -31,6 +36,20 @@ const LOCK_TIME := 0.75
 const CATCH_RADIUS := 0.28
 const CATCH_START := 0.62
 var exposure := {}
+
+func role() -> int:
+	if pigment>=0:
+		return pigment
+	match kind:
+		"gravity","water": return 2
+		"ghost","wall": return 3
+		"trace": return 4
+		"rope","swing","knot": return 5
+	return circuit_role
+
+func dye(fallback: Color) -> Color:
+	var id := role()
+	return Geometries.get_def(id).color.lightened(0.16) if id>=0 else fallback
 
 # Fixed pupil above the authored midpoint. Only the footprint sweeps.
 func sweep_offset() -> float:
