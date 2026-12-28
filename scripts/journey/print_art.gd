@@ -74,19 +74,29 @@ static func world(g: Node2D, n: int, leaf: int) -> void:
 	# Preserve the skyline seed after drawing the original stars and rays.
 	g.set_meta("skyline_state",rng.state)
 
+const PLANES := ["FarTowers","Silhouette","Bridge","PrintHalls","FoldedRoofs"]
+const PERIODS := [1824.0,1584.0,1572.0,1968.0,2310.0]
+
 static func scenery(g: Node2D, layer: int, act_id: int) -> void:
 	var ink := Color(TINT[act_id])
 	var sky := DARK.lerp(ink,0.055)
-	match layer:
-		0:
-			Horizon.city(g,act_id,ink,sky,g.get_parent().get_meta("skyline_state",1037))
-		1:
-			for i in range(-1,2):
-				g.draw_set_transform(Vector2(i*1572,0))
-				Horizon.crossing(g,ink,sky,act_id)
-			g.draw_set_transform(Vector2.ZERO)
-		2:
-			Horizon.foreground(g,act_id,ink,sky)
+	if layer==1:
+		Horizon.city(g,act_id,ink,sky,g.get_parent().get_meta("skyline_state",1037),PERIODS[layer])
+		return
+	if layer==4:
+		Horizon.foreground(g,act_id,ink,PERIODS[layer])
+		return
+	for i in range(-1,2):
+		g.draw_set_transform(Vector2(i*PERIODS[layer],0))
+		match layer:
+			0: Horizon.distant_city(g,ink,sky,act_id)
+			2:
+				if act_id==4:
+					Horizon.crossing(g,ink,sky,act_id)
+				else:
+					Horizon.viaduct(g,ink,sky)
+			3: Horizon.works(g,ink,sky,act_id)
+	g.draw_set_transform(Vector2.ZERO)
 
 
 static func slab(g: Node2D, r: Rect2, accent := BLUE, left := false, right := false) -> void:

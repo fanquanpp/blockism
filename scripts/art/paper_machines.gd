@@ -5,7 +5,7 @@ const DARK := Ink.NIGHT
 const CREAM := Ink.PAPER
 const PIGMENTS := ["f64033","ffd348","4caaff","c792ff","fff4e3","ff8742"]
 
-static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, solved: int) -> void:
+static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, solved: int, rise := 0.0) -> void:
 	if act==6:
 		return
 	var unit := size.y/720.0
@@ -15,10 +15,10 @@ static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, sol
 	var width := size.x / unit
 	var drift := x*40
 	if act==4:
-		freight(g,unit,drift,width,t,rim,face,c)
+		freight(g,unit,drift,width,t,rim,face,c,rise)
 		return
 	for k in range(floori((drift-420)/800),ceili((drift+width+420)/800)):
-		var at := Vector2(k*800.0-drift,390.0 + 92*sin(43*k))
+		var at := Vector2(k*800.0-drift,390.0 + rise + 92*sin(43*k))
 		var lit := Color(c,0.45 if solved==0 else 0.82)
 		var s := 0.72 if k%2==0 else 1.0
 		g.draw_set_transform(at*unit,0,Vector2.ONE*s*unit)
@@ -86,8 +86,8 @@ static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, sol
 	g.draw_set_transform(Vector2.ZERO)
 
 ## Continuous cables remain attached to the pylons and trolley wheels as they scroll.
-static func freight(g: Node2D, unit: float, drift: float, width: float, t: float, rim: Color, face: Color, ink: Color) -> void:
-	g.draw_set_transform(Vector2.ZERO,0,Vector2.ONE*unit)
+static func freight(g: Node2D, unit: float, drift: float, width: float, t: float, rim: Color, face: Color, ink: Color, rise: float) -> void:
+	g.draw_set_transform(Vector2(0,rise*unit),0,Vector2.ONE*unit)
 	var first := floori(drift/700)-1
 	for k in range(first,ceili((drift+width)/700)+1):
 		var a := Vector2(k*700-drift,199+68*sin(k*2.1))

@@ -85,12 +85,28 @@ func run() -> void:
 		check(span>prior,"near sheet overtakes distant sheet")
 		print("parallax ",i," moved ",span)
 		prior = span
+	check(g.paper.layers.size()==5,"five city planes")
+	var heights := PackedFloat32Array()
+	for sheet in g.paper.layers:
+		heights.append(sheet.global_position.y)
+	g.camera.position.y += 6.0
+	g.paper._process(0.016)
+	prior = 0
+	for i in heights.size():
+		var delta: float = g.paper.layers[i].global_position.y-heights[i]
+		check(delta>prior,"nearer plane descends faster on ascent")
+		prior = delta
+	check(is_equal_approx(g.paper.tram.global_position.y,g.paper.layers[2].global_position.y),"tram stays on its viaduct")
 	SettingsManager.reduced_motion = true
 	g.paper._process(0.016)
 	var fixed: float = g.paper.layers.back().global_position.x
+	var carriage: Vector2 = g.paper.tram.global_position
+	g.city_time += 2
+	g.camera.position.y += 3.0
 	g.camera.position.x += 5.0
 	g.paper._process(0.016)
 	check(is_equal_approx(fixed,g.paper.layers.back().global_position.x),"quiet mode holds background")
+	check(carriage.is_equal_approx(g.paper.tram.global_position),"quiet mode freezes train on both axes")
 	SettingsManager.reduced_motion = false
 	g.wells.arrive(0,0)
 	var base := g.section.position.x

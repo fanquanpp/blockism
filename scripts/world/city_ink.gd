@@ -12,8 +12,9 @@ var current_act := -1
 var sky: Node2D
 var layers: Array[Node2D] = []
 var reference_x := 0.0
-const SPACING := [1584.0,1572.0,2310.0]
-const SCROLL := [7.0,13.0,21.0]
+var tram: Node2D
+var depth_rise := 0.0
+const SCROLL := [2.6,7.0,13.0,21.0,32.0]
 var high := false
 var quiet := false
 var quality := 1
@@ -40,13 +41,17 @@ func refresh() -> void:
 	add_child(sky)
 	reference_x = game.section.position.x
 	layers.clear()
-	for i in 3:
+	for i in PrintArt.PLANES.size():
 		var sheet := Node2D.new()
-		sheet.name = ["Silhouette","Bridge","FoldedRoofs"][i]
+		sheet.name = PrintArt.PLANES[i]
 		sky.add_child(sheet)
 		layers.append(sheet)
-		if i!=1 or act==4:
-			sheet.draw.connect(PrintArt.scenery.bind(sheet,i,act))
+		sheet.draw.connect(PrintArt.scenery.bind(sheet,i,act))
+		if i==2:
+			tram = Node2D.new()
+			tram.name = "Tram"
+			sky.add_child(tram)
+			tram.draw.connect(PrintArt.Horizon.tram.bind(tram,accent))
 	if not shade:
 		shade = ColorRect.new()
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -85,10 +90,16 @@ func _process(dt: float) -> void:
 	var rise := 0.0 if quiet else game.camera.position.y-1.96
 	var solar := Vector2(-56.0*tanh(shift/128.0),rise*0.9)
 	sky.position += solar*sky.scale
+	# Compress vertical travel high in a shaft so the skyline stays visible.
+	depth_rise = 9.0*tanh(rise/12.0)
+	layers[3].visible = quality>0
 	for i in layers.size():
-		var span: float = SPACING[i]
+		var span: float = PrintArt.PERIODS[i]
 		var x := wrapf(-shift*SCROLL[i],-span*0.5,span*0.5)
-		layers[i].position = Vector2(x,rise*SCROLL[i]*0.86)-solar
+		layers[i].position = Vector2(x,depth_rise*SCROLL[i])-solar
+	tram.visible = quality>0 and not high and not game.devices.veiled
+	var travel := 0.0 if quiet else game.city_time*54.0
+	tram.position = Vector2(wrapf(180+travel-shift*SCROLL[2],-730,2010)-solar.x,layers[2].position.y)
 	sun_at = sky.position+Vector2(800-145*(current_act%3),284)*sky.scale
 	shade.visible = quality>0 and not high
 	if shade.visible:
@@ -109,7 +120,7 @@ func _draw() -> void:
 		if not quiet and not game.devices.veiled:
 			var shift := Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
 			Stock.wind(self,extent,sun_at,shift,game.city_time,accent,quality)
-		Machines.panorama(self,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size())
+		Machines.panorama(self,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size(),depth_rise*40)
 		if not game.devices.veiled:
 			for id in near:
 				if id<34:
