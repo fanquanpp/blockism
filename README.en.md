@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[简体中文](README.md) · Current source **0.99.13** · Godot 4.8 · Windows x64 / Android ARM64
+[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.13** · Godot 4.8 · Windows x64 / Android ARM64
 
 <p align="center">
   <img src="icon.png" width="112" alt="Blockism icon">
@@ -8,7 +8,7 @@
 
 A group of misdrawn geometric companions follows the paths they leave for one another through a paper city slowly losing its colour. Jump from a companion's head, reverse gravity, or trace the outline of someone you cannot see. Every shape is different; every shape can become someone else's path.
 
-**BLOCKISM** is a constructivist side-scrolling puzzle platformer about existence and connection, told through paper, geometry, colour and sound. The campaign is fully playable offline, with no accounts or in-app purchases. Keyboard, gamepad and landscape touch controls are supported. The in-game interface is currently in Chinese.
+**BLOCKISM** is a constructivist side-scrolling puzzle platformer about existence and connection, told through paper, geometry, colour and sound. The campaign is fully playable offline, with no accounts or in-app purchases. Keyboard, gamepad and landscape touch controls are supported. Play in Simplified Chinese, English or Japanese.
 
 ![A rooftop in the paper city](docs/images/roof.jpg)
 
@@ -37,9 +37,11 @@ Keys 1–6 correspond to the companions above. Only those already present in the
 
 ## Download and run
 
-- **Current source version:** 0.99.13, under ongoing development. The repository includes the resources needed to run the game; Blender is not required to play from source.
-- **Historical release:** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) currently lists [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0), an earlier Android debug APK, not a packaged build of 0.99.13.
-- **Run the current source:** clone or download the repository, import [project.godot](project.godot) in the standard Godot 4.8 editor, let the initial import finish and press F5.
+[Choose your Windows or Android build](README.md#downloads) · [All release files](https://github.com/fanquanpp/blockism/releases/latest)
+
+For a new Android install or an upgrade from the GitHub v0.70.0 APK, choose Android-arm64. Only previous Device testers need the Device variant. Keep the original app installed to protect local saves.
+
+To run from source, clone the project, import [project.godot](project.godot) into Godot 4.8 and press F5 after import.
 
 ```bash
 git clone https://github.com/fanquanpp/blockism.git
@@ -58,10 +60,15 @@ Install export templates matching your editor version. For Windows and Android e
 | Sprint (all companions) | Auto, hold Shift to walk | Auto, hold RT to walk | Push the stick fully to sprint; lightly to walk |
 | Switch companion | Q/E or 1–6 | LB/RB | Companion cards |
 | Recall party | R | Y | Return arrow |
-| Pause / cancel | Esc | Start | Pause icon |
-| Field guide | B | Back | Book icon |
+| Pause / cancel | Esc | Start / B | Pause icon |
+| Field guide | B | View / Back | Book icon |
+| Controls | F1 | L3 | Question mark |
+| Shaft atlas | M | R3 | Folded map |
+| Toggle room plan in atlas | Tab | X | Room plan |
+| Recenter atlas | R | Y | Find my shaft |
 
-- Open the atlas with M, R3 or the folded map at the top right. The book and question mark open the guide and controls. Tab or X toggles the room plan. R or Y recenters the atlas. L3 opens controls. Swap eight gameplay bindings in Gamepad mapping. Auto-run is independent for keyboard, controller and touch. Adjust pointer size and timeout in display settings. Press B at an entrance for one of four illustrated passage guides. Stand by the downward arrow beneath the pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
+- Swap eight gameplay bindings in Gamepad mapping. Auto-run is independent for keyboard, controller and touch. Adjust pointer size and timeout in display settings.
+- The atlas tracks visited floors and shortcuts. The room plan shows platforms, companions and devices in your current section. Press B on the keyboard at an entrance for one of four illustrated passage guides. Stand by the downward arrow beneath the pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
 - Open 17 shortcuts from floor 5 of the later well to floor 3 of the previous one. Use recruited companions to unlock nine side passages. Return to earlier sections through a well to bring the indicated guest and open eight rooftop connections from above. Open routes persist per save slot.
 - Walk left through the mint arch at a campaign entrance to return to the previous exit. Fold gates also work in reverse. Recall resets the puzzle at the entrance. The pause menu lets you return to the furthest section you have visited. Challenge routes keep their original order.
 - Device colors identify the companion involved. Look for individual badges on shared doors and follow the overhead seal indicator to find optional upper paths.
@@ -72,32 +79,26 @@ Install export templates matching your editor version. For Windows and Android e
 - Reduced motion, high contrast and always-visible hidden bridges are separate options. Subtitles and first-encounter hints appear along the bottom; select a hint to open a matching guide animation.
 - Falls return a companion to the last safe beam. Recall resets the current section's mechanisms. The campaign autosaves the last safe foothold, active companion, latched circuits and well landing. Pausing or leaving the app flushes progress. Invalid footholds fall back to the section entrance. Leaving requires confirmation. Challenge and multiplayer runs cannot be resumed mid-run.
 
-## Eight-Fold Resonance and daily runs
+## Saves, settings and challenges
 
 Each of four groups supplies a short sprint and a longer cooperative section. After every two sections, choose one of three offered perks from a pool of 13, or keep the original movement. Perks last only for that run; land in quick succession, collect seals and satisfy section objectives to reduce adjusted time, while falls incur a penalty. Objectives include a clean section, collecting the seal or chaining three jumps; the normal objective bonus is 1.5 seconds.
 
 Menu scale in display settings ranges from 80% to 105%. Use the language button in the lower right of the title screen to cycle through Chinese, English and Japanese. The first item in Saves & Challenges opens the three save slots. In Field Guide → Scenery Gallery, select a title scene, palette and music independently. Only discovered themes are available. Select again to reset. In full screen use Left and Right to browse, Space or a tap to hide controls, P to freeze motion and Esc to return.
 
-Journey Options provides random runs, a daily route and route-code entry. Daily routes use the UTC date. Solo players can race the best shadow for a matching route where a compatible local recording exists. Three local save slots keep campaign progress, seals and challenge records separate.
+Saves & Challenges provides random runs, a daily route and route-code entry. Daily routes use the UTC date. Solo players can race the best shadow for a matching route where a compatible local recording exists. Three local save slots keep campaign progress, seals and challenge records separate.
 
 ### Local multiplayer
 
-- Run the same game version on two devices on a trusted LAN. Open Journey Options → LAN Race.
+- Run the same game version on two devices on a trusted LAN. Open Saves & Challenges → LAN Race.
 - The host creates a room; the guest enters the host's private IPv4 address and four-digit room code. The game uses UDP 36429.
 - Both players share the route and countdown but control separate teams and solve their own puzzles; the other player appears as a translucent shadow.
 - Picking up a seal sends the other player a guard that reveals hidden bridges and cancels one fall penalty. Offering a guard to one another on the same leg reduces relay time by another two seconds.
 - Once both finish, a relay score combines the host's odd legs and the guest's even legs. A disconnected player can continue alone. Pausing and selecting perks still count toward multiplayer time.
 
-## Current version
-
-0.99.9 refines White and Orange's collision shapes, contact surfaces and sensor outlines; adjusts obstructed seals and chimes; and improves tether bridges, bellows, timed bridges and interaction feedback. A whole-route geometry audit was added:
-
-```text
-godot --headless --fixed-fps 60 --script tests/geometry_check.gd
-```
+## Project links
 
 [Changelog (Chinese)](CHANGELOG.md) · [Development, export and validation notes (Chinese)](docs/development.md) · [Future gameplay design proposal (Chinese)](https://github.com/fanquanpp/blockism/issues/1)
 
 ## License
 
-The software and associated documentation are available under the [MIT License](LICENSE). The third-party Noto Sans SC font is separately licensed under the [SIL Open Font License 1.1](assets/fonts/LICENSE.txt); refer to the individual license files.
+The software and associated documentation are available under the [MIT License](LICENSE). The third-party Noto Sans SC and JP fonts are separately licensed under the [SIL Open Font License 1.1](assets/fonts/LICENSE.txt); refer to the individual license files.

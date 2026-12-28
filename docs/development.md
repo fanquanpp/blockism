@@ -112,6 +112,13 @@ godot --headless --script tests/lan_check.gd -- guest 47483
 - 在独立导出目录关闭 package/signed，执行 prepare_android.py 后再对齐和签名。用 aapt dump xmltree 检查 AndroidManifest.xml 的 application 与 activity-alias，两个 icon 应指向同一 mipmap。若模板格式变化，应先检查新模板。用 tools/check_launcher.py 检查成品图层。
 - 用 adb install -r 覆盖，核对 firstInstallTime、versionName、原有存档及实际桌面图标。若应用信息图标正确但小米桌面仍显示旧图，可重启手机刷新。请保留桌面布局和游戏数据。
 
+## v0.99.13 发布与复验
+
+- [双语首页](../README.md) · [中文指南](../README.zh-CN.md) · [English guide](../README.en.md) · [发行包](https://github.com/fanquanpp/blockism/releases/tag/v0.99.13)
+- 发布 Android 标准包时，将 Legacy070 签名包命名为 `Blockism-0.99.13-Android-arm64.apk`。Device 签名包的名称保留 Device 后缀。两者均为测试证书，包名相同，不能互相覆盖。只给最终上传的四个文件生成 SHA256SUMS.txt。
+- Windows 便携版包含嵌入资源的 Blockism.exe 和 LICENSE。用 WiX 4 编译 tools/windows.wxs 生成当前用户安装包。编译参数 Version、Bin、Icon 分别对应发行版本、程序目录和图标文件。用 Windows Installer 管理解包，核对解包程序与便携版程序的 SHA-256。
+- tests/gamepad_check.gd 使用模拟手柄事件检查按键互换、保存、断开、菜单和地图。tests/layout_check.gd 覆盖菜单缩放与触控命中。实体手柄手感、Windows 完整安装卸载、从 v0.70.0 实际存档升级仍需实机验证。
+
 ## 0.99.9 的检查范围
 
 - `geometry_check.gd` 逐一检查已编排的场景、机关尺寸、支撑面、传送落点、刻印与悬铃净空、角色碰撞轮廓以及系线桥。白色菱形的尖端削平，橙色缺边方采用独立碰撞体，编辑器与运行时应使用同一接触和感应口径。

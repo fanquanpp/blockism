@@ -1,104 +1,81 @@
-# 方块主义 · 存在与连接
+<p align="center"><img src="icon.png" width="92" alt="方块主义 / Blockism"></p>
 
-[English](README.en.md) · 当前源码 **0.99.13** · Godot 4.8 · Windows x64 / Android ARM64
-
+<h1 align="center">方块主义 · BLOCKISM</h1>
+<p align="center"><strong>存在与连接 · Existence and Connection</strong></p>
 <p align="center">
-  <img src="icon.png" width="112" alt="方块主义图标">
+  <a href="#downloads">下载安装 · Download</a>　/　
+  <a href="README.zh-CN.md">中文指南</a>　/　
+  <a href="README.en.md">English guide</a>　/　
+  <a href="https://github.com/fanquanpp/blockism/releases/latest">最新版本 · Latest release</a>
 </p>
 
-一群被画错的几何体沿着彼此留下的路，穿过一座逐渐失去颜色的纸城。跳到同伴头上借力，在顶面反转重力，或为看不见的同行者描出轮廓。每个形状都不一样，每个形状都能成为别人的路。
+一座正在褪色的纸城，六位被画错的几何同伴。让黄托起红越过高墙，让橙把绳索绷成桥，再换白走过去。你离开的那个角色会留在原地，成为下一个同伴的路。
 
-**《方块主义》（BLOCKISM）** 是一款构成主义风格的横版平台解谜游戏，以纸张、几何形体、色彩与声音呈现「存在与连接」。主线可完全离线游玩，无账号、无内购，可使用键盘、手柄或横屏触控。
+Six misdrawn shapes travel through a paper city that’s losing its colour. Bounce Red off Yellow to clear a wall. Stretch Orange’s tether into a bridge, then switch to White to cross it. Each companion stays where you leave them.
 
-![印刷厂屋顶](docs/images/roof.jpg)
+![橙为白搭起一座桥 · Orange holds a bridge for White](docs/images/cable.png)
 
-## 游戏特色
+<a id="downloads"></a>
+## 下载与升级 · Download & upgrade
 
-- **六位同行者**：各有不同的移动方式与能力。通过切换、借力和解谜，在纸城中彼此接力。
-- **108 段连续旅程**：从印刷厂屋顶到纸外，穿过不同场景，探索 33 种机关与地形。每段藏有刻印，亦可不收集而继续主线。
-- **旅程图鉴**：六位同伴、33 种机关与 4 类通道的动态示范与 108 篇沿途手记，刻印能解开手记中隐藏的行文。
-- **八折共鸣**：从已有分区组合八段挑战路线，三次选择局内回响，记录用时、刻印、目标达成与最长连跳。
-- **今日同路与双人接力**：UTC 日期生成的每日路线、同路线个人最佳身影、局域网双人竞速与互赠护页。无需公网匹配服务。
+**v0.99.13**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
 
-## 六色同行
-
-| 同伴 | 定位 | 能力与配合 |
+| 平台 · Platform | 下载 · Download | 适用情况 · Which one? |
 | --- | --- | --- |
-| 红 · 速度 | 二段跳、横冲、攀爬 | 借黄的头顶越过高墙；从火线上方冲刺点火 |
-| 黄 · 弹性 | 反弹、待命蓄力、顶弹 | 让同伴踩在头顶借力到达高处 |
-| 蓝 · 重力置换 | 在地面和顶面之间翻转 | 触发顶面机关；借静水带同伴一起倒转 |
-| 紫 · 隐没 | 穿越薄墙、看清隐桥、避开扫视 | 通过障碍后恢复实体，为同伴开启通路 |
-| 白 · 描边 | 描出临时桥面、固定纸线 | 为隐没的同伴描边，连接断开的道路 |
-| 橙 · 牵引 | 系线、摆荡与拉动平台 | 站稳时让线成为桥，或把移动台拉向同伴 |
+| Windows x64 | [安装版 · Installer (.msi)][msi] | 为当前用户安装 · Install for the current user |
+| Windows x64 | [便携版 · Portable (.zip)][zip] | 解压运行 Blockism.exe · Extract and run Blockism.exe |
+| Android ARM64 | [标准版 · Android (.apk)][apk] | 首次安装或从 GitHub v0.70.0 升级 · New installs and GitHub v0.70.0 upgrades |
+| Android ARM64 | [测试机升级 · Device (.apk)][device] | 仅原 Device 签名用户 · Only for existing Device builds |
 
-数字键 1–6 对应上述同伴。**仅可切换当前分区已在场的角色**；未登场角色不能直接召唤。通过井道重访时，已结识的指定同伴可以临时入队。连续过场保留仍在队中的主控，新同伴领队登场时会按剧情切换。召回恢复当前分区的初始阵容。
+**Android 升级**　两份 APK 内容相同，签名不同。遇到冲突时先确认版本，卸载原应用可能清除本地存档。Windows 安装包和程序未做代码签名。[文件校验值][sha]
 
-![折页图鉴](docs/images/guide.jpg)
+**Android upgrades**　Both APKs contain the same game but use different signing keys. If Android reports a conflict, check the variant before uninstalling. Uninstalling may erase local saves. Windows builds are unsigned. [SHA-256 checksums][sha]
 
-## 下载与运行
+## 探索纸城 · Explore the paper city
 
-- **当前源码：** 0.99.13，处于持续迭代阶段。源代码已包含运行游戏所需的资源，不需要安装 Blender。
-- **历史发行包：** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) 当前提供的正式版本为 [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0)，是早期 Android 调试 APK，并非 0.99.13 的发行包。
-- **从源码运行最新版本：** 下载仓库或克隆后，用 Godot 4.8 标准版导入 [project.godot](project.godot)，完成首次导入后按 F5。游戏现有界面为中文。
+| 井道图 · Shaft atlas | 房间总览 · Room plan |
+| --- | --- |
+| ![井道图 · Connected districts](docs/images/atlas.png) | ![房间总览 · Live room layout](docs/images/room.png) |
 
-```bash
-git clone https://github.com/fanquanpp/blockism.git
-cd blockism
-```
+**回到旧路 · Revisit familiar streets**<br>
+18 座井串起 108 个分区。遇见新同伴后，回去打开侧门、天窗和近路。<br>
+Eighteen shafts link 108 sections. Bring new companions back to open side passages, skylights and shortcuts.
 
-在 Godot 中安装与版本匹配的导出模板。导出 Windows / Android 时按 [开发与验证](docs/development.md) 配置本机工具、导出目录与签名。源代码版本与已发布安装包可能不同，请以实际标签和资产为准。
+**旅程图鉴 · Field guide**<br>
+查看机关动图、沿途手记和已解锁的风景，分别设置标题画面的背景、配色与音乐。<br>
+Study animated diagrams, read journal entries and mix unlocked scenery, palettes and music on the title screen.
 
-## 操作
+**离线与联机 · Solo & LAN**<br>
+主线离线可玩，支持三份存档和自动保存。也可以挑战每日路线，或在局域网与朋友竞速。<br>
+Play the campaign offline with autosave and three save slots. Try a daily route or race a friend over LAN.
 
-| 动作 | 键盘默认 | 手柄默认 | 横屏触控 |
-| --- | --- | --- | --- |
-| 移动 | A、D 或左右方向键 | 左摇杆或方向键 | 横向滑杆 |
-| 跳跃 / 翻转 | 空格、W 或上 | A | 右下主键 |
-| 能力 | F | X | 主键旁的副键 |
-| 全员疾跑 | 默认自动，按住 Shift 慢走 | 默认自动，按住 RT 慢走 | 推摇杆自动疾跑，轻推慢走 |
-| 切换同伴 | Q、E 或 1–6 | LB 或 RB | 右侧同伴 |
-| 召回全队 | R | Y | 回转箭头 |
-| 暂停 / 取消 | Esc | Start | 暂停图标 |
-| 图鉴 | B | Back | 书页 |
+## 快速上手 · Quick start
 
-- **井道图**可按 M、按下手柄右摇杆或点局内右上角的折页打开。按 Tab 或手柄 X 切换房间总览，按 R 或手柄 Y 定位。书页打开图鉴，问号或手柄 L3 打开操作指南。18 座井各连 6 个分区。在带向下箭头的井口站稳，按 Enter、方向键下或手柄十字键下，触屏点顶部提示。在入口按 B 可查看对应图解。沿中间折台向上跳，从两侧落下。井内召回会返回进入井道前的分区。
-- **17 条近路**从后一井的 5 层打通，回到前一井的 3 层。另有 9 对侧门需用黄、蓝、紫、白、橙的能力开启。地图可查看入口方向和通行状态。
-- **8 条天窗路线**需要带上相应同伴从上方开启。比如遇见黄后，从印刷中井 1 层回印刷厂屋顶，黄会加入队伍。到上层薄台的黄色天窗，可通往校纸秤。地图的楼层旁会显示同伴与目的地。
-- 主线入口左侧的青色拱门通往上一段。落地后向左走，回到上一段出口。折门也可从另一端向左穿回。想重新解谜时召回全队，想接着推进时在暂停菜单选择「回到最远处」。共鸣与竞速仍按原路线前进。
-- 机关的颜色和角色对应。多人门上的图案分别表示需要的同伴。上方出现刻印提示时，可找附近的薄台向上跳，部分路线需要折返。
-- 短按低跳，长按高跳。红块贴墙可攀爬；轻点 F 可向移动方向或静止时的朝向横冲，空中使用后落地恢复。
-- 六位同伴都可以使用疾跑和风轨。青色风纹只跟随踩过风轨的角色，在召回或进入下一段时重置。
-- 从跳跃主键滑入副键中心可衔接冲刺。关闭触屏布局中的「自动疾跑」可恢复独立三箭头键。
-- 在「操作手感 → 手柄映射」用左右键交换八个局内动作。键盘、手柄、触屏自动疾跑可分别关闭。显示设置可调折纸指针大小及隐藏时间。在游戏设置中可调整键盘映射、备用键、功能快捷键、手柄动作及摇杆死区。触屏布局可单独拖动、缩放按键，调整会自动保存。
-- 减弱动态、高对比与常显隐桥独立设置；剧情字幕与初遇机关提示位于底部，可点击提示打开对应的动态示范。
-- 失足会回到最近踩稳的安全梁，召回会重置当前分区机关。主线自动记录安全落点、当前角色、已锁定的机关和井道停靠层。暂停或切到后台时同步进度。空中和冲刺中沿用上个安全点，落点失效时回到分区入口。退出需确认。挑战与联机不支持中途续局。
+在标题画面右下角切换语言。进入「存档与挑战」管理存档。局内右上角可打开指南、地图、图鉴与暂停菜单。
 
-## 八折共鸣与今日同路
+Change language in the lower-right corner of the title screen. Manage saves under **Saves & Challenges**. The top-right icons open controls, map, field guide and pause.
 
-每组各抽一段短跑与一段长途联动，共八段。每两段从十三种回响抽取三枚供选择，也可保留原有手感。回响只影响本局；连续落地、刻印与分段目标会减时，失足会加时。每段目标为零失足、取刻印或三连跳，普通目标达成额外减 1.5 秒。
+| 操作 · Action | 键盘 · Keyboard | 手柄默认 · Gamepad |
+| --- | --- | --- |
+| 移动 · Move | A / D | 左摇杆 · Left stick |
+| 跳跃 / 能力 · Jump / Ability | Space / F | A / X |
+| 切换同伴 · Switch companion | Q / E | LB / RB |
+| 召回全队 · Recall team | R | Y |
+| 打开地图 · Open atlas | M | R3 |
+| 地图内切换房间总览 · Toggle room plan in atlas | Tab | X |
+| 操作指南 · Controls | F1 | L3 |
+| 图鉴 / 暂停 · Field guide / Pause | B / Esc | View / Start |
 
-「游戏设置 → 显示与画质 → 菜单缩放」可调至 80%～105%。主菜单右下方的语言按钮可循环切换简中、英语、日语。「存档与挑战」首项为「旅程存档」，可切换三份旅程。进入「旅程图鉴 → 背景图鉴」可将已解锁的场景、配色和音乐分别设为主页内容，再次选择恢复默认。全屏欣赏时左右翻页，空格或点击画面隐藏界面，P 键暂停动效，Esc 返回。
+## 开发与许可 · Development & licence
 
-「存档与挑战」支持随机共鸣、每日路线及输入路线码。今日同路以 UTC 日期生成；独自挑战同路线可与最佳身影比拼（受本地记录与规则版本限制）。三份本地存档独立保存主线位置、刻印和挑战成绩。
+用 **Godot 4.8** 导入 [project.godot](project.godot)，等待资源导入完成后按 F5。开发所需的运行资源已包含在仓库中。
 
-### 局域网双人竞速
+Import [project.godot](project.godot) in **Godot 4.8** and press F5 once the assets finish importing. Runtime assets are included.
 
-- 两台设备运行相同版本，在可信局域网内打开「存档与挑战 → 局域网双人竞速」。
-- 房主创建房间，客人输入房主内网 IPv4 地址与四位房间码，使用 UDP 36429。
-- 双方共享路线和倒计时，各自操作队伍并独立解谜；对方以半透明身影显示。
-- 拾取刻印可赠对方一张护页，持有期间隐桥显形，并抵消一次失足罚时。双方同段互赠可再减接力成绩两秒。
-- 双方完赛后，另算由房主单数段和客人双数段构成的接力成绩；断线后可独自完成。联机暂停及选择回响仍计时。
+[开发与打包 · Build notes](docs/development.md) · [更新记录 · Changelog](CHANGELOG.md) · [问题反馈 · Issues](https://github.com/fanquanpp/blockism/issues) · [MIT](LICENSE) · [字体许可 · Font licence](assets/fonts/LICENSE.txt)
 
-## 当前版本
-
-0.99.9「落点与轮廓」细化白与橙的实体碰撞轮廓、机关接触面与感应区域，调整部分被遮挡的刻印和悬铃，改进系线桥、风箱、计时桥及交互反馈。新增全线几何检查：
-
-```text
-godot --headless --fixed-fps 60 --script tests/geometry_check.gd
-```
-
-[完整迭代记录](CHANGELOG.md) · [开发、打包与验证边界](docs/development.md) · [后续玩法设计评审（提案）](https://github.com/fanquanpp/blockism/issues/1)
-
-## 许可
-
-项目软件及关联文档采用 [MIT License](LICENSE)。第三方 Noto Sans SC 字体独立使用 [SIL Open Font License 1.1](assets/fonts/LICENSE.txt)，以各许可文件为准。
+[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.13/Blockism-0.99.13-x64.msi
+[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.13/Blockism-0.99.13-Windows-x64.zip
+[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.13/Blockism-0.99.13-Android-arm64.apk
+[device]: https://github.com/fanquanpp/blockism/releases/download/v0.99.13/Blockism-0.99.13-Android-arm64-Device.apk
+[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.13/SHA256SUMS.txt
