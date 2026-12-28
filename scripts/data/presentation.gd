@@ -21,4 +21,4 @@ extends Resource
 func reading_time(line: String, factor: float) -> float:
 	var letters := line.replace(" ","").length()
 	var stops := line.count("，")+line.count("。")+line.count("、")
-	return maxf(minimum_seconds,0.86+letters/letters_per_second+0.18*stops)*factor
+	return maxf(minimum_seconds,0.86+letters/(letters_per_second*(2.15 if Ui.Lang.language==1 else 1.0))+0.18*stops)*factor

@@ -266,6 +266,7 @@ func arrive(n: int, stop: int) -> void:
 	game.follow.reset()
 	game.camera.position = room.position+Vector3(start.x,start.y+1.5,16)
 	game.camera.reset_physics_interpolation()
+	game.autosave.begin(game)
 	game.settings.cfg.set_value("wells","visit_"+str(n),true)
 	game.settings.cfg.set_value("wells","at",Vector2i(n,stop))
 	game.settings.save_progress()

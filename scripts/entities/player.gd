@@ -9,6 +9,7 @@ const MOD_SPEED_CAP := 3.75
 
 
 
+var run := preload("res://scripts/entities/player/run_state.gd").new()
 var def: GeometryDef
 var index: int
 var spawn_pos: Vector3
@@ -19,7 +20,7 @@ var speed_buffed := false
 var wind_start := -100.0
 var last_touch := -100.0
 var contact_force := 0.0
-var rush_line := PackedVector3Array()
+var motion_phase := 0.0
 var rush_time := 0.0
 var rush_direction := 1.0
 var sprinting := false
@@ -116,7 +117,18 @@ func _build_hull(main: CollisionShape3D) -> void:
 		_:
 			main.shape.size = extent
 
+func motion() -> Vector4:
+	if dying or SettingsManager.reduced_motion:
+		return Vector4.ZERO
+	var burst := clampf(rush_time/0.17,0,1)
+	var stride := smoothstep(0.35,4.6,absf(velocity.x)) if sprinting or speed_buffed else 0.0
+	var dir := rush_direction if burst>0 else signf(velocity.x)
+	return Vector4(maxf(stride,burst),dir,motion_phase,burst)
+
 func _process(_delta: float) -> void:
+	var effect := motion()
+	body.set_instance_shader_parameter(&"motion",effect)
+	body.set_instance_shader_parameter(&"pulse",effect.x*0.38)
 	body.scale = extent * Vector3(_squash_x, _squash_y, _squash_x) * shrink
 	# Anchor squash to the supporting face, including inverted gravity.
 	body.position.y = (body.scale.y-def.height_units())*0.5*gravity_dir if is_on_floor() else 0.0
@@ -266,8 +278,6 @@ func _physics_process(delta: float) -> void:
 
 	rush_time = maxf(0,rush_time-dt)
 	if dash > 0:
-		if not SettingsManager.reduced_motion:
-			rush_line.append(position)
 		rush_time = 0.17
 		dash = maxf(0, dash - dt)
 		vel = Vector2(1020 * rush_direction, 0)
@@ -278,6 +288,7 @@ func _physics_process(delta: float) -> void:
 	var before := position
 	velocity = Vector3(vel.x, -vel.y, 0.0) / Geometries.UNIT_PX
 	move_and_slide()
+	motion_phase = fposmod(motion_phase+absf(position.x-before.x)*0.61,1.0)
 	vel = _planar_velocity()
 	if not is_on_floor() and was_floor and vel.y * gravity_dir > 0:
 		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(8) else 0.0)
@@ -333,6 +344,13 @@ func _physics_process(delta: float) -> void:
 				and gravity_dir > 0:
 			new_rider = collider
 			break
+	# A zero relative vertical step can omit the slide contact. Retain only an
+	# established support whose top still touches the sole, never a new overlap.
+	if not new_rider and rider_of and not rider_of.dying and not hidden_body() and not rider_of.hidden_body() and gravity_dir>0:
+		var separation := position.y-rider_of.position.y-(extent.y+rider_of.extent.y)*0.5
+		var overlap := def.sole_half()+rider_of.def.sole_half()-absf(position.x-rider_of.position.x)
+		if absf(separation)<0.012 and overlap>0.01 and absf(velocity.y-rider_of.velocity.y)<0.05:
+			new_rider = rider_of
 	rider_of = new_rider
 	if rider_of and rider_of.armed:
 		Main.I.abilities.launch(self, rider_of)
@@ -344,7 +362,9 @@ func _physics_process(delta: float) -> void:
 			continue
 		if p.input_x == 0.0:
 			p.position.x += shift.x
-			p.velocity.x = velocity.x
+			# Displacement already carried the rider. A second velocity impulse
+			# would slide it off, especially when the base is updated first.
+			p.velocity.x = 0.0
 
 	if is_on_floor() and not hidden_body() and not rider_of:
 		safe_point = position
@@ -469,6 +489,23 @@ func set_passage(body: PhysicsBody3D, through: bool) -> void:
 
 var respawn_tween: Tween
 
+func release_control() -> void:
+	is_active = false
+	sprinting = false
+	input_x = 0
+	_jump_buffer = 0
+	_swap_buffer = 0
+	if not armed:
+		charging = 0
+
+func park() -> void:
+	release_control()
+	recall_to(spawn_pos)
+	collision_layer = 0
+	collision_mask = 0
+	hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+
 func die() -> void:
 	if dying:
 		return
@@ -497,6 +534,15 @@ func _finish_respawn() -> void:
 
 
 func recall_to(pos: Vector3, reviving := false) -> void:
+	run.reset(reviving)
+	contact_force = 0
+	input_x = 0
+	facing = 1
+	rush_direction = 1
+	_skidding = false
+	_climb_side = 0
+	focus_alpha = 1
+	shrink = 1
 	# A death callback scheduled in the previous room must never warp a reused body.
 	if not reviving:
 		if respawn_tween:
@@ -524,7 +570,7 @@ func recall_to(pos: Vector3, reviving := false) -> void:
 	wind_start = -100
 	last_touch = -100
 	rush_time = 0
-	rush_line.clear()
+	motion_phase = 0
 	sprinting = false
 	rider_of = null
 	skiing = false
@@ -548,5 +594,10 @@ func recall_to(pos: Vector3, reviving := false) -> void:
 	_climbing = false
 	_climb_tick = 0.0
 	_climb_budget = MovementTuning.I.climb_units * Geometries.UNIT_PX
+	$Trail.restart()
 	$Trail.emitting = false
+	for child in get_children():
+		if child is CPUParticles3D and child!=$Trail:
+			child.hide()
+			child.queue_free()
 	_squash(1.15, 0.88)

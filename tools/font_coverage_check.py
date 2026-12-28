@@ -37,10 +37,12 @@ KNOWN_MISSING = set("₀▸◂" +
                             list(range(0xFFE7, 0xFFE8))))
 
 
-def corpus_chars():
+def corpus_chars(include_locales=True):
     chars = set()
     pats = ["scripts/**/*.gd", "scripts/journey/*.json", "scenes/**/*.tscn", "levels_native/**/*.tscn",
             "data/**/*.tres", "data/**/*.gd", "tests/**/*.gd", "project.godot"]
+    if include_locales:
+        pats.append("data/ui/locales.json")
     for pat in pats:
         for p in glob.glob(os.path.join(ROOT, pat), recursive=True):
             try:
@@ -59,6 +61,7 @@ def corpus_chars():
 def main():
     chars = corpus_chars()
     cmap = TTFont(FONT).getBestCmap()
+    cmap.update(TTFont(os.path.join(os.path.dirname(FONT), "NotoSansJP-VF.ttf")).getBestCmap())
     missing = sorted(c for c in chars if ord(c) not in cmap)
     unexpected = [c for c in missing if c not in KNOWN_MISSING]
     print("FONTCOVER corpus=%d cmap=%d missing=%d unexpected=%d" % (

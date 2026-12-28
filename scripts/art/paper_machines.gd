@@ -28,6 +28,14 @@ static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, sol
 					var p := Vector2(j*123-60,j*58)
 					g.draw_line(p,p+Vector2(0,640),DARK,37)
 					g.draw_line(p,p+Vector2(0,640),face,22)
+				# The belt ends at the tangent points, underneath both wheel rims.
+				var axle := Vector2(123,58)
+				for side in [-1,1]:
+					var start: Vector2 = Vector2(-60,0)+axle.orthogonal().normalized()*67*side
+					g.draw_line(start,start+axle,DARK,10,true)
+					g.draw_line(start,start+axle,rim,4,true)
+				for j in 2:
+					var p := Vector2(j*123-60,j*58)
 					g.draw_circle(p,72,DARK,true,-1,true)
 					g.draw_circle(p,54,face,true,-1,true)
 					g.draw_arc(p,66,0,TAU,64,rim,2,true)
@@ -36,9 +44,6 @@ static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, sol
 						var d := Vector2.from_angle(i*PI/6+t*(0.22-j*0.44))
 						g.draw_line(p+d*18,p+d*41,rim,5,true)
 					g.draw_circle(p,9,lit)
-				for j in 3:
-					var a := Vector2(-114,-86+j*7)
-					g.draw_line(a,a+Vector2(235,111),rim,3,true)
 			1: # Bellows and chime hammers
 				for j in 7:
 					var a := Vector2(j*25-75,-36-132*absf(sin(j*0.38+k)))

@@ -49,8 +49,8 @@ static func jamb(g: Node2D, r: Rect2, c: Color) -> void:
 static func wind(g: Node2D, size: Vector2, sun: Vector2, shift: Vector2, t: float, c: Color, quality: int) -> void:
 	var scale := size.y/720.0
 	g.draw_set_transform(sun,0.13*sin(t*0.18),Vector2.ONE*scale)
-	PrintArt.face(g,[0,0,-1120,-542,-1120,-252],Color(c,0.064))
-	PrintArt.face(g,[0,0,1050,-227,1050,-395],Color(W,0.038))
+	PrintArt.face(g,[0,0,-1120,-542,-1120,-252],Color(c,0.026))
+	PrintArt.face(g,[0,0,1050,-227,1050,-395],Color(W,0.016))
 	for i in quality:
 		var phase := t*(0.84+i*0.22)+i*4.5
 		var x := wrapf(size.x*(0.18+0.59*i)+scale*(t*(26+17*i)-shift.x*(10+6*i)),-100,size.x+100)

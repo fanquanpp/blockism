@@ -25,6 +25,7 @@ var follow := preload("res://scripts/core/follow_camera.gd").new()
 var expedition := preload("res://scripts/journey/expedition.gd").new()
 var sound := preload("res://scripts/fx/paper_sound.gd").new()
 var controls := PlayerInput.new()
+var autosave := preload("res://scripts/core/journey_checkpoint.gd").new()
 var settings := SettingsManager.new()
 var abilities := Abilities.new()
 var devices := Mechanisms.new()
@@ -39,9 +40,12 @@ var still := 0.0
 const Track = preload("res://scripts/ui/caption_track.gd")
 var captions := Track.new()
 var arrival := 0
-var echo := PackedVector3Array()
-var trail := PackedVector3Array()
-var echo_life := 0.0
+var echo_life: float:
+	get:
+		var life := 0.0
+		for p in players:
+			life = maxf(life,p.run.remaining)
+		return life
 var save_path := SettingsManager.PATH
 var players: Array[Player]:
 	get: return roster.players
@@ -70,6 +74,7 @@ func _ready() -> void:
 	paper.game = self
 	$Interface.add_child(expedition)
 	expedition.setup(self)
+	Ui.use_language(settings.cfg.get_value("access","language",0))
 	var folds := preload("res://scripts/ui/page_folds.gd").new()
 	folds.name = "PageFolds"
 	folds.game = self
@@ -99,20 +104,23 @@ func play() -> void:
 	if not settings.cfg.has_section("wells"):
 		settings.cfg.set_value("wells","legacy",107 if settings.finished() else int(Chapters.data[settings.checkpoint()].rank))
 	var guest: bool = settings.cfg.get_value("wells","guest",false)==true
-	enter(settings.checkpoint(),false,false,guest,true)
+	var back: bool = settings.cfg.get_value("resume","back",false)==true
+	enter(settings.checkpoint(),false,back,guest,true)
 	wells.restore()
+	if not wells.inside:
+		autosave.restore(self)
 	Sfx.play("start", -6)
 
 func to_title() -> void:
+	if overlay.screen=="play":
+		autosave.tick(self,0,true)
 	settings.drain()
 	running = false
 	expedition.restore()
 	wells.leave()
 	abilities.reset()
-	for p in players:
-		p.queue_free()
-	players.clear()
-	roster.slots.clear()
+	roster.clear_team()
+	paper.speed_ink.update(paper,players)
 	music.set_motif("title")
 	overlay.open("title")
 
@@ -138,9 +146,6 @@ func reset_room(room: CitySection) -> void:
 	abilities.reset()
 	devices.reset()
 	clock = 0
-	echo_life = 0
-	trail.clear()
-	echo.clear()
 	section = room
 	section.reset()
 	section.mistakes = 0
@@ -180,6 +185,8 @@ func enter(n: int, seamless: bool, backwards := false, via_well := false, restor
 		toast(Geometries.get_def(wells.guest).name+"已同行   ·   寻找高处的天窗")
 	if returning:
 		toast("回到 " + section.landmark + "   ·   召回全队可回到入口")
+	if not restoring:
+		autosave.begin(self)
 	settings.advance(n,true)
 	music.set_motif(SCORE[PrintArt.act(n)])
 	paper.refresh()
@@ -198,9 +205,10 @@ func recall() -> void:
 	section.reset()
 	roster.assemble(wells.street_team(wells.guest>=0),section.position,false)
 	clock = 0
+	if not expedition.active:
+		autosave.begin(self)
+		settings.save_progress()
 	controls.clear()
-	echo_life = 0
-	trail.clear()
 	Sfx.play("recall")
 	arrival += 1
 	overlay.encounter.clear()
@@ -210,9 +218,7 @@ func on_player_died(p: Player) -> void:
 	if abilities.owner == p:
 		abilities.unbind()
 	if p.is_active:
-		echo = trail.duplicate()
-		trail.clear()
-		echo_life = 3.0
+		p.run.freeze(p.def.color)
 		section.mistakes += 1
 		if expedition.active:
 			expedition.falls+=1
@@ -231,7 +237,10 @@ func _physics_process(dt: float) -> void:
 	clock += dt
 	city_time += dt
 	captions.tick(dt)
-	echo_life -= dt
+	for mate in players:
+		mate.run.tick(dt)
+		if not mate.dying:
+			mate.run.record(mate.position)
 	if controls.take("recall"):
 		recall()
 		return
@@ -248,7 +257,10 @@ func _physics_process(dt: float) -> void:
 	if p.dying:
 		return
 	still = still+dt if absf(p.velocity.x)<0.05 and p.is_on_floor() else 0.0
-	if wells.update(p) or wells.inside:
+	if wells.update(p):
+		return
+	autosave.tick(self,dt)
+	if wells.inside:
 		return
 	var local_x := p.position.x-section.position.x
 	if local_x <= -0.95 and previous_strip()>=0 and controls.move_axis() < -0.1 and p.is_on_floor() and p.gravity_dir>0 and not p.hidden_body():
@@ -263,9 +275,6 @@ func _physics_process(dt: float) -> void:
 	if (local_x > section.length or local_x < 0) and p.phase:
 		p.phase = false
 		abilities.resolve_phase(p)
-	if trail.size() >= 180:
-		trail.remove_at(0)
-	trail.append(p.position)
 	var final_strip := index==33 or (expedition.active and expedition.cursor==expedition.route.size()-1)
 	if p.position.x >= section.position.x + section.length + (-0.75 if final_strip else 1.45) and p.gravity_dir > 0 and p.is_on_floor() and not p.hidden_body():
 		if expedition.active:
@@ -275,6 +284,8 @@ func _physics_process(dt: float) -> void:
 				return
 			Sfx.play("complete",-6)
 			settings.drain()
+			returning = false
+			autosave.begin(self)
 			settings.advance(Chapters.data.size())
 			overlay.open("ending")
 		else:

@@ -1,0 +1,49 @@
+extends RefCounted
+## Keys remain the authored Chinese strings. Match whole sentences first,
+## then longest segments for composed counters, bindings and room labels.
+const TABLE = preload("res://data/ui/locales.json")
+const NAMES := ["简体中文","English","日本語"]
+static var language := 0
+static var by_initial := {}
+static var cache := {}
+
+static func choose(value: Variant) -> void:
+	language = value if value is int and value in [0,1,2] else 0
+	cache.clear()
+	if by_initial.is_empty():
+		for key: String in TABLE.data:
+			if not by_initial.has(key[0]):
+				by_initial[key[0]] = []
+			by_initial[key[0]].append(key)
+		for words in by_initial.values():
+			words.sort_custom(func(a: String,b: String): return a.length()>b.length())
+
+static func text(source: String) -> String:
+	if language==0 or source.is_empty():
+		return source
+	if TABLE.data.has(source):
+		return TABLE.data[source][language-1]
+	if cache.has(source):
+		return cache[source]
+	var result := ""
+	var i := 0
+	var translated := false
+	while i<source.length():
+		var matched := ""
+		for key: String in by_initial.get(source[i],[]):
+			if source.substr(i,key.length())==key:
+				matched = key
+				break
+		if language==1 and i>0 and (translated or matched) and source[i] not in " 。，、！？）./:" and source[i-1] not in " （/":
+			result += " "
+		translated = not matched.is_empty()
+		if translated:
+			result += TABLE.data[matched][language-1]
+			i += matched.length()
+		else:
+			result += source[i]
+			i += 1
+	if cache.size()>=768:
+		cache.clear()
+	cache[source] = result
+	return result

@@ -190,7 +190,6 @@ func fold_to(p: Player, item: CityPiece, base: Vector3) -> void:
 	p.recall_to(base+Vector3.UP*(p.def.height_units()/2+0.02))
 	item.sparked = game.city_time
 	game.follow.reset()
-	game.trail.clear()
 	Sfx.play("arrive",-5)
 
 func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
@@ -346,11 +345,13 @@ func remember(p: Player) -> void:
 			piece.sparked = game.city_time
 		return
 
-func safe_for(p: Player, pos: Vector3) -> bool:
+func safe_for(p: Player, pos: Vector3, local_height := false) -> bool:
 	for item in game.section.pieces:
 		var d := pos-item.global_position
 		if item.kind=="eye" and not item.lit and absf(pos.x-item.midpoint().x) <= item.width/2+absf(item.travel.x)+0.8:
 			return false
+		if local_height and item.kind!="eye" and (d.y < -item.height-0.8 or d.y>item.height+1.4):
+			continue
 		if d.x< -0.75 or d.x>item.width+0.75:
 			continue
 		if item.kind in ["wall","door"] and not item.enabled:

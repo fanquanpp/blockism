@@ -48,7 +48,7 @@ const ITEMS := [
 ]
 # Travel points are drawn at runtime, separate from authored CityPiece kinds.
 const ROUTES := [
-	["well","井道入口","认准金色圆轮和向下的亮梯。站稳后按 Enter 或方向键下，触屏点上方提示。","每井有六层。沿中间薄台向上跳，从两侧落下。按 M 或从暂停菜单打开井道图。","18 座井道    /    召回可回到原分区"],
+	["well","井道入口","认准圆轮和向下的箭头。站稳后按 Enter 或方向键下，触屏点上方提示。","每井有六层。沿中间薄台向上跳，从两侧落下。按 M 或从暂停菜单打开井道图。","18 座井道    /    召回可回到原分区"],
 	["shortcut","井间近路","带横杆的门连接前后两座井。先到后一井的 5 层，走到右边的金色门前。","穿过金色门，横杆打开，抵达前一井的 3 层。此后两边都能通行，进度随存档保留。","17 条近路    /    从 5 层打开"],
 	["wing","同伴侧门","井底左侧的双翼标出所需同伴。初见同伴后，回到对应井道，就能换人解开机关。","黄蓄力让红顶弹，蓝翻转触顶，紫隐没穿墙，白描边落桥，橙系线。开门后可双向走。","9 对侧门    /    井道图可查起点"],
 	["skylight","天窗","放射状圆窗连接远处的分区。与窗上标出的同伴相遇后，从井道回到上层天窗所在分区。","带黄回印刷厂屋顶，登上高台，从天窗前往校纸秤。开通后也能从下方返回。","8 条天窗路线    /    从高处打开"]
@@ -243,7 +243,11 @@ func draw(g) -> void:
 		var y := 166.0+131*i
 		g.draw_rect(Rect2(text_at+Vector2(0,y-17),Vector2(4,19)),Color("b53c2e"))
 		Ink.text(g,text_at+Vector2(14,y),(["原文","刻印"] if tab==2 else ["观察","配合"])[i],17,Color("913923"),true)
-		g.draw_multiline_string(Ui.BODY,text_at+Vector2(0,y+32),[first,second][i],HORIZONTAL_ALIGNMENT_LEFT,348,20,4,paper)
+		var copy := Ui.Lang.text([first,second][i])
+		var px := 20
+		while px>12 and Ui.BODY.get_multiline_string_size(copy,HORIZONTAL_ALIGNMENT_LEFT,348,px).y>102:
+			px -= 1
+		g.draw_multiline_string(Ui.BODY,text_at+Vector2(0,y+29),copy,HORIZONTAL_ALIGNMENT_LEFT,348,px,-1,paper)
 	g.divider()
 	var footer := "左右翻页    ·    上下切换类别    ·    空格控制图解"
 	if g.touch():

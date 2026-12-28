@@ -61,7 +61,7 @@ Install export templates matching your editor version. For Windows and Android e
 | Pause / cancel | Esc | Start | Pause icon |
 | Field guide | B | Back | Book icon |
 
-- Open the atlas with M or from Pause. Press B at an entrance for one of four illustrated passage guides. Stand at the gold pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
+- Open the atlas with M or from Pause. Press B at an entrance for one of four illustrated passage guides. Stand by the downward arrow beneath the pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
 - Open 17 shortcuts from floor 5 of the later well to floor 3 of the previous one. Use recruited companions to unlock nine side passages. Return to earlier sections through a well to bring the indicated guest and open eight rooftop connections from above. Open routes persist per save slot.
 - Walk left through the mint arch at a campaign entrance to return to the previous exit. Fold gates also work in reverse. Recall resets the puzzle at the entrance. The pause menu lets you return to the furthest section you have visited. Challenge routes keep their original order.
 - Device colors identify the companion involved. Look for individual badges on shared doors and follow the overhead seal indicator to find optional upper paths.
@@ -70,11 +70,13 @@ Install export templates matching your editor version. For Windows and Android e
 - Slide from jump toward the secondary touch button to chain a dash. Disable auto-sprint in the touch layout settings to restore the dedicated sprint button.
 - Keyboard bindings, alternate keys, shortcuts, gamepad actions and stick dead zones are configurable. Each touch control can be moved and resized independently; changes are saved automatically.
 - Reduced motion, high contrast and always-visible hidden bridges are separate options. Subtitles and first-encounter hints appear along the bottom; select a hint to open a matching guide animation.
-- Falls return a companion to the last safe beam. Recall resets the current section's mechanisms. The campaign saves when paused or backgrounded, resuming at the current section's entrance or the last well landing. Leaving requires confirmation. Challenge and multiplayer runs cannot be resumed mid-run.
+- Falls return a companion to the last safe beam. Recall resets the current section's mechanisms. The campaign autosaves the last safe foothold, active companion, latched circuits and well landing. Pausing or leaving the app flushes progress. Invalid footholds fall back to the section entrance. Leaving requires confirmation. Challenge and multiplayer runs cannot be resumed mid-run.
 
 ## Eight-Fold Resonance and daily runs
 
 Each of four groups supplies a short sprint and a longer cooperative section. After every two sections, choose one of three offered perks from a pool of 13, or keep the original movement. Perks last only for that run; land in quick succession, collect seals and satisfy section objectives to reduce adjusted time, while falls incur a penalty. Objectives include a clean section, collecting the seal or chaining three jumps; the normal objective bonus is 1.5 seconds.
+
+The title screen offers three save slots, a Chinese / English / Japanese selector and a live Scenery Gallery. Use Left and Right to browse seven acts, Space or a tap to hide controls, P to freeze motion and Esc to return.
 
 Journey Options provides random runs, a daily route and route-code entry. Daily routes use the UTC date. Solo players can race the best shadow for a matching route where a compatible local recording exists. Three local save slots keep campaign progress, seals and challenge records separate.
 

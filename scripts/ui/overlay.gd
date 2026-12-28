@@ -42,6 +42,7 @@ var guide := FieldGuide.new()
 var pad := false
 var detected := false
 var bounds := Rect2()
+var gallery := preload("res://scripts/ui/scenery_book.gd").new()
 var plate := Node2D.new()
 var cover_act := 0
 var cover_time := 0.0
@@ -82,6 +83,9 @@ func connect_game(main: Main) -> void:
 	Input.joy_connection_changed.connect(_on_pad)
 	cover_rng.randomize()
 	cover_act = cover_rng.randi_range(0,PrintArt.ACT.size()-1)
+	gallery.hide()
+	gallery.show_behind_parent = true
+	add_child(gallery)
 	add_child(plate)
 	plate.show_behind_parent = true
 	plate.draw.connect(func():
@@ -118,7 +122,8 @@ func open(next: String) -> void:
 		remembered[screen] = focus
 	# Coming back from a sub-page retains its row. After resuming the run, a
 	# fresh pause always offers Continue before any action that can reset it.
-	if screen=="play" and next not in ["play","leave"]:
+	if screen=="play" and next!="play":
+		game.autosave.tick(game,0,true)
 		game.settings.flush()
 	if next=="pause" and screen in ["play","leave"]:
 		remembered["pause"] = 0
@@ -135,6 +140,10 @@ func open(next: String) -> void:
 			turn_cover()
 	screen = next
 	plate.visible = next == "title"
+	gallery.visible = next=="gallery"
+	if gallery.visible:
+		gallery.clean = false
+		gallery.turn(0)
 	get_tree().paused = game.running and next != "play"
 	focus = 0
 	if screen in ["title","settings","pause"]:
@@ -197,7 +206,7 @@ func back() -> void:
 			else:
 				open("pause" if game.running else "title")
 		"book": open(book_from if book_from in ["title","pause","play"] else ("pause" if game.running else "title"))
-		"settings","help": open("pause" if game.running else "title")
+		"settings","help","gallery": open("pause" if game.running else "title")
 		"ending": ask_leave(false)
 		"title": return
 	Sfx.play("ui_back")
@@ -235,6 +244,12 @@ func trigger(action: String, step := 1) -> void:
 		if action.begins_with("keypage"):
 			prefs.change_page(self,action.right(1).to_int())
 			return
+	if screen=="title" and action.begins_with("locale_"):
+		Ui.use_language(action.right(1).to_int())
+		game.settings.cfg.set_value("access","language",Ui.Lang.language)
+		game.settings.commit()
+		queue_redraw()
+		return
 	match action:
 		"inspect":
 			var entry := encounter.page
@@ -242,6 +257,15 @@ func trigger(action: String, step := 1) -> void:
 			if entry>=0:
 				guide.choose(1)
 				guide.pick(entry)
+		"files":
+			open("expedition")
+			expedition.book.page(self,"files")
+			expedition.book.direct = true
+			expedition.book.focus = expedition.slot
+		"gallery": open("gallery")
+		"sky_prev","sky_next": gallery.turn(1 if action=="sky_next" else -1)
+		"sky_freeze": gallery.frozen = not gallery.frozen
+		"sky_clean": gallery.clean = not gallery.clean
 		"start": game.play()
 		"resume": open("play")
 		"passage":
@@ -453,6 +477,8 @@ func _input(e: InputEvent) -> void:
 			detected = true
 			pad = false
 		elif e.button_index != MOUSE_BUTTON_LEFT:
+			if screen=="gallery" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				gallery.turn(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 			if screen == "book" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				guide.turn(1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 			return
@@ -465,7 +491,7 @@ func _input(e: InputEvent) -> void:
 				Sfx.play("key_press",-13 if screen=="play" else -9)
 			if screen=="settings" and (prefs.slider or prefs.grab(self,action,id,point)):
 				return
-			if screen=="book" and e is InputEventScreenTouch:
+			if screen in ["book","gallery"] and e is InputEventScreenTouch:
 				swipe_from[id] = point
 			if action:
 				held[id] = action
@@ -480,6 +506,10 @@ func _input(e: InputEvent) -> void:
 			if swipe_from.has(id):
 				var origin: Vector2 = swipe_from[id]
 				swipe_from.erase(id)
+				if not e.canceled and screen=="gallery" and absf(point.x-origin.x)>maxf(65,absf(point.y-origin.y)):
+					gallery.turn(1 if point.x<origin.x else -1)
+					held.erase(id)
+					return
 				if not e.canceled and screen=="book" and guide.swipe(point-origin):
 					held.erase(id)
 					return
@@ -576,6 +606,13 @@ func _input(e: InputEvent) -> void:
 	navigate(key)
 
 func navigate(key: int) -> void:
+	if screen=="gallery":
+		match key:
+			KEY_LEFT,KEY_A,KEY_Q: trigger("sky_prev")
+			KEY_RIGHT,KEY_D,KEY_E: trigger("sky_next")
+			KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_H: trigger("sky_clean")
+			KEY_F,KEY_P: trigger("sky_freeze")
+		return
 	if screen=="atlas":
 		var i := game.wells.selected
 		var row := floori(i/6.0)
@@ -620,6 +657,9 @@ func navigate(key: int) -> void:
 		elif key==KEY_R and screen=="layout":
 			trigger("reset")
 		return
+	if screen=="title" and key in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
+		trigger("locale_"+str(posmod(Ui.Lang.language+(1 if key in [KEY_RIGHT,KEY_D] else -1),3)))
+		return
 	var menu := actions()
 	if screen=="settings":
 		if key in [KEY_TAB,KEY_Q,KEY_E]:
@@ -657,6 +697,7 @@ func actions() -> Array:
 	var list := ["start","book","expedition","settings","help"]
 	if not OS.has_feature("mobile"):
 		list.append("exit")
+	list.append_array(["files","gallery"])
 	return list
 
 func _process(dt: float) -> void:
@@ -703,6 +744,7 @@ func _draw() -> void:
 		hint_strip.hide()
 	match screen:
 		"title": title()
+		"gallery": gallery.controls(self)
 		"play": play()
 		"atlas": game.well_art.atlas(self)
 		"book": guide.draw(self)
@@ -745,6 +787,8 @@ func _draw() -> void:
 		draw_rect(Rect2(-900,-600,900,1920),DARK)
 		draw_rect(Rect2(1280,-600,900,1920),DARK)
 	draw_taps()
+	if screen=="play" and not expedition.active and not game.settings.failed and Time.get_ticks_msec()-game.settings.saved_at<950:
+		Ink.center(self,bounds.position+Vector2(bounds.size.x-115,111),"自动存档",16,PAPER,true,158)
 	if game.settings.failed:
 		Ink.center(self,Vector2(640,24),"无法写入进度，已保护原存档",19,Ink.GOLD,true,480)
 
@@ -807,14 +851,18 @@ func title() -> void:
 	for i in Geometries.PATHS.size():
 		draw_rect(Rect2(76+i*10,70,7,24),Geometries.get_def(i).color)
 	Ink.text(self,Vector2(144,90),"B L O C K I S M      /      存在与连接",20,PAPER)
-	Ink.text(self,Vector2(78,266),"一群被画错的几何体，沿着彼此留下的路前行。",20,Ink.MUTED)
+	Ink.text(self,Vector2(78,266),"一群被画错的几何体，沿着彼此留下的路前行。",20,Ink.MUTED,false,486)
 	var next := game.settings.checkpoint()
 	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if next>0 or game.settings.cfg.has_section("seen") else "开始旅程")
 	var labels := [go,"旅程图鉴","旅程选项","游戏设置","操作指南","退出游戏"]
-	var extra := [Main.Chapters.data[next].title,"FIELD NOTES","旅程存档   /   %d"%(expedition.slot+1),"SETTINGS","CONTROLS","QUIT"]
+	var extra := [expedition.book.location(game.settings.cfg),"FIELD NOTES","ROUTES","SETTINGS","CONTROLS","QUIT"]
+	if Ui.Lang.language==1:
+		extra[3] = "OPTIONS"
+		extra[4] = "HOW TO PLAY"
+		extra[5] = ""
 	var icons := ["play","book","knot","settings","jump","exit"]
 	var list := actions()
-	for i in list.size():
+	for i in list.size()-2:
 		var r := Rect2(76,304+i*62,482,56)
 		var active := i==focus
 		var color := DARK if active else PAPER
@@ -831,13 +879,25 @@ func title() -> void:
 		else:
 			draw_line(r.end-Vector2(482,0),r.end,Color(PAPER,0.16))
 		Ink.stamp(self,icons[i],r.position+Vector2(34,28)+offset,26,color)
-		Ink.text(self,r.position+Vector2(69,36)+offset,labels[i],23,color,true)
+		Ink.text(self,r.position+Vector2(69,36)+offset,labels[i],23,color,true,185)
 		Ink.text(self,r.position+Vector2(257,35)+offset,extra[i],16 if i>0 else 18,Color(color,0.72),false,196,HORIZONTAL_ALIGNMENT_RIGHT)
 		register(Rect2(r.position,Vector2(r.size.x+12,62)),list[i])
 	opening.draw(self,cover_act,elapsed)
 	if opening.active():
 		widgets.clear()
 		return
+	chip(Rect2(650,583,272,62),"旅程存档   /   %d"%(expedition.slot+1),"files",focus==list.size()-2)
+	chip(Rect2(940,583,282,62),"背景图鉴","gallery",focus==list.size()-1)
+	var panel := Rect2(850,47,372,50)
+	facet(panel,Color(DARK,0.94))
+	for i in 3:
+		var key := "locale_"+str(i)
+		var r := Rect2(panel.position+Vector2(6+i*120,4),Vector2(120,42))
+		var selected := i==Ui.Lang.language
+		if selected or hot==key:
+			draw_rect(r,PAPER if selected else Color(PAPER,0.17))
+		Ink.center(self,r.get_center(),Ui.Lang.NAMES[i],19,DARK if selected else PAPER,true,112)
+		register(r,key)
 	if pad:
 		Ink.text(self,Vector2(661,677),"A   确认         B   返回         方向键   选择",18,Ink.MUTED)
 
@@ -846,7 +906,7 @@ func leave_panel() -> void:
 	var verb := "退出游戏" if quit_app else "返回标题"
 	var note := "设置已保存"
 	if game.running:
-		note = "主线已保存，继续时从当前段落入口出发。" if leave_from!="ending" else "主线已完成，刻印和图鉴会保留。"
+		note = "主线已保存，继续时从最近的安全落点出发。" if leave_from!="ending" else "主线已完成，刻印和图鉴会保留。"
 	if expedition.active:
 		note = "本局挑战将结束，主线进度保留。"
 	if expedition.in_race:
@@ -911,7 +971,7 @@ func help() -> void:
 		for i in 4:
 			Ink.text(self,Vector2([86,370,730,972][i],234+j*55),rows[j][i],21,PAPER,false,[260,345,214,225][i])
 	divider()
-	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。只能切换在场同伴，换人后原同伴仍能承重。可从跳跃滑向能力。",21,Ink.MUTED)
+	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。只能切换在场同伴，换人后原同伴仍能承重。可从跳跃滑向能力。",21,Ink.MUTED,false,1144)
 
 func play() -> void:
 	if game.players.is_empty():

@@ -100,28 +100,11 @@ func draw(g, p: Player, pos: Vector2, half: Vector2, sun: Vector2) -> void:
 					for side in [-1,1]:
 						var a := floor_at+Vector2(side*(half.x+unit*26*u),0)
 						g.draw_line(a,a+Vector2(side*9,-gravity*4)*unit,Color(dye,1-u),2.2*unit,true)
-	if p.rush_time>0 and not g.quiet and g.quality>0:
-		var alpha := p.rush_time/0.17
-		for i in p.rush_line.size():
-			var q: Vector2 = g.screen(p.rush_line[i])
-			var k := (i+1.0)/p.rush_line.size()
-			var h := half.y*(0.35+0.65*k)
-			g.draw_rect(Rect2(q-Vector2(half.x,h),Vector2(2*half.x,2*h)),Color(dye,0.05+0.16*k)*Color(1,1,1,alpha))
-			if i%3==0:
-				g.draw_line(q-Vector2(0,h),q+Vector2(0,h),Color(Ink.PAPER,k*alpha*0.66),1.5,true)
-	if p.speed_buffed or p.sprinting:
-		var tone := WIND if p.speed_buffed else Ink.GOLD
-		var dir := signf(p.velocity.x) if absf(p.velocity.x)>0.3 else p.facing
-		var tail := pos-Vector2(dir*(half.x+7*unit),0)
-		var stride := 0.0 if g.quiet else minf(1,absf(p.velocity.x)*0.23)
-		for j in 2:
-			var q := tail-Vector2(dir*j*7*unit,0)
-			g.draw_polyline(PackedVector2Array([q-Vector2(dir*4,-6)*unit,q,q-Vector2(dir*4,6)*unit]),Color(tone,0.96-j*0.28),2.1*unit,true)
-		if stride>0.15 and g.quality>0:
-			for j in 3:
-				var u := fposmod(now*2.6+j*0.34,1)
-				var a := tail-Vector2(dir*(14+21*u),(j-1)*9)*unit
-				g.draw_line(a,a-Vector2(dir*stride*(17-6*u),0)*unit,Color(tone,stride*(1-u)*0.72),1.4*unit,true)
+	if p.speed_buffed and (g.quiet or g.quality==0 or absf(p.velocity.x)<0.7):
+		# A stationary notch communicates a stored wind buff without a moving wake.
+		var tail := pos-Vector2(p.facing*(half.x+8*unit),0)
+		var up := Vector2(0,6*unit)
+		g.draw_colored_polygon(PackedVector2Array([tail-up,tail+up,tail+Vector2(p.facing*6*unit,0)]),WIND)
 	if hidden or p.outlined>0 or p.armed or p.charging>0 or p.silence>0:
 		var tint := Ink.GOLD if p.armed or p.charging>0 else (Ink.MINT if p.outlined>0 else dye)
 		var bounds := half+Vector2.ONE*4*unit

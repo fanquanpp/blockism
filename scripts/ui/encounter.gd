@@ -62,7 +62,7 @@ func tick(g: Main, dt: float) -> void:
 			score=cost
 			focus=part
 	if focus:
-		duration = maxf(STYLE.tip_seconds,STYLE.reading_time(STYLE.tips[focus.kind],1.0))*g.settings.option("reading")
+		duration = maxf(STYLE.tip_seconds,STYLE.reading_time(Ui.Lang.text(STYLE.tips[focus.kind]),1.0))*g.settings.option("reading")
 		life = duration
 		for i in FieldGuide.ITEMS.size():
 			if FieldGuide.ITEMS[i][0]==focus.kind:

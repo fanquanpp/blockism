@@ -16,6 +16,12 @@
 
 在 Godot 编辑器里可以直接调整平台和触发器。编辑器的碰撞预览用于摆放，运行场景查看纸面表现。默认故事文案来自 `scripts/journey/chapters.json`，手记来自 `story.gd`。增减主线片段时应同时更新存档范围、流程用例、图鉴和候选池。
 
+## 续玩、背景和语言
+
+- 主线进入分区时更新 story.next。scripts/core/journey_checkpoint.gd 在 resume 节记录固定平台节点名、横向偏移、角色、回访方向与锁定回路。改名或移动地块后请跑 tests/checkpoint_check.gd。没有可用落点时保留分区入口。井道使用 wells.at。挑战和联机不覆盖主线落点。
+- scripts/ui/scenery_book.gd 复用 city_ink.gd 的天空和视差，七幕样本由 RECORDS 选择。添加幕时同步调整 PrintArt.ACT、颜色与图鉴样本。
+- data/ui/locales.json 以中文原句为键，值依次为英语和日语。优先录入完整句，动态计数和按键组合可录入片段。修改后用 python tools/subset_font.py --jp 及日文原字体路径更新日文字库，再做字体覆盖检查。窗口模式运行 tests/locale_check.gd 可对照三语截图。
+
 ## 在 Godot 里调整字幕、动效和图标
 
 打开 [ArtDesk.tscn](../scenes/ui/ArtDesk.tscn)，按 F6。在运行窗口按左右键切换机关。回到编辑器选中根节点，调整 Tip Index、Width、Text Scale、Dye 和 Story。这里的试排参数只影响预览。建议先看窄屏和 130% 字号，再进实际分区看触屏布局。预览台已从 Windows 和 Android 的发行预设中排除。

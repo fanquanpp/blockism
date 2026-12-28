@@ -65,7 +65,7 @@ func doors(g) -> void:
 		var street: bool = stop==Well.STREET
 		var active: bool = net.port==stop
 		var open: bool = street or net.available(n,stop)
-		var ink := M if open else DIM
+		var ink := Color(Art.STOCK[g.current_act]).lerp(W,0.55) if open else DIM
 		if stop==Well.WEST:
 			ink = Geometries.get_def(net.link(n)[2]).color.lightened(0.35)
 		elif stop<6 and open and not game.settings.cfg.has_section_key("seen",str(net.floor_id(n,stop))):
@@ -73,7 +73,7 @@ func doors(g) -> void:
 		elif stop==Well.PREV and not net.connected(net.latch(n-1)):
 			ink = G
 		if street:
-			Art.well(g,base,s,t,active)
+			Art.well(g,base,s,t,active,g.current_act,g.high)
 			continue
 		var key := "wing" if stop==Well.WEST else ("shortcut" if stop in [Well.NEXT,Well.PREV] else "well")
 		Art.portal(g,base,s,t,ink,key,open,active,net.link(n)[2])
@@ -101,9 +101,9 @@ func hud(ui) -> void:
 		var show := 1.0 if SettingsManager.reduced_motion else smoothstep(0,0.17,ui.prompt_age)
 		var text := key+"   /   "+label
 		var px := roundi(19*game.settings.option("text_scale"))
-		var width := clampf(Ui.HEAD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+68,290,v.size.x-160)
+		var width := clampf(Ui.HEAD.get_string_size(Ui.Lang.text(text),HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+68,290,v.size.x-160)
 		var box := Rect2(x-width/2,v.position.y+80-9*(1-show),width,48)
-		var tint := Color(M if enabled else DIM,show)
+		var tint := Color(Color(Art.STOCK[game.paper.current_act]).lerp(W,0.6) if enabled else DIM,show)
 		ui.draw_rect(box,Color(D,0.96*show))
 		ui.draw_rect(box,tint,false,1.5)
 		PrintArt.face(ui,[box.position.x,box.position.y,box.position.x+19,box.position.y,box.position.x,box.position.y+19],tint)
@@ -127,8 +127,8 @@ func atlas(ui) -> void:
 	var net := game.wells
 	var pick := net.selected
 	ui.draw_rect(Rect2(-800,-800,3000,2400),D)
-	Ink.text(ui,Vector2(50,74),"纸城  /  井道图",34,W,true)
-	Ink.text(ui,Vector2(368,69),"已到达  %02d / 18     ·     近路  %02d / 17     ·     侧门  %02d / 9     ·     天窗  %02d / 8"%counts(net),18,DIM)
+	Ink.text(ui,Vector2(50,74),"纸城  /  井道图",34,W,true,306)
+	Ink.text(ui,Vector2(368,69),"已到达  %02d / 18     ·     近路  %02d / 17     ·     侧门  %02d / 9     ·     天窗  %02d / 8"%counts(net),18,DIM,false,700)
 	ui.chip(Rect2(1096,30,136,52),"返回","back")
 	for i in 17:
 		var a := node_pos(i)
@@ -188,8 +188,8 @@ func atlas(ui) -> void:
 	Ink.actor(ui,role,Vector2(897,463),31)
 	Ink.text(ui,Vector2(930,470),"侧门  /  "+Well.NAMES[other],20,dye,true)
 	Ink.text(ui,Vector2(878,511),"双向通行" if net.connected(net.wing_key(pick)) else net.block_reason(pick,Well.WEST),17,W,false,330)
-	Ink.text(ui,Vector2(878,555),"5 层通往前一井，3 层通往后一井",17,DIM)
-	Ink.text(ui,Vector2(878,585),"从 5 层打开近路后可双向通行",17,DIM)
+	Ink.text(ui,Vector2(878,555),"5 层通往前一井，3 层通往后一井",17,DIM,false,330)
+	Ink.text(ui,Vector2(878,585),"从 5 层打开近路后可双向通行",17,DIM,false,330)
 	Ink.text(ui,Vector2(52,620),"楼层旁标出天窗所需同伴和去向，亮线为已开通",17,DIM)
 	Ink.text(ui,Vector2(52,655),"金色  当前位置      亮色  已到达      虚线  未打通      色线  侧门",18,W)
 	Ink.text(ui,Vector2(52,687),"点按或用方向键查看各井   ·   从分区入口的井口进入井道",17,DIM)

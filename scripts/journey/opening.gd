@@ -108,7 +108,9 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 	var stamp := smoothstep(0.51,0.97,motion)
 	# Slide clear of the ramp before lifting the type into the menu.
 	var base := Vector2(lerpf(452,68,smoothstep(1.32,1.96,motion)),lerpf(493,217,smoothstep(1.92,2.36,motion)))
-	g.draw_string(Ui.TITLE,base,"方块主义",HORIZONTAL_ALIGNMENT_LEFT,-1,94,Color(PAPER,stamp))
+	var title := Ui.Lang.text("方块主义")
+	var px := [94,72,75][Ui.Lang.language] as int
+	g.draw_string(Ui.TITLE,base,title,HORIZONTAL_ALIGNMENT_LEFT,500,px,Color(PAPER,stamp))
 	if travel<1:
 		var strength := smoothstep(0.72,1.1,motion)*(1-smoothstep(1.32,1.67,motion))
 		Ink.center(g,Vector2(640,548),"B L O C K I S M",23,Color(PAPER,strength),true,340)

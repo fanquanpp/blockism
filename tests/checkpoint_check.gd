@@ -1,0 +1,77 @@
+extends "res://tests/traverse.gd"
+var errors := 0
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		errors += 1
+		push_error(label+" "+g.settings.cfg.encode_to_text())
+
+func reload_disk() -> void:
+	g.settings.drain()
+	g.queue_free()
+	await process_frame
+	g = load("res://scenes/Main.tscn").instantiate()
+	g.save_path = path
+	root.add_child(g)
+	g.overlay.pause_on_blur = false
+	g.play()
+
+func run() -> void:
+	g = load("res://scenes/Main.tscn").instantiate()
+	g.save_path = path
+	root.add_child(g)
+	g.overlay.pause_on_blur = false
+	g.play()
+	g.enter(2,false)
+	g.roster.switch_to(0)
+	g.section.seal("A")
+	actor.recall_to(g.section.position+Vector3(6,actor.def.height_units()/2+0.018,Player.PLANE_Z))
+	await frames(100)
+	g.settings.drain()
+	var disk := ConfigFile.new()
+	check(disk.load(path)==OK and disk.get_value("resume","role",-1)==0,"background save without pausing")
+	actor.recall_to(actor.position+Vector3(2,3,0))
+	g.overlay.open("pause")
+	await reload_disk()
+	check(g.index==2 and actor.index==0 and absf(actor.position.x-g.section.position.x-6)<0.1,"resume last stable stance")
+	check(g.section.opened("A") and not g.section.get_node("door_5").enabled and g.section.get_node("door_4").enabled,"resume latch")
+	g.recall()
+	check(not g.settings.cfg.has_section("resume"),"recall clears checkpoint")
+	g.enter(0,false,true)
+	await reload_disk()
+	check(g.returning and actor.position.x>g.section.position.x+25,"reverse entrance")
+	g.enter(0,false)
+	g.wells.arrive(0,0)
+	var spot := g.wells.landing(0,3)
+	actor.recall_to(g.section.position+Vector3(spot.x,spot.y+actor.def.height_units()/2+0.018,Player.PLANE_Z))
+	await frames(90)
+	await reload_disk()
+	check(g.wells.inside and absf(actor.position.y-g.section.position.y-spot.y)<1,"well floor")
+	g.enter(0,false)
+	g.settings.cfg.set_value("resume","role",0)
+	g.settings.cfg.set_value("resume","floor","floor_1")
+	g.settings.cfg.set_value("resume","offset",999.0)
+	g.settings.commit()
+	await reload_disk()
+	check(not g.wells.inside and actor.position.distance_to(actor.spawn_pos)<0.01,"invalid floor fallback")
+	g.recall()
+	var ledge := g.wells.window_at
+	actor.recall_to(g.section.position+Vector3(ledge.x,ledge.y+actor.def.height_units()/2+0.018,Player.PLANE_Z))
+	await frames(60)
+	g.overlay.open("pause")
+	await reload_disk()
+	check(absf(actor.position.y-g.section.position.y-ledge.y)<0.9,"upper gallery")
+	g.to_title()
+	check(g.expedition.use_slot(1),"new slot")
+	g.play()
+	g.enter(3,false)
+	g.to_title()
+	check(g.expedition.use_slot(0) and g.settings.checkpoint()==0,"slot isolation")
+	g.queue_free()
+	await process_frame
+	for slot in ["",".1",".profile"]:
+		for ext in ["",".tmp",".bak",".bak.new"]:
+			if FileAccess.file_exists(path+slot+ext):
+				DirAccess.remove_absolute(path+slot+ext)
+	print("CHECKPOINT ",errors," failures")
+	quit(int(errors>0))

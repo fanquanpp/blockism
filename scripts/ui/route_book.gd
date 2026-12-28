@@ -7,6 +7,7 @@ var xp
 var focus := 0
 var controls: Array = []
 var removable: Array[int] = []
+var direct := false
 var pending := -1
 var labels: Array[String] = []
 var address := ""
@@ -19,7 +20,16 @@ var mode := ""
 func setup(expedition) -> void:
 	xp = expedition
 
+func location(c: ConfigFile) -> String:
+	var at = c.get_value("wells","at",false)
+	var wells = xp.game.wells
+	if at is Vector2i and at.x>=0 and at.x<wells.NAMES.size() and at.y>=0 and at.y<=wells.PREV:
+		return wells.NAMES[at.x]+("  ·  %dF"%(at.y+1) if at.y<6 else "")
+	return Main.Chapters.data[int(c.get_value("story","next",0))].title
+
 func page(ui, name: String) -> void:
+	if name=="home":
+		direct = false
 	xp.phase = name
 	mode = name
 	ui.held.clear()
@@ -43,7 +53,7 @@ func page(ui, name: String) -> void:
 				removable.append(i)
 				if xp.slot==i:
 					c = xp.game.settings.cfg
-				title = Main.Chapters.data[int(c.get_value("story","next",0))].title+"   ·   刻印 %d"%SettingsManager.Save.count(c,"marks")
+				title = location(c)+"   ·   刻印 %d"%SettingsManager.Save.count(c,"marks")
 			labels.append("旅程 %d    "%(i+1)+("正在使用    " if i==xp.slot else "")+title)
 	if name=="seed":
 		route_input = ""
@@ -82,7 +92,13 @@ func back(ui) -> void:
 			var row := pending
 			page(ui,"files")
 			focus = maxi(row,0)
-		"network","files","seed": page(ui,"home")
+		"files":
+			if direct:
+				page(ui,"home")
+				ui.open("title")
+			else:
+				page(ui,"home")
+		"network","seed": page(ui,"home")
 		"connect": page(ui,"network")
 		"draft":
 			trigger(ui,"xp_skip")
@@ -185,6 +201,8 @@ func trigger(ui,action: String) -> void:
 			if not xp.use_slot(row):
 				Sfx.play("ui_error")
 				return
+			direct = false
+			ui.remembered["title"] = 0
 			game.to_title()
 		"daily": xp.launch(xp.daily())
 		"random": xp.launch(xp.random_code())
@@ -289,7 +307,7 @@ func draw(ui) -> void:
 			else:
 				note = "从纸城抽出八段路，每两段选一次回响。\n刻印减时三秒，从第三次连续落地起，每跳减时 0.3 秒。\n每次失足加时两秒。同路线最佳身影会在重跑时出现。"
 				foot = "今日路线   %08d     /     今日最佳   %s     /     完成   %d 次"%[xp.daily(),xp.time_text(daily) if daily>0 else "—",scores]
-			ui.draw_multiline_string(Ui.BODY,Vector2(518,382),note,HORIZONTAL_ALIGNMENT_LEFT,640,22,6,Ink.MUTED)
+			ui.draw_multiline_string(Ui.BODY,Vector2(518,382),Ui.Lang.text(note),HORIZONTAL_ALIGNMENT_LEFT,640,22,6,Ink.MUTED)
 		"files":
 			for i in 3:
 				button(ui,Rect2(91,171+125*i,849,96),labels[i],i)
@@ -315,7 +333,7 @@ func draw(ui) -> void:
 				ui.draw_rect(Rect2(x,161,356,5),color)
 				Ink.stamp(ui,["dash","jump","timed","spring","knot","memory","mark","chalk","thin","book","speed","stamp","relay"][k],Vector2(x+178,236),77,color)
 				button(ui,Rect2(x+19,309,318,70),xp.GIFTS[k][0],i)
-				ui.draw_multiline_string(Ui.BODY,Vector2(x+31,431),xp.GIFTS[k][1],HORIZONTAL_ALIGNMENT_LEFT,300,20,3,WHITE)
+				ui.draw_multiline_string(Ui.BODY,Vector2(x+31,431),Ui.Lang.text(xp.GIFTS[k][1]),HORIZONTAL_ALIGNMENT_LEFT,300,20,3,WHITE)
 			button(ui,Rect2(900,530,300,60),"保留原有手感",3)
 			foot = "已经穿过 %d 折。选择一枚带走，或按返回保持现状。"%(xp.cursor+1)
 		"network":

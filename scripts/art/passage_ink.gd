@@ -4,7 +4,6 @@ const D := Ink.NIGHT
 const W := Ink.PAPER
 const M := Ink.MINT
 const G := Ink.GOLD
-const BRASS := Color("ca8b4e")
 const SHADE := Color("080f1a")
 
 static func ring(g: Node2D, at: Vector2, r: float, color: Color, t: float) -> void:
@@ -21,46 +20,47 @@ static func chevron(g: Node2D, at: Vector2, size: float, direction: int, ink: Co
 	var h := Vector2.RIGHT*size
 	g.draw_polyline(PackedVector2Array([at-h-v*0.4,at+v*0.4,at+h-v*0.4]),ink,2.7,true)
 
-static func well(g: Node2D, base: Vector2, unit: float, t: float, active: bool) -> void:
+# Each chapter uses the same stock for the shaft, threshold and folded hood.
+# The ivory contact edge continues the slab. Keep the drop below that edge.
+const STOCK := ["d98262","75b6c6","aa92cf","c3ad96","d5945d","ce7463","dab762"]
+
+static func well(g: Node2D, base: Vector2, unit: float, t: float, active: bool, act := 0, contrast := false) -> void:
 	g.draw_set_transform(base,0,Vector2.ONE*unit/70)
-	var glow := 0.85 if active else 0.55
-	# Cut through the beam. Two converging rails disappear below the rim.
-	PrintArt.face(g,[-45,0,45,0,23,75,-23,75],Color(SHADE,0.94))
-	for side in [-1,1]:
-		var x: float =  1.0*side
-		g.draw_line(Vector2(29*x,1),Vector2(14*x,74),Color(M,glow),2,true)
-		g.draw_line(Vector2(36*x,0),Vector2(19*x,61),Color(M,0.27),4,true)
-	for i in 6:
-		var u := fposmod(i/6.0+t*0.32,1)
-		var y := 10+63*u
-		g.draw_line(Vector2(-27+13*u,y),Vector2(27-13*u,y),Color(M,(1-u)*0.56),2,true)
-	# A suspended brass drum, braided line and folded stone cheeks.
-	for side in [-1,1]:
-		var x: float =  42.0*side
-		g.draw_line(Vector2(x,-8),Vector2(x*0.86,-91),D,11)
-		g.draw_line(Vector2(x,-8),Vector2(x*0.86,-91),BRASS,4)
-		g.draw_line(Vector2(x,-80),Vector2(x*0.47,-99),G,2,true)
-		PrintArt.face(g,[x*1.3,-3,x*0.95,-41,x*0.8,-8,x,-1],BRASS)
-		PrintArt.face(g,[x*1.3,-3,x*0.95,-41,x*1.06,-8],W)
-		g.draw_circle(Vector2(x*0.86,-91),5,G)
-	g.draw_line(Vector2(-46,-95),Vector2(46,-95),D,9)
-	g.draw_line(Vector2(-46,-96),Vector2(46,-96),G,3)
-	for x in [-9,9]:
-		g.draw_line(Vector2(x,-95),Vector2(x,-65),W,1.7)
-	ring(g,Vector2(0,-96),17,G,t*0.55)
-	for i in 2:
-		var u := fposmod(t*0.65+i*0.5,1)
-		chevron(g,Vector2(0,-67+33*u),11,1,Color(M,0.34+0.65*sin(PI*u)))
-	var rim := PackedVector2Array([Vector2(-58,-7),Vector2(-35,-20),Vector2(35,-20),Vector2(58,-7),Vector2(36,6),Vector2(-36,6),Vector2(-58,-7)])
-	g.draw_colored_polygon(rim.slice(0,6),SHADE)
-	g.draw_polyline(rim,Color(M,0.11),16,true)
-	g.draw_polyline(rim,M,3,true)
-	PrintArt.face(g,[-58,-6,-36,6,36,6,58,-6,48,8,32,14,-32,14,-48,8],Color("397d80"))
-	g.draw_line(Vector2(-35,6),Vector2(35,6),W,2)
-	for i in 10:
-		var u := fposmod(t*0.42+i*0.31,1)
-		var p := Vector2(sin(i*4.3)*30,-7-u*50)
-		g.draw_line(p,p+Vector2.UP*5,Color(M,glow*(1-u)),2,true)
+	var dye := Color(STOCK[act])
+	var light := W if contrast else dye.lerp(W,0.68 if active else 0.34)
+	var stone := D.lerp(dye,0.50)
+	var shadow := D.lerp(dye,0.19)
+	var void_ink := D.darkened(0.52).lerp(dye,0.045)
+	# A blind recess masks the moving skyline. The folded lintel is a single
+	# silhouette, with a lit face on one side and a return on the other.
+	PrintArt.face(g,[-49,0,-49,-68,-24,-93,24,-93,49,-68,49,0],void_ink)
+	PrintArt.face(g,[-40,-4,-40,-63,-20,-83,20,-83,40,-63,40,-4],shadow)
+	PrintArt.face(g,[-36,-7,-36,-61,-18,-79,18,-79,36,-61,36,-7],D.lerp(dye,0.055))
+	for side in [-1.0,1.0]:
+		var x: float = side
+		var bevel := light if x<0 else stone
+		PrintArt.face(g,[0,-96,25*x,-96,52*x,-69,42*x,-65,20*x,-86,0,-86],bevel)
+		PrintArt.face(g,[52*x,-69,42*x,-65,42*x,-13,52*x,-4],stone if x<0 else shadow)
+		PrintArt.face(g,[52*x,-69,42*x,-13,42*x,-65],Color(dye,0.43))
+		PrintArt.face(g,[56*x,0,42*x,-26,32*x,0],bevel)
+		PrintArt.face(g,[42*x,-26,32*x,0,42*x,0],stone)
+	# Drum set into the lintel. The moving wedge is the only motion above ground.
+	g.draw_circle(Vector2(0,-84),15,void_ink,true,-1,true)
+	g.draw_circle(Vector2(0,-84),11,light,true,-1,true)
+	g.draw_circle(Vector2(0,-84),6,shadow,true,-1,true)
+	var y := -47.0+sin(t*2.7)*(4 if active else 2)
+	PrintArt.face(g,[-16,y-6,0,y,16,y-6,0,y+14],light)
+	PrintArt.face(g,[0,y,16,y-6,0,y+14],dye)
+	PrintArt.face(g,[-46,0,46,0,32,61,-32,61],shadow)
+	PrintArt.face(g,[-36,0,36,0,26,61,-26,61],void_ink)
+	for i in 5:
+		var u := (i+0.4)/5.0
+		var half := 32.0-u*9
+		g.draw_rect(Rect2(-half,6+u*52,half*2,4),stone.lerp(void_ink,u))
+	PrintArt.face(g,[-55,0,-37,-12,37,-12,55,0],stone)
+	PrintArt.face(g,[-43,0,-31,-7,31,-7,43,0],void_ink)
+	PrintArt.face(g,[-55,0,55,0,45,9,-45,9],dye if active else stone)
+	g.draw_rect(Rect2(-55,0,110,4),W)
 	g.draw_set_transform(Vector2.ZERO)
 
 static func portal(g: Node2D, base: Vector2, unit: float, t: float, ink: Color, key: String, opened: bool, active: bool, role := 0) -> void:

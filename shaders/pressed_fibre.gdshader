@@ -14,7 +14,8 @@ uniform float brightness = 1.0;
 void fragment() {
 	vec2 px = FRAGCOORD.xy;
 	vec2 grain_uv = px * (1.0 / 288.0);
-	float fibre = texture(stock, grain_uv).r - 0.5;
+	float primary = texture(stock, grain_uv).r - 0.5;
+	float fibre = primary;
 	if (rich) {
 		vec2 other_axis = vec2(grain_uv.y, -grain_uv.x);
 		fibre += (texture(stock, other_axis * 0.38).r - 0.5) * 0.48;
@@ -27,12 +28,14 @@ void fragment() {
 	float relief = 0.0;
 	if (rich) {
 		float flank = texture(stock, grain_uv + vec2(0.0034, -0.0034)).r;
-		relief = clamp((flank-0.5-fibre)*0.018,-0.009,0.009);
+		relief = clamp((flank-0.5-primary)*0.018,-0.009,0.009);
 	}
 	float light = (0.022 * halo * halo + 0.011 * shaft * shaft) * brightness + relief;
 	float ridge = SCREEN_UV.x - SCREEN_UV.y * 0.21 - fold;
 	float turn = 1.0 - smoothstep(0.0, 0.14, abs(ridge));
-	float exposure = weight * fibre + light + turn * (ridge > 0.0 ? -0.048 : 0.042);
-	vec3 tint = mix(vec3(1.0, 0.95, 0.87), sunlight, halo * 0.42);
+	float crease = 1.0-smoothstep(0.0,0.009,abs(ridge));
+	float exposure = weight*fibre*(1.0-0.24*halo) + light + crease*0.023
+		+ turn*turn*(ridge > 0.0 ? -0.038 : 0.031);
+	vec3 tint = mix(vec3(1.0, 0.95, 0.87), sunlight, halo * 0.30);
 	COLOR = vec4(exposure > 0.0 ? tint : vec3(0.026, 0.022, 0.05), abs(exposure));
 }

@@ -65,7 +65,7 @@ func layout(value: String, width: float, face: Font, px: int, symbol: String) ->
 	box = Rect2(Vector2(-size.x/2,-size.y),size)
 
 func present(value: String, anchor: Vector2, width: float, scale_text: float, dye: Color, opacity: float, symbol := "", ratio := -1.0) -> Rect2:
-	layout(value,width,font,roundi(font_size*scale_text),symbol)
+	layout(Ui.Lang.text(value),width,font,roundi(font_size*scale_text),symbol)
 	visible = true
 	position = anchor.round()
 	modulate.a = opacity

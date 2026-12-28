@@ -75,18 +75,21 @@ func open_return_path() -> void:
 func opened(id: String) -> bool:
 	return circuits.get(id,false)
 
-func seal(id: String) -> void:
+func seal(id: String, silent := false) -> void:
 	if id.is_empty() or opened(id):
 		return
 	circuits[id] = true
-	Sfx.play("bridge_on", -3)
+	if not silent:
+		Sfx.play("bridge_on", -3)
 	for piece in pieces:
 		if piece.circuit == id:
 			if piece.kind in ["door","wall"]:
 				piece.set_solid(false)
-			if piece.kind == "lift":
+			if piece.kind == "lift" or (silent and piece.kind in ["trace","cinder"]):
 				piece.set_solid(true)
 			piece.lit = true
+			if silent:
+				continue
 			piece.sparked = Main.I.city_time
 			if piece.kind in ["door","wall"]:
 				Main.I.sound.play("latch",piece.midpoint().x,-12)

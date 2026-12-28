@@ -15,7 +15,7 @@ var radius := 0.0
 var chorus := 0.0
 var still_water := false
 var trails: Array[CityPiece] = []
-var last_trail := -100.0
+
 
 func reset() -> void:
 	unbind()
@@ -24,7 +24,6 @@ func reset() -> void:
 	trails.clear()
 	still_water = false
 	chorus = 0
-	last_trail = -100
 
 func tick(dt: float) -> void:
 	chorus = maxf(0, chorus - dt)
@@ -73,7 +72,7 @@ func activate(p: Player) -> void:
 					p.facing = signf(direction)
 				p.dash_ready = false
 				p.rush_direction = p.facing
-				p.rush_line.clear()
+				p.motion_phase = 0
 				p.dash = 0.16
 				game.sound.play("rush",p.position.x,-12)
 				PlayerCosmetics.air_burst(p)
@@ -227,7 +226,7 @@ func platform(x: float, y: float, w: float) -> CityPiece:
 	return piece
 
 func trail(p: Player) -> void:
-	if game.era() < 27 or absf(last_trail - p.position.x) < 0.34:
+	if game.era() < 27 or absf(p.run.fire_x - p.position.x) < 0.34:
 		return
 	for paper in game.section.pieces:
 		if paper.kind!="cinder" or paper.lit:
@@ -242,8 +241,8 @@ func trail(p: Player) -> void:
 			game.toast("火线已亮  ·  换橙落在上面")
 		paper.timer = 6
 		paper.set_solid(true)
-	last_trail = p.position.x
-	var piece := platform(last_trail - 0.32,p.position.y - 0.28,0.64)
+	p.run.fire_x = p.position.x
+	var piece := platform(p.run.fire_x - 0.32,p.position.y - 0.28,0.64)
 	piece.timer = 2
 	trails.append(piece)
 

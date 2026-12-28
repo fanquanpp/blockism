@@ -30,6 +30,14 @@ func move_axis() -> float:
 		return keys
 	return stick.x if absf(stick.x) > absf(axis) else axis
 
+func handoff() -> void:
+	# A fresh press on this tick belongs to the selected actor. An older hold
+	# stays consumed until release, including when another device is connected.
+	for source in holds:
+		var action: String = holds[source]
+		if action in ["jump","skill","flip"] and not taps.has(action):
+			holds[source] = ""
+
 func clear() -> void:
 	holds.clear()
 	taps.clear()

@@ -1,5 +1,17 @@
 class_name Ui
 
+const Lang = preload("res://scripts/ui/locale_book.gd")
+const CHINESE = preload("res://assets/fonts/NotoSansSC-VF.ttf")
+const JAPANESE = preload("res://assets/fonts/NotoSansJP-VF.ttf")
+
+static func use_language(index: Variant) -> void:
+	Lang.choose(index)
+	var jp := Lang.language==2
+	for font: FontVariation in [BODY,HEAD,TITLE]:
+		font.base_font = JAPANESE if jp else CHINESE
+		font.fallbacks = [CHINESE if jp else JAPANESE]
+
+
 static var BODY: Font
 static var HEAD: Font
 static var TITLE: Font

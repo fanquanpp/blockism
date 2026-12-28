@@ -1,6 +1,7 @@
 extends Node2D
 ## Canvas background is drawn behind the original orthographic MeshInstances.
 var game: Main
+var speed_ink := preload("res://scripts/art/speed_ink.gd").new()
 var light := preload("res://scripts/art/actor_light.gd").new()
 var shade: ColorRect
 var sun_at := Vector2.ZERO
@@ -29,7 +30,10 @@ const DARK := Ink.NIGHT
 
 func refresh() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var act := PrintArt.act(game.wells.scenery())
+	build_sky(game.wells.scenery(),game.section.position.x)
+
+func build_sky(record: int, origin: float) -> void:
+	var act := PrintArt.act(record)
 	if current_act == act:
 		return
 	accent = Color(PrintArt.TINT[act])
@@ -37,10 +41,9 @@ func refresh() -> void:
 	var old := sky
 	sky = Node2D.new()
 	sky.show_behind_parent = true
-	var record := game.wells.scenery()
 	sky.draw.connect(PrintArt.world.bind(sky,record,act))
 	add_child(sky)
-	reference_x = game.section.position.x
+	reference_x = origin
 	layers.clear()
 	for i in PrintArt.PLANES.size():
 		var sheet := Node2D.new()
@@ -84,12 +87,17 @@ func _process(dt: float) -> void:
 		bloom = 1.0 if quiet else move_toward(bloom,1.0,dt*0.98)
 	else:
 		bloom = 0
+	var shift := Vector2.ZERO if quiet else Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
+	move_sky(shift.x,shift.y,game.city_time,game.devices.veiled)
+	scale_px = extent.y / game.camera.size
+	offset = extent/2 - Vector2(game.camera.position.x,-game.camera.position.y) * scale_px
+	speed_ink.update(self,game.players)
+	queue_redraw()
+
+func move_sky(shift: float, rise: float, time: float, veiled: bool) -> void:
 	var z := maxf(extent.x / 1980.0, extent.y / 720.0)
 	sky.scale = Vector2(z,extent.y / 720.0)
 	sky.position = Vector2((extent.x - 1280*z)/2,0)
-	var cx := game.camera.position.x
-	var shift := 0.0 if quiet else cx-reference_x
-	var rise := 0.0 if quiet else game.camera.position.y-1.96
 	var solar := Vector2(-56.0*tanh(shift/128.0),rise*0.9)
 	sky.position += solar*sky.scale
 	# Compress vertical travel high in a shaft so the skyline stays visible.
@@ -99,17 +107,14 @@ func _process(dt: float) -> void:
 		var span: float = PrintArt.PERIODS[i]
 		var x := wrapf(-shift*SCROLL[i],-span*0.5,span*0.5)
 		layers[i].position = Vector2(x,depth_rise*SCROLL[i])-solar
-	tram.visible = quality>0 and not high and not game.devices.veiled
-	var travel := 0.0 if quiet else game.city_time*54.0
+	tram.visible = quality>0 and not high and not veiled
+	var travel := 0.0 if quiet else time*54.0
 	tram.position = Vector2(wrapf(180+travel-shift*SCROLL[2],-730,2010)-solar.x,layers[2].position.y)
 	sun_at = sky.position+Vector2(800-145*(current_act%3),284)*sky.scale
 	shade.visible = quality>0 and not high
 	if shade.visible:
 		shade.size = extent
 		(shade.material as ShaderMaterial).set_shader_parameter("sun",sun_at/extent.maxf(1.0))
-	scale_px = extent.y / game.camera.size
-	offset = extent/2 - Vector2(game.camera.position.x,-game.camera.position.y) * scale_px
-	queue_redraw()
 
 func screen(p: Vector3) -> Vector2:
 	return offset + Vector2(p.x,-p.y) * scale_px
@@ -154,11 +159,11 @@ func _draw() -> void:
 		var x := game.section.length-0.95 if game.returning else 1.45
 		var arrival := screen(game.section.position+Vector3.RIGHT*x)
 		var fade := 1.0-smoothstep(0.0,0.48,game.clock)
-		Inlays.arch(self,arrival,scale_px,game.city_time,Ink.MINT if game.returning else accent,true,false,game.returning,fade,null,fade)
+		Inlays.arch(self,arrival,scale_px,game.city_time,accent.lerp(PAPER,0.42) if game.returning else accent,true,false,game.returning,fade,null,fade)
 	if game.previous_strip()>=0:
 		var back := screen(game.section.position-Vector3.RIGHT*0.95)
 		if back.x>-scale_px and back.x<extent.x+scale_px:
-			Inlays.arch(self,back,scale_px,0 if quiet else game.city_time,Ink.MINT,true,false,true,0)
+			Inlays.arch(self,back,scale_px,0 if quiet else game.city_time,accent.lerp(PAPER,0.42),true,false,true,0)
 	var goal := game.index==33 or (game.expedition.active and game.expedition.cursor==7)
 	var end := screen(game.section.position+Vector3(game.section.length+(-0.75 if goal else 1.45),0,0))
 	if not game.wells.inside and end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
@@ -212,13 +217,18 @@ func _draw() -> void:
 		else:
 			draw_line(a,b,Color("ff9038"),4 if a.distance_to(b)<(game.abilities.reach()-0.4)*scale_px else 2,true)
 		draw_circle(a,5,Ink.GOLD)
-	if game.echo_life > 0 and game.settings.option("echo") and game.echo.size() > 2:
-		var path := PackedVector2Array()
-		for v in game.echo:
-			path.append(screen(v))
-		var col := game.roster.leader().def.color
-		draw_polyline(path,Color(col,0.55 * game.echo_life / 3),2,true)
-		draw_circle(path[clampi(floori((3-game.echo_life)*60),0,path.size()-1)],4,col)
+	if game.settings.option("echo"):
+		for body in game.players:
+			var replay := body.run
+			if replay.remaining<=0 or replay.echo.size()<3:
+				continue
+			var path := PackedVector2Array()
+			for v in replay.echo:
+				path.append(screen(v))
+			var fade := replay.remaining/replay.LIFE
+			draw_polyline(path,Color(replay.color,0.55*fade),2,true)
+			if not quiet:
+				draw_circle(path[mini(floori((1-fade)*path.size()),path.size()-1)],4,Color(replay.color,fade))
 	var sides := [0,0]
 	for p in game.players:
 		if p.dying:

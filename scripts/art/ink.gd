@@ -20,6 +20,7 @@ static func actor(g: CanvasItem, id: int, at: Vector2, size: float, tint := Colo
 	stamp(g,Geometries.get_def(id).slug + "_print",at,size,tint)
 
 static func text(g: CanvasItem, at: Vector2, value: String, size := 20, color := PAPER, bold := false, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	value = Ui.Lang.text(value)
 	var font := Ui.HEAD if bold else Ui.BODY
 	if width > 0:
 		var w := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x

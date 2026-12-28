@@ -51,6 +51,7 @@ class WriteJob:
 
 var writer: WriteJob
 var task := -1
+var saved_at := -5000
 var queued := false
 
 func _collect() -> void:
@@ -60,6 +61,7 @@ func _collect() -> void:
 	failed = not writer.ok
 	if writer.ok:
 		last_saved = writer.snapshot
+		saved_at = Time.get_ticks_msec()
 	task = -1
 	writer = null
 

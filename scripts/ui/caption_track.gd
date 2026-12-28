@@ -23,7 +23,7 @@ func post(line: String, type := Kind.ACTION) -> void:
 		pending = text
 	text = line
 	kind = type
-	duration = STYLE.reading_time(line,factor)
+	duration = STYLE.reading_time(Ui.Lang.text(line),factor)
 	remaining = duration
 
 func tick(dt: float) -> void:
