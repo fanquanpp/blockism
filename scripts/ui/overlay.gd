@@ -44,13 +44,35 @@ var detected := false
 var bounds := Rect2()
 var gallery := preload("res://scripts/ui/scenery_book.gd").new()
 var plate := Node2D.new()
+var collection := preload("res://scripts/ui/cover_collection.gd").new()
 var cover_act := 0
 var cover_time := 0.0
 var cover_rng := RandomNumberGenerator.new()
 var taps: Array[Vector3] = []
 
+func reset_collection() -> void:
+	guide = FieldGuide.new()
+	collection.refresh(game)
+	turn_cover()
+	# A fading skyline from another slot must never appear over a locked page.
+	gallery.hide()
+	gallery.queue_free()
+	gallery = preload("res://scripts/ui/scenery_book.gd").new()
+	gallery.hide()
+	gallery.show_behind_parent = true
+	add_child(gallery)
+
+func cover_palette() -> int:
+	return collection.choices[1] if collection.choices[1]>=0 else cover_act
+
 func turn_cover() -> void:
-	cover_act = (cover_act+cover_rng.randi_range(1,PrintArt.ACT.size()-1))%PrintArt.ACT.size()
+	var pool := collection.available
+	if collection.choices[0]>=0:
+		cover_act = collection.choices[0]
+	elif pool.size()==1:
+		cover_act = pool[0]
+	else:
+		cover_act = pool[posmod(pool.find(cover_act)+cover_rng.randi_range(1,pool.size()-1),pool.size())]
 	cover_time = 0
 	plate.queue_redraw()
 
@@ -82,7 +104,7 @@ func connect_game(main: Main) -> void:
 	detected = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 	Input.joy_connection_changed.connect(_on_pad)
 	cover_rng.randomize()
-	cover_act = cover_rng.randi_range(0,PrintArt.ACT.size()-1)
+	collection.setup(self)
 	gallery.hide()
 	gallery.show_behind_parent = true
 	add_child(gallery)
@@ -90,7 +112,7 @@ func connect_game(main: Main) -> void:
 	plate.show_behind_parent = true
 	plate.draw.connect(func():
 		plate.draw_rect(Rect2(-1400,-900,4000,2700),DARK)
-		Cover.print_city(plate,cover_act))
+		Cover.print_city(plate,cover_act,cover_palette()))
 	open("title")
 	adjust()
 
@@ -127,18 +149,27 @@ func open(next: String) -> void:
 		game.settings.flush()
 	if next=="pause" and screen in ["play","leave"]:
 		remembered["pause"] = 0
-	if next=="book" and screen!="leave":
+	if next=="gallery" and (screen not in ["book","leave"] or guide.tab!=3 or guide.page not in collection.available):
+		return
+	if next=="book":
+		collection.refresh(game)
+		collection.action = 0
+	if next=="book" and screen not in ["leave","gallery"]:
 		book_from = screen
 		if screen=="play" and game.wells.guide_key()!="":
+			game.settings.cfg.set_value("learned",game.wells.guide_key(),true)
 			guide.route_page(game.wells.guide_key())
 		elif screen=="play" and encounter.focus:
 			guide.choose(1)
 			guide.pick(encounter.page)
 	if next=="title":
 		encounter.clear()
-		if screen in ["play","pause","ending"] or (screen=="leave" and leave_from!="title"):
-			turn_cover()
+		collection.refresh(game)
+		turn_cover()
+		if screen not in ["play","pause","ending","leave"]:
+			cover_time = 2.0
 	screen = next
+	collection.clip.hide()
 	plate.visible = next == "title"
 	gallery.visible = next=="gallery"
 	if gallery.visible:
@@ -206,7 +237,8 @@ func back() -> void:
 			else:
 				open("pause" if game.running else "title")
 		"book": open(book_from if book_from in ["title","pause","play"] else ("pause" if game.running else "title"))
-		"settings","help","gallery": open("pause" if game.running else "title")
+		"gallery": open("book")
+		"settings","help": open("pause" if game.running else "title")
 		"ending": ask_leave(false)
 		"title": return
 	Sfx.play("ui_back")
@@ -244,8 +276,8 @@ func trigger(action: String, step := 1) -> void:
 		if action.begins_with("keypage"):
 			prefs.change_page(self,action.right(1).to_int())
 			return
-	if screen=="title" and action.begins_with("locale_"):
-		Ui.use_language(action.right(1).to_int())
+	if screen=="title" and action in ["language","language_back"]:
+		Ui.use_language(posmod(Ui.Lang.language+(-1 if action=="language_back" else 1),Ui.Lang.NAMES.size()))
 		game.settings.cfg.set_value("access","language",Ui.Lang.language)
 		game.settings.commit()
 		queue_redraw()
@@ -257,12 +289,8 @@ func trigger(action: String, step := 1) -> void:
 			if entry>=0:
 				guide.choose(1)
 				guide.pick(entry)
-		"files":
-			open("expedition")
-			expedition.book.page(self,"files")
-			expedition.book.direct = true
-			expedition.book.focus = expedition.slot
-		"gallery": open("gallery")
+		"gallery","gallery_card": open("gallery")
+		"apply_0","apply_1","apply_2": collection.choose(self,action.right(1).to_int())
 		"sky_prev","sky_next": gallery.turn(1 if action=="sky_next" else -1)
 		"sky_freeze": gallery.frozen = not gallery.frozen
 		"sky_clean": gallery.clean = not gallery.clean
@@ -636,6 +664,12 @@ func navigate(key: int) -> void:
 			trigger(actions()[focus])
 		return
 	if screen == "book":
+		if guide.tab==3 and key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:
+			if key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
+				collection.action = posmod(collection.action+(-1 if key in [KEY_UP,KEY_W] else 1),4)
+			elif guide.page in collection.available:
+				trigger("gallery" if collection.action==0 else "apply_"+str(collection.action-1))
+			return
 		match key:
 			KEY_LEFT,KEY_A: guide.turn(-1)
 			KEY_RIGHT,KEY_D,KEY_ENTER: guide.turn(1)
@@ -658,7 +692,7 @@ func navigate(key: int) -> void:
 			trigger("reset")
 		return
 	if screen=="title" and key in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
-		trigger("locale_"+str(posmod(Ui.Lang.language+(1 if key in [KEY_RIGHT,KEY_D] else -1),3)))
+		trigger("language" if key in [KEY_RIGHT,KEY_D] else "language_back")
 		return
 	var menu := actions()
 	if screen=="settings":
@@ -694,10 +728,10 @@ func actions() -> Array:
 		return menu
 	if screen=="settings":
 		return prefs.actions()
-	var list := ["start","book","expedition","settings","help"]
+	var list := ["start","expedition","book","settings","help"]
 	if not OS.has_feature("mobile"):
 		list.append("exit")
-	list.append_array(["files","gallery"])
+	list.append("language")
 	return list
 
 func _process(dt: float) -> void:
@@ -707,7 +741,8 @@ func _process(dt: float) -> void:
 			taps[i].z += dt
 			if taps[i].z>=0.32:
 				taps.remove_at(i)
-		if screen=="title" and not SettingsManager.reduced_motion:
+		collection.update_card(self)
+		if screen=="title" and not SettingsManager.reduced_motion and collection.choices[0]<0 and collection.available.size()>1:
 			cover_time += dt
 			if cover_time>=27.0:
 				turn_cover()
@@ -836,7 +871,7 @@ func divider() -> void:
 
 func title() -> void:
 	if not SettingsManager.reduced_motion:
-		var veil := 1.0-smoothstep(0,1.1,minf(cover_time,27.0-cover_time))
+		var veil := 1.0-smoothstep(0,1.1,minf(cover_time,27.0-cover_time)) if collection.choices[0]<0 and collection.available.size()>1 else 0.0
 		if veil>0:
 			draw_rect(Rect2(575,-900,1750,2700),Color(DARK,veil))
 		for i in 12:
@@ -850,20 +885,17 @@ func title() -> void:
 		return
 	for i in Geometries.PATHS.size():
 		draw_rect(Rect2(76+i*10,70,7,24),Geometries.get_def(i).color)
-	Ink.text(self,Vector2(144,90),"B L O C K I S M      /      存在与连接",20,PAPER)
+	Ink.text(self,Vector2(144,90),"存在与连接",20,PAPER,false,216)
 	Ink.text(self,Vector2(78,266),"一群被画错的几何体，沿着彼此留下的路前行。",20,Ink.MUTED,false,486)
 	var next := game.settings.checkpoint()
 	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if next>0 or game.settings.cfg.has_section("seen") else "开始旅程")
-	var labels := [go,"旅程图鉴","旅程选项","游戏设置","操作指南","退出游戏"]
-	var extra := [expedition.book.location(game.settings.cfg),"FIELD NOTES","ROUTES","SETTINGS","CONTROLS","QUIT"]
-	if Ui.Lang.language==1:
-		extra[3] = "OPTIONS"
-		extra[4] = "HOW TO PLAY"
-		extra[5] = ""
-	var icons := ["play","book","knot","settings","jump","exit"]
+	var labels := [go,"旅程选项","旅程图鉴","游戏设置","操作指南","退出游戏"]
+	var extra := [expedition.book.location(game.settings.cfg),"旅程存档   /   %d"%(expedition.slot+1),"FIELD NOTES","SETTINGS","CONTROLS","QUIT"]
+	var icons := ["play","knot","book","settings","jump","exit"]
 	var list := actions()
-	for i in list.size()-2:
-		var r := Rect2(76,304+i*62,482,56)
+	var pitch := 72 if OS.has_feature("mobile") else 63
+	for i in list.size()-1:
+		var r := Rect2(76,294+i*pitch,482,pitch-5)
 		var active := i==focus
 		var color := DARK if active else PAPER
 		var offset := Vector2.ZERO
@@ -874,32 +906,34 @@ func title() -> void:
 				offset.y = 2
 			var face := Rect2(r.position+offset,r.size)
 			facet(face,Ink.GOLD if offset.y else PAPER,true)
-			draw_rect(Rect2(face.position,Vector2(6,56)),PrintArt.RED)
-			draw_rect(Rect2(face.position+Vector2(-13,11),Vector2(4,34)),PrintArt.RED)
+			draw_rect(Rect2(face.position,Vector2(6,r.size.y)),PrintArt.RED)
+			draw_rect(Rect2(face.position+Vector2(-13,8),Vector2(4,r.size.y-16)),PrintArt.RED)
 		else:
 			draw_line(r.end-Vector2(482,0),r.end,Color(PAPER,0.16))
-		Ink.stamp(self,icons[i],r.position+Vector2(34,28)+offset,26,color)
-		Ink.text(self,r.position+Vector2(69,36)+offset,labels[i],23,color,true,185)
-		Ink.text(self,r.position+Vector2(257,35)+offset,extra[i],16 if i>0 else 18,Color(color,0.72),false,196,HORIZONTAL_ALIGNMENT_RIGHT)
-		register(Rect2(r.position,Vector2(r.size.x+12,62)),list[i])
+		Ink.stamp(self,icons[i],r.position+Vector2(34,r.size.y/2)+offset,26,color)
+		Ink.text(self,r.position+Vector2(69,r.size.y/2+8)+offset,labels[i],23,color,true,185)
+		if Ui.Lang.language!=1 or i<2:
+			Ink.text(self,r.position+Vector2(257,r.size.y/2+7)+offset,extra[i],16 if i>0 else 18,Color(color,0.72),false,196,HORIZONTAL_ALIGNMENT_RIGHT)
+		register(Rect2(r.position,Vector2(r.size.x+12,pitch)),list[i])
 	opening.draw(self,cover_act,elapsed)
 	if opening.active():
 		widgets.clear()
 		return
-	chip(Rect2(650,583,272,62),"旅程存档   /   %d"%(expedition.slot+1),"files",focus==list.size()-2)
-	chip(Rect2(940,583,282,62),"背景图鉴","gallery",focus==list.size()-1)
-	var panel := Rect2(850,47,372,50)
-	facet(panel,Color(DARK,0.94))
-	for i in 3:
-		var key := "locale_"+str(i)
-		var r := Rect2(panel.position+Vector2(6+i*120,4),Vector2(120,42))
-		var selected := i==Ui.Lang.language
-		if selected or hot==key:
-			draw_rect(r,PAPER if selected else Color(PAPER,0.17))
-		Ink.center(self,r.get_center(),Ui.Lang.NAMES[i],19,DARK if selected else PAPER,true,112)
-		register(r,key)
+	var lang := Rect2(378,54,180,54)
+	var selected := focus==list.size()-1
+	var ink := DARK if selected else PAPER
+	facet(lang,PAPER if selected else Color("282e3a"),selected)
+	var globe := lang.position+Vector2(27,27)
+	draw_arc(globe,12,0,TAU,36,ink,1.6,true)
+	draw_line(globe-Vector2(12,0),globe+Vector2(12,0),ink,1.6,true)
+	draw_set_transform(globe,0,Vector2(0.46,1))
+	draw_arc(Vector2.ZERO,12,0,TAU,36,ink,2,true)
+	draw_set_transform(Vector2.ZERO)
+	Ink.center(self,globe+Vector2(69,0),Ui.Lang.NAMES[Ui.Lang.language],19,ink,true,102)
+	draw_polyline(PackedVector2Array([globe+Vector2(128,-6),globe+Vector2(134,0),globe+Vector2(128,6)]),ink,2,true)
+	register(lang,"language")
 	if pad:
-		Ink.text(self,Vector2(661,677),"A   确认         B   返回         方向键   选择",18,Ink.MUTED)
+		Ink.text(self,Vector2(76,705),"A   确认         B   返回         方向键   选择",16,Ink.MUTED,false,482)
 
 func leave_panel() -> void:
 	draw_rect(Rect2(-1400,-900,4096,2700),Color(DARK,0.97))
@@ -973,6 +1007,25 @@ func help() -> void:
 	divider()
 	Ink.text(self,Vector2(68,657),"短按低跳，长按高跳。只能切换在场同伴，换人后原同伴仍能承重。可从跳跃滑向能力。",21,Ink.MUTED,false,1144)
 
+func cable_hint() -> String:
+	if game.index!=23 or game.wells.inside or game.section.opened("A"):
+		return ""
+	var orange := game.roster.member(5)
+	var white := game.roster.member(4)
+	if not orange or not white or orange.dying or white.dying:
+		return ""
+	var bank := game.section.get_node("floor_3") as CityPiece
+	var right := bank.global_position.x
+	if white.position.x>=right:
+		return "换白踩下右岸的白色踏板，固定桥面。"
+	if orange.position.x>=right-0.3:
+		return "橙已过岸。暂停后选「召回全队」，再从左岸系线。"
+	if game.abilities.line and game.abilities.line.enabled:
+		return "橙留在原地，换白沿线桥走到右岸。"
+	if orange.position.x>=game.section.position.x+5.8:
+		return "橙停在左岸，按能力键系线。先别跳过去。"
+	return "让橙走到左岸边，系线给白搭桥。"
+
 func play() -> void:
 	if game.players.is_empty():
 		return
@@ -1041,8 +1094,12 @@ func play() -> void:
 	if not game.settings.option("notes") or game.wells.port>=0:
 		hint_strip.hide()
 	else:
-		encounter.draw(self,v,subtitle,y)
-		var line := game.section.next_instruction(p.position.x)
+		var cable := cable_hint()
+		if cable.is_empty():
+			encounter.draw(self,v,subtitle,y)
+		else:
+			learning = false
+		var line := game.section.next_instruction(p.position.x) if cable.is_empty() else cable
 		if p.armed:
 			line = "黄已待命，换人跳到它头顶"
 		elif p.silence > 0:

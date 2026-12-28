@@ -50,6 +50,7 @@ func bars(g: Node2D, amount: float) -> void:
 		g.draw_rect(Rect2(582+i*20,340,16,40),Color(Geometries.get_def(i).color,amount))
 
 func draw(g: Node2D, act: int, clock: float) -> void:
+	var palette: int = g.cover_palette() if g.has_method("cover_palette") else act
 	var motion := END if quiet else t
 	var travel := smoothstep(1.48,2.47,motion)
 	var reveal := smoothstep(2.06,2.57,motion)
@@ -65,10 +66,10 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 	if motion<2.63 and reveal>0:
 		g.draw_rect(Rect2(-600,-300,1174,1320),Color(NIGHT,1.0-smoothstep(2.34,2.63,motion)))
 	if motion<2.57:
-		print_sun(g,center,radius,punch,1.0-reveal,travel,act)
+		print_sun(g,center,radius,punch,1.0-reveal,travel,palette)
 	var extend := smoothstep(0.17,0.66,motion)
 	if extend>0:
-		Cover.ramp(g,act,origin,angle,Vector2(lerpf(0.51,1,travel)*extend,lerpf(0.73,1,travel)*extend),reveal)
+		Cover.ramp(g,palette,origin,angle,Vector2(lerpf(0.51,1,travel)*extend,lerpf(0.73,1,travel)*extend),reveal)
 	for i in Geometries.PATHS.size():
 		var color := Geometries.get_def(i).color
 		var phase := smoothstep(0.09+0.035*i,0.73+0.035*i,motion)
@@ -127,7 +128,7 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 func print_sun(g: Node2D, center: Vector2, radius: float, amount: float, alpha: float, travel: float, act: int) -> void:
 	if amount<=0:
 		return
-	var dye := Color("ffbd35").lerp(Color(PrintArt.TINT[act]),travel)
+	var dye := Color("ffbd35").lerp(Cover.color_for(act),travel)
 	var r := radius*amount
 	for i in 7:
 		g.draw_circle(center,r+48-i*6,Color(dye,0.012*amount*alpha))

@@ -76,11 +76,11 @@ func suite() -> void:
 	check(game.settings.rebind("sprint",KEY_SHIFT),"restore Shift binding")
 	await frames(2)
 	if not visible:
-		for i in ui.actions().size():
-			ui.register(Rect2(76,304+i*62,494,62),ui.actions()[i])
-	motion(Vector2(175,511))
-	check(ui.focus==3,"pointer selects fourth item")
-	for y in range(511,633,2):
+		for i in ui.actions().size()-1:
+			ui.register(Rect2(76,294+i*63,494,63),ui.actions()[i])
+	motion(Vector2(175,535))
+	check(ui.focus==3,"pointer selects settings")
+	for y in range(535,650,2):
 		motion(Vector2(175,y))
 		check(ui.focus>=3,"cursor between rows "+str(y))
 	motion(Vector2(688,619))
@@ -94,7 +94,7 @@ func suite() -> void:
 	check(ui.focus==3 and ui.pad,"stick threshold and hysteresis")
 	axis(JOY_AXIS_LEFT_Y,0)
 	await shot("focus")
-	click(Vector2(175,511),true)
+	click(Vector2(175,535),true)
 	click(Vector2(690,511),false)
 	check(ui.screen=="title","release outside never commits")
 	key(KEY_ENTER)

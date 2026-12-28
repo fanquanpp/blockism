@@ -125,6 +125,7 @@ func clear_slot(i: int) -> bool:
 			DirAccess.remove_absolute(src+".discard")
 		if i==slot:
 			game.settings.cfg = clean
+			game.overlay.reset_collection()
 			game.settings.last_saved = clean.encode_to_text()
 			game.settings.progress = SettingsManager.Save.new()
 			game.settings.failed = false
@@ -173,6 +174,7 @@ func use_slot(i: int, keep := true) -> bool:
 	game.settings.failed = false
 	game.settings.apply()
 	slot = i
+	game.overlay.reset_collection()
 	message = "已选用旅程 %d"%[slot+1]
 	return true
 

@@ -19,7 +19,7 @@
 ## 续玩、背景和语言
 
 - 主线进入分区时更新 story.next。scripts/core/journey_checkpoint.gd 在 resume 节记录固定平台节点名、横向偏移、角色、回访方向与锁定回路。改名或移动地块后请跑 tests/checkpoint_check.gd。没有可用落点时保留分区入口。井道使用 wells.at。挑战和联机不覆盖主线落点。
-- scripts/ui/scenery_book.gd 复用 city_ink.gd 的天空和视差，七幕样本由 RECORDS 选择。添加幕时同步调整 PrintArt.ACT、颜色与图鉴样本。
+- scripts/ui/scenery_book.gd 复用 city_ink.gd 的天空和视差，七幕样本由 RECORDS 选择。添加幕时同步调整 PrintArt.ACT、颜色与图鉴样本。cover_collection.gd 根据本旅程到访记录和通关状态筛选场景，尾声需通关。cover 分组分别保存 backdrop、palette 和 music，-1 表示默认。
 - data/ui/locales.json 以中文原句为键，值依次为英语和日语。优先录入完整句，动态计数和按键组合可录入片段。修改后用 python tools/subset_font.py --jp 及日文原字体路径更新日文字库，再做字体覆盖检查。窗口模式运行 tests/locale_check.gd 可对照三语截图。
 
 ## 在 Godot 里调整字幕、动效和图标
@@ -74,7 +74,7 @@ python -X utf8 tools/font_coverage_check.py
 - `art_source/Blockism.blend` 和 `Companions.blend` 是模型原稿。使用 Blender 执行 `art_source/export.py` 后，先核对待烘焙名称，再用 Godot 执行 `tools/bake_models.gd`。只有明确要更新经典原稿时才重新烘焙前三位。角色图章由 `tools/print_cast.gd` 输出。
 - 用 `tools/bake_stock.gd` 重建纸纤维纹理。批量更新中文前，运行 `python tools/subset_font.py <NotoSansSC-VF.ttf原文件>` 和 `python tools/font_coverage_check.py`。保留 OFL 许可。
 - 已包含游戏所需的音乐和音效。重做环境声需 NumPy、SciPy 和 FFmpeg。本机母带在 `art_source/sound_masters/score99`，不进入版本库和发行包。`python tools/paper_foley.py` 从 foley.wav 生成交互、纸声、音符和环境层。`python tools/audio_pack.py` 从同名 WAV 生成九首循环和配套资源，可在命令后指定单首名字。没有 WAV 母带时保留库中的 Ogg。导入后确认循环选项。
-- Android 使用 ARM64 发布模板。导出未签名 APK 后，可用 `python tools/prepare_android.py input.apk icons.apk` 补齐模板资源表中的同名主题图标引用。随后使用 Android SDK 的 zipalign 按 16 KiB 对齐、apksigner 签名和验证。测试机沿用旧包名与测试证书，正式发布需单独安排应用标识、签名和迁移。不要把密钥放进项目。
+- Android 使用 ARM64 发布模板。导出未签名 APK 后，可用 `python tools/prepare_android.py input.apk icons.apk` 补齐主题图标引用并显式指定桌面入口图标。随后使用 Android SDK 的 zipalign 按 16 KiB 对齐、apksigner 签名和验证。测试机沿用旧包名与测试证书，正式发布需单独安排应用标识、签名和迁移。不要把密钥放进项目。
 
 ## 检查命令
 
@@ -105,6 +105,12 @@ godot --resolution 1280x720 --fixed-fps 30 --write-movie .shots/pov/run.avi --sc
 godot --headless --script tests/lan_check.gd -- host 47483
 godot --headless --script tests/lan_check.gd -- guest 47483
 ```
+
+## Android 覆盖升级
+
+- 包名保持 com.example.speedrouge，启动别名保持 com.godot.game.GodotAppLauncher。发布前使用 apksigner verify --print-certs 比对旧 APK 与候选包。相同包名仍需要匹配的签名。GitHub v0.70.0 的证书 SHA-256 以 48a805716e9d 开头，本地 0.99.8 测试包以 5cf1f6c87d5c 开头。两种测试包不可交叉覆盖。
+- 在独立导出目录关闭 package/signed，执行 prepare_android.py 后再对齐和签名。用 aapt dump xmltree 检查 AndroidManifest.xml 的 application 与 activity-alias，两个 icon 应指向同一 mipmap。若模板格式变化，应先检查新模板。用 tools/check_launcher.py 检查成品图层。
+- 用 adb install -r 覆盖，核对 firstInstallTime、versionName、原有存档及实际桌面图标。若应用信息图标正确但小米桌面仍显示旧图，可重启手机刷新。请保留桌面布局和游戏数据。
 
 ## 0.99.9 的检查范围
 

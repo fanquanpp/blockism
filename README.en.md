@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[简体中文](README.md) · Current source **0.99.9** · Godot 4.8 · Windows x64 / Android ARM64
+[简体中文](README.md) · Current source **0.99.10** · Godot 4.8 · Windows x64 / Android ARM64
 
 <p align="center">
   <img src="icon.png" width="112" alt="Blockism icon">
@@ -37,8 +37,8 @@ Keys 1–6 correspond to the companions above. Only those already present in the
 
 ## Download and run
 
-- **Current source version:** 0.99.9, under ongoing development. The repository includes the resources needed to run the game; Blender is not required to play from source.
-- **Historical release:** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) currently lists [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0), an earlier Android debug APK, not a packaged build of 0.99.9.
+- **Current source version:** 0.99.10, under ongoing development. The repository includes the resources needed to run the game; Blender is not required to play from source.
+- **Historical release:** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) currently lists [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0), an earlier Android debug APK, not a packaged build of 0.99.10.
 - **Run the current source:** clone or download the repository, import [project.godot](project.godot) in the standard Godot 4.8 editor, let the initial import finish and press F5.
 
 ```bash
@@ -76,7 +76,7 @@ Install export templates matching your editor version. For Windows and Android e
 
 Each of four groups supplies a short sprint and a longer cooperative section. After every two sections, choose one of three offered perks from a pool of 13, or keep the original movement. Perks last only for that run; land in quick succession, collect seals and satisfy section objectives to reduce adjusted time, while falls incur a penalty. Objectives include a clean section, collecting the seal or chaining three jumps; the normal objective bonus is 1.5 seconds.
 
-The title screen offers three save slots, a Chinese / English / Japanese selector and a live Scenery Gallery. Use Left and Right to browse seven acts, Space or a tap to hide controls, P to freeze motion and Esc to return.
+Use the language button above the title to cycle through Chinese, English and Japanese. The first item in Journeys opens the three save slots. In Field Guide → Scenery Gallery, select a title scene, palette and music independently. Only discovered themes are available. Select again to reset. In full screen use Left and Right to browse, Space or a tap to hide controls, P to freeze motion and Esc to return.
 
 Journey Options provides random runs, a daily route and route-code entry. Daily routes use the UTC date. Solo players can race the best shadow for a matching route where a compatible local recording exists. Three local save slots keep campaign progress, seals and challenge records separate.
 

@@ -72,6 +72,10 @@ func run() -> void:
 	game.section.seal(eye.circuit)
 	game.devices.scan(eye,0.1)
 	check(eye.exposure.is_empty() and eye.occupants==0,"power off")
+	for i in 55:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://.shots/scan-closed.png")
 	game.queue_free()
 	await process_frame
 	for suffix in ["",".bak",".tmp",".profile"]:

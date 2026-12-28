@@ -74,6 +74,8 @@ func _ready() -> void:
 	paper.game = self
 	$Interface.add_child(expedition)
 	expedition.setup(self)
+	overlay.collection.refresh(self)
+	overlay.turn_cover()
 	Ui.use_language(settings.cfg.get_value("access","language",0))
 	var folds := preload("res://scripts/ui/page_folds.gd").new()
 	folds.name = "PageFolds"
@@ -121,7 +123,6 @@ func to_title() -> void:
 	abilities.reset()
 	roster.clear_team()
 	paper.speed_ink.update(paper,players)
-	music.set_motif("title")
 	overlay.open("title")
 
 func previous_strip() -> int:
@@ -251,6 +252,7 @@ func _physics_process(dt: float) -> void:
 		roster.rotate(1)
 	elif controls.take("prev"):
 		roster.rotate(-1)
+	controls.take("sprint") # Only a press on the swap tick belongs to the new actor.
 	abilities.tick(dt)
 	devices.step(dt)
 	var p := roster.leader()

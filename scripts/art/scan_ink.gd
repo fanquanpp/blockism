@@ -1,27 +1,52 @@
 extends RefCounted
 
-static func beam(g: CanvasItem, eye: Vector2, foot: Vector2, radius: float, lock: float, size: float, off := false) -> void:
-	var dye := Ink.MINT if off else PrintArt.RED.lerp(Ink.GOLD,lock)
+# Keep the housing when the shutter closes. Its two paper leaves meet at
+# a recessed seam, with no open outline, pupil or targeting ring.
+static func shutter(g: CanvasItem, eye: Vector2, size: float, tint: Color, fold: float) -> void:
+	var bone := Ink.PAPER.lerp(tint,0.22)
+	var shell := Ink.NIGHT.lerp(bone,0.47)
+	var top := Vector2(0,-size*(0.36+0.24*(1.0-fold)))
+	var left := Vector2(-size,0)
+	var right := -left
+	var notch := Vector2(0,0.085*size)
+	var side := Vector2(size*0.53,0)
+	g.draw_set_transform(eye)
+	var plate := PackedVector2Array([left,top-side,top+side,right,side-top,-side-top])
+	g.draw_colored_polygon(plate,Ink.NIGHT)
+	g.draw_set_transform(eye,0,Vector2(0.86,0.81))
+	g.draw_colored_polygon(PackedVector2Array([left,top-side,top+side,right,notch]),shell)
+	g.draw_colored_polygon(PackedVector2Array([left,top-side,notch]),shell.lightened(0.22))
+	g.draw_colored_polygon(PackedVector2Array([right,top+side,notch]),shell.darkened(0.26))
+	g.draw_colored_polygon(PackedVector2Array([left,notch,right,side-top,-side-top]),shell.darkened(0.53))
+	g.draw_colored_polygon(PackedVector2Array([right,side-top,notch]),shell.darkened(0.32))
+	g.draw_polyline(PackedVector2Array([left,notch,right]),Ink.NIGHT,2.6,true)
+	g.draw_line(top-side,top+side,bone,1.4,true)
+	g.draw_set_transform(eye+notch*0.8,PI/4)
+	g.draw_rect(Rect2(-3.7,-3.7,7.4,7.4),Ink.NIGHT)
+	g.draw_rect(Rect2(-2,-2,4,4),bone)
+	g.draw_set_transform(Vector2.ZERO)
+
+static func beam(g: CanvasItem, eye: Vector2, foot: Vector2, radius: float, lock: float, size: float, off := false, tint := Ink.PAPER, fold := 1.0) -> void:
+	if off:
+		shutter(g,eye,size,tint,fold)
+		return
+	var dye := PrintArt.RED.lerp(Ink.GOLD,lock)
 	var axis := (foot-eye).normalized()
-	if not off:
-		var a := foot-Vector2(radius,0)
-		var b := foot+Vector2(radius,0)
-		var strength := 0.19+lock*0.20
-		g.draw_polygon(PackedVector2Array([eye,a,b]),PackedColorArray([Color(dye,strength+0.21),Color(dye,strength),Color(dye,strength)]))
-		for side in [-1,1]:
-			var edge := foot+Vector2(radius*side,0)
-			g.draw_line(eye,edge,Color(dye,0.88),1.6,true)
-			g.draw_line(edge,edge+Vector2(0,-7),Ink.PAPER,2,true)
-			g.draw_colored_polygon(PackedVector2Array([eye,edge,edge.lerp(foot,0.12)]),Color(dye,0.11))
-		g.draw_line(a,b,dye,3,true)
-		g.draw_line(eye,foot,Color(Ink.PAPER,0.28),1,true)
+	var a := foot-Vector2(radius,0)
+	var b := foot+Vector2(radius,0)
+	var strength := 0.19+lock*0.20
+	g.draw_polygon(PackedVector2Array([eye,a,b]),PackedColorArray([Color(dye,strength+0.21),Color(dye,strength),Color(dye,strength)]))
+	for side in [-1,1]:
+		var edge := foot+Vector2(radius*side,0)
+		g.draw_line(eye,edge,Color(dye,0.88),1.6,true)
+		g.draw_line(edge,edge+Vector2(0,-7),Ink.PAPER,2,true)
+		g.draw_colored_polygon(PackedVector2Array([eye,edge,edge.lerp(foot,0.12)]),Color(dye,0.11))
+	g.draw_line(a,b,dye,3,true)
+	g.draw_line(eye,foot,Color(Ink.PAPER,0.28),1,true)
 	# Two folded lids and a displaced pupil point along the ray.
 	var lid := PackedVector2Array()
 	for v in [Vector2(-1,0),Vector2(-0.48,-0.48),Vector2(0,-0.6),Vector2(0.48,-0.48),Vector2(1,0),Vector2(0.48,0.48),Vector2(0,0.6),Vector2(-0.48,0.48)]:
 		lid.append(eye+v*size)
-	if off:
-		g.draw_polyline(lid.slice(4)+PackedVector2Array([lid[0]]),dye,2,true)
-		return
 	g.draw_colored_polygon(lid,Ink.NIGHT)
 	lid.append(lid[0])
 	g.draw_polyline(lid,dye,2.4,true)

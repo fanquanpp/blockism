@@ -7,7 +7,6 @@ var xp
 var focus := 0
 var controls: Array = []
 var removable: Array[int] = []
-var direct := false
 var pending := -1
 var labels: Array[String] = []
 var address := ""
@@ -28,8 +27,6 @@ func location(c: ConfigFile) -> String:
 	return Main.Chapters.data[int(c.get_value("story","next",0))].title
 
 func page(ui, name: String) -> void:
-	if name=="home":
-		direct = false
 	xp.phase = name
 	mode = name
 	ui.held.clear()
@@ -68,7 +65,7 @@ func options() -> Array:
 		"home":
 			if xp.game.running:
 				return ["resume","leave"]
-			return ["random","daily","seed","network","files"]
+			return ["files","random","daily","seed","network"]
 		"draft": return ["gift0","gift1","gift2","skip"]
 		"files":
 			var rows := ["save0","save1","save2"]
@@ -92,13 +89,7 @@ func back(ui) -> void:
 			var row := pending
 			page(ui,"files")
 			focus = maxi(row,0)
-		"files":
-			if direct:
-				page(ui,"home")
-				ui.open("title")
-			else:
-				page(ui,"home")
-		"network","seed": page(ui,"home")
+		"files","network","seed": page(ui,"home")
 		"connect": page(ui,"network")
 		"draft":
 			trigger(ui,"xp_skip")
@@ -187,7 +178,10 @@ func trigger(ui,action: String) -> void:
 		"return":
 			game.to_title()
 			page(ui,"home")
-		"files","network","seed": page(ui,v)
+		"files":
+			page(ui,v)
+			focus = xp.slot
+		"network","seed": page(ui,v)
 		"last":
 			route_input = "%08d"%int(game.settings.cfg.get_value("relay95","last",xp.daily()))
 		"run":
@@ -201,7 +195,6 @@ func trigger(ui,action: String) -> void:
 			if not xp.use_slot(row):
 				Sfx.play("ui_error")
 				return
-			direct = false
 			ui.remembered["title"] = 0
 			game.to_title()
 		"daily": xp.launch(xp.daily())
@@ -283,11 +276,19 @@ func draw(ui) -> void:
 		"home":
 			var scores := int(cfg.get_value("relay95","count",0))
 			var daily := int(cfg.get_value("relay95","daily",0)) if cfg.get_value("relay95","date","")==str(xp.daily()) else 0
-			var names := ["随机共鸣","今日同路","输入路线码","局域网双人竞速","旅程存档   /   %d"%(xp.slot+1)]
+			var names := ["旅程存档   /   %d"%(xp.slot+1),"随机共鸣","今日同路","输入路线码","局域网双人竞速"]
 			if game.running:
 				names = ["继续行走","结束本次旅程"]
 			for i in controls.size():
 				button(ui,Rect2(67,158+86*i,374,72),names[i],i)
+			if not game.running and focus==0:
+				Ink.text(ui,Vector2(518,205),"旅程存档",35,WHITE,true)
+				Ink.text(ui,Vector2(518,279),"旅程 %d"%(xp.slot+1)+"   /   "+location(cfg),26,Ink.GOLD,true,630)
+				Ink.text(ui,Vector2(518,345),"刻印 %d"%SettingsManager.Save.count(cfg,"marks"),21,WHITE,true,630)
+				Ink.text(ui,Vector2(518,430),"切换不会删除进度。不同旅程分别保留刻印、记录和主线位置。",21,Ink.MUTED,false,640)
+				ui.divider()
+				Ink.text(ui,Vector2(80,658),foot,20,Ink.MUTED,false,1110)
+				return
 			var title := "八折共鸣" if not game.running else game.section.landmark
 			Ink.text(ui,Vector2(518,205),title,35,WHITE,true)
 			for i in 8:

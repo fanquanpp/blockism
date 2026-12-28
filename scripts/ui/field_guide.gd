@@ -1,7 +1,7 @@
 class_name FieldGuide
 extends RefCounted
 const Story = preload("res://scripts/journey/story.gd")
-const HEADINGS := ["同行者","机关与地形","沿途手记"]
+const HEADINGS := ["同行者","机关与地形","沿途手记","背景图鉴"]
 const CREW := [
 	["起跳后再跳一次，贴墙按住跳跃向上爬。轻点能力沿输入方向横冲，空中也能用，落地恢复。六位同伴使用触屏摇杆时默认自动疾跑。","站在黄的头顶再起跳，越过高墙。遇到火线时，从上方冲刺点火，让橙接力。"],
 	["按住跳跃落地会弹得更高。站稳后按住能力一秒进入待命，再按一次就能取消。","同伴在头顶起跳可达两倍高度。待命时，落到头顶就会触发三倍顶弹，随后黄会隐没三秒。"],
@@ -60,7 +60,7 @@ const SWATCHES := ["f85439","ffcd47","5eaffd","c29afe","e8dbba","ff8c42"]
 const ACTIONS := ["二段跳","顶弹","倒转","隐没","描边","摆荡"]
 var tab := 0
 var page := 0
-var last := [0,0,0]
+var last := [0,0,0,0]
 var previous_index := -1
 var last_time := 0.0
 var play_time := 0.0
@@ -76,7 +76,7 @@ func route_page(key: String) -> void:
 			return
 
 func count() -> int:
-	return [Geometries.ALL.size(),PAGES.size(),Main.itinerary().size()][tab]
+	return [Geometries.ALL.size(),PAGES.size(),Main.itinerary().size(),PrintArt.ACT.size()][tab]
 
 func toggle() -> void:
 	if SettingsManager.reduced_motion:
@@ -92,7 +92,7 @@ func swipe(delta: Vector2) -> bool:
 	return true
 
 func choose(value: int) -> void:
-	if tab!=value and value>=0 and value<3:
+	if tab!=value and value>=0 and value<HEADINGS.size():
 		last[tab] = page
 		tab = value
 		page = last[tab]
@@ -110,10 +110,26 @@ func turn(delta: int) -> void:
 	Sfx.play("ui_page",-5)
 
 func switch(delta: int) -> void:
-	choose(posmod(tab+delta,3))
+	choose(posmod(tab+delta,HEADINGS.size()))
 	Sfx.play("ui_page",-5)
 
+func discovered(g: Main, i: int) -> bool:
+	if tab==2 or g.settings.finished():
+		return true
+	if tab==0:
+		return g.wells.met(i)
+	var key: String = PAGES[i][0]
+	if i>=ITEMS.size():
+		return key==g.wells.guide_key() or (g.wells.inside and key!="skylight") or g.settings.cfg.has_section_key("learned",key)
+	return g.overlay.collection.known.has(key) or g.settings.cfg.has_section_key("learned",key) or (g.overlay.encounter.focus and g.overlay.encounter.focus.kind==key)
+
 func draw(g) -> void:
+	g.paper_header("旅程图鉴","FIELD   NOTES")
+	for i in HEADINGS.size():
+		g.chip(Rect2(315+i*181,41,169,61),HEADINGS[i],"tab"+str(i),i==tab)
+	if tab==3:
+		g.collection.draw(g)
+		return
 	var data: ConfigFile = g.game.settings.cfg
 	var still := SettingsManager.reduced_motion
 	var code_id := tab*1000+page
@@ -134,9 +150,8 @@ func draw(g) -> void:
 	if tab==1:
 		badge = Atlas.pigment(key)
 	var ink := Ink.PAPER
-	g.paper_header("旅程图鉴","FIELD   NOTES")
-	for i in 3:
-		g.chip(Rect2(413+i*193,41,180,61),HEADINGS[i],"tab"+str(i),i==tab)
+	if not discovered(g.game,page) or (tab==2 and not data.has_section_key("seen",str(memory))):
+		badge = Ink.MUTED
 	var off := floori(float(page)/ROWS)*ROWS
 	for i in range(off,mini(count(),off+ROWS)):
 		var rect := Rect2(61,151+(i-off)*72,305,65)
@@ -156,6 +171,10 @@ func draw(g) -> void:
 		var title := ""
 		var spot := rect.position+Vector2(61,32)
 		Ink.text(g,rect.position+Vector2(14,38),"%02d" % (i+1),14,Color(tint,0.73))
+		if not discovered(g.game,i):
+			Ink.text(g,rect.position+Vector2(90,40),"未解锁",21,tint,selected,168)
+			g.register(Rect2(61,151+(i-off)*72,314,65),"entry"+str(i))
+			continue
 		match tab:
 			0:
 				title = Geometries.get_def(i).full_name
@@ -173,6 +192,13 @@ func draw(g) -> void:
 				Ink.stamp(g,"mark",spot,28,(Color("984221") if selected else Ink.GOLD) if found else Color(tint,0.34))
 		Ink.text(g,rect.position+Vector2(90,40),title,22,tint,selected,168)
 		g.register(Rect2(61,151+(i-off)*72,314,65),"entry"+str(i))
+	if not discovered(g.game,page):
+		Ink.center(g,Vector2(803,317),"未解锁",34,Ink.PAPER,true)
+		Ink.center(g,Vector2(803,386),"继续探索，图鉴会记录新的发现。",22,Ink.MUTED,false,700)
+		g.divider()
+		g.chip(Rect2(696,621,165,68),"上一页","previous")
+		g.chip(Rect2(1039,621,165,68),"下一页","following")
+		return
 	var name_text: String
 	var first: String
 	var second: String
@@ -198,8 +224,7 @@ func draw(g) -> void:
 			code = "纸城路线    /    "+key.to_upper()
 			stat = PAGES[page][4]
 		else:
-			var first_strip := Atlas.location(g.game,key)
-			stat = "初见    /    " + first_strip.landmark if first_strip else "纸城"
+			stat = "初见    /    " + str(g.collection.known.get(key,"纸城"))
 	else:
 		var marked := data.has_section_key("marks",str(memory))
 		code = "沿途手记    /    MEMORY"

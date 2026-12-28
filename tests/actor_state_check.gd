@@ -48,6 +48,16 @@ func run() -> void:
 	await frames(3)
 	check(yellow.charging>0,"new press after handoff")
 	g.controls.clear()
+	g.controls.stick = Vector2.RIGHT
+	g.controls.press("shift","sprint")
+	await frames(2)
+	g.roster.switch_to(0)
+	await frames(2)
+	check(not red.sprinting and g.controls.move_axis()==1.0,"walk but no inherited touch or held sprint")
+	g.controls.stick = Vector2.ZERO
+	g.controls.stick = Vector2.RIGHT
+	check(g.controls.touch_drives_movement(),"fresh stick gesture")
+	g.controls.clear()
 	g.roster.switch_to(0)
 	await frames(14)
 	red.apply_speed_gate()

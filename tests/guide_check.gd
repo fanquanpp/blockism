@@ -21,6 +21,7 @@ func start() -> void:
 	game.settings.cfg.clear()
 	var o = game.overlay
 	var book: FieldGuide = o.guide
+	game.settings.cfg.set_value("story","complete",true)
 	o.open("book")
 	var pages := 0
 	for i in Main.itinerary():

@@ -19,6 +19,7 @@ const SCROLL := [2.6,7.0,13.0,21.0,32.0]
 var high := false
 var quiet := false
 var quality := 1
+var veil_alpha := 0.0
 var bloom := 0.0
 const STYLE = preload("res://data/ui/presentation.tres")
 const Stock = preload("res://scripts/art/folded_stock.gd")
@@ -88,7 +89,10 @@ func _process(dt: float) -> void:
 	else:
 		bloom = 0
 	var shift := Vector2.ZERO if quiet else Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
-	move_sky(shift.x,shift.y,game.city_time,game.devices.veiled)
+	# A narrow overlap at a mist edge must not flash the entire skyline.
+	veil_alpha = move_toward(veil_alpha,1.0 if game.devices.veiled else 0.0,dt*4.0)
+	move_sky(shift.x,shift.y,game.city_time,veil_alpha>=1.0)
+	tram.modulate.a = 1.0-veil_alpha
 	scale_px = extent.y / game.camera.size
 	offset = extent/2 - Vector2(game.camera.position.x,-game.camera.position.y) * scale_px
 	speed_ink.update(self,game.players)
@@ -124,11 +128,11 @@ func _draw() -> void:
 		return
 	var near := game.nearby()
 	if not high and quality>0:
-		if not quiet and not game.devices.veiled:
+		if not quiet and veil_alpha<1.0:
 			var shift := Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
 			Stock.wind(self,extent,sun_at,shift,game.city_time,accent,quality)
 		Machines.panorama(self,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size(),depth_rise*40)
-		if not game.devices.veiled:
+		if veil_alpha<1.0:
 			for id in near:
 				if id<34:
 					continue
@@ -143,8 +147,8 @@ func _draw() -> void:
 		var base := screen(game.section.position+Vector3(game.section.length-2.45,0.0,0.0))
 		var notes: int = game.devices.sequence.get("A",0)
 		Machines.blossom(self,base,scale_px,0.0 if quiet else game.city_time,notes,smoothstep(0,1,bloom))
-	if high or game.devices.veiled:
-		draw_rect(Rect2(Vector2.ZERO,extent),Color(DARK,0.82 if game.devices.veiled else 0.56))
+	if high or veil_alpha>0:
+		draw_rect(Rect2(Vector2.ZERO,extent),Color(DARK,lerpf(0.56 if high else 0.0,0.82,smoothstep(0,1,veil_alpha))))
 	if not quiet:
 		for i in int([9,28,41][quality]):
 			var a := i * 53.16
@@ -274,12 +278,10 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 		c = PrintArt.RED
 	if item.sparked>=0 and not quiet:
 		var u := clampf((game.city_time-item.sparked)/0.77,0,1)
-		if u<1 and item.kind not in ["floor","fold"]:
+		if u<1 and item.kind not in ["floor","fold","eye"]:
 			var root := mid
 			if item.kind in ["mark","chime","ghost","gravity"]:
 				root.y -= h/2
-			elif item.kind=="eye":
-				root.y -= h
 			elif item.kind=="catch":
 				root = screen(item.catch_center())
 			elif item.kind in ["wall","door"]:
@@ -433,7 +435,8 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			signage(mid-Vector2(0,h-35),item.kind,PAPER)
 		"eye":
 			var foot := mid+Vector2(item.sweep_offset()*scale_px,0)
-			Scan.beam(self,mid-Vector2(0,h),foot,w/2,item.timer/CityPiece.LOCK_TIME,clampf(scale_px*0.35,18,30),item.lit)
+			var fold := 1.0 if quiet else smoothstep(0,0.22,game.city_time-item.sparked)
+			Scan.beam(self,mid-Vector2(0,h),foot,w/2,item.timer/CityPiece.LOCK_TIME,clampf(scale_px*0.35,18,30),item.lit or (item.get_parent() as CitySection).opened(item.circuit),accent,fold)
 		"gravity","swing","rope","knot":
 			var lock := mid
 			if item.kind=="gravity":

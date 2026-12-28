@@ -7,7 +7,13 @@ var frozen := false
 var clean := false
 
 func turn(step: int) -> void:
-	build_sky(RECORDS[posmod(maxi(current_act,0)+step,RECORDS.size())],0)
+	var ui = get_parent()
+	var pages: Array[int] = ui.collection.available
+	var act: int = pages[posmod(pages.find(ui.guide.page)+step,pages.size())]
+	ui.guide.pick(act)
+	if step==0 and sky and current_act not in pages:
+		sky.hide()
+	build_sky(RECORDS[act],0)
 	_process(0)
 
 func _process(dt: float) -> void:
@@ -28,13 +34,11 @@ func _draw() -> void:
 	if not quiet:
 		Stock.wind(self,extent,sun_at,shift,time,accent,quality)
 	Machines.panorama(self,current_act,shift.x,time,extent,0,depth_rise*40)
-	if current_act==6:
-		Machines.blossom(self,extent*Vector2(0.7,0.85),extent.y/8,time,6,1)
 
 func controls(ui) -> void:
 	if not clean:
 		ui.facet(Rect2(64,46,570,66),Color(DARK,0.90))
-		Ink.center(ui,Vector2(130,79),"%02d / 07"%(current_act+1),20,Ink.GOLD,true)
+		Ink.center(ui,Vector2(130,79),"%02d / %02d"%[ui.collection.available.find(current_act)+1,ui.collection.available.size()],20,Ink.GOLD,true)
 		Ink.text(ui,Vector2(198,87),PrintArt.ACT[current_act],24,PAPER,true,415)
 		ui.chip(Rect2(1050,46,165,66),"返回","back")
 		ui.chip(Rect2(64,598,215,64),"上一幕","sky_prev")

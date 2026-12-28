@@ -7,8 +7,12 @@ const ANGLE := -0.49
 const ORIGIN := Vector2(943, 376)
 
 
-static func print_city(g: Node2D, act: int) -> void:
-	var dye := Color(Art.TINT[act])
+static func color_for(id: int) -> Color:
+	# The two red acts share a street tint. Give the later eclipse its own ink.
+	return Color("ce415d") if id==5 else Color(Art.TINT[id])
+
+static func print_city(g: Node2D, act: int, palette := -1) -> void:
+	var dye := color_for(palette if palette>=0 else act)
 	var sky := INK.lerp(dye,0.07)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 973+act*211
@@ -76,7 +80,7 @@ static func print_city(g: Node2D, act: int) -> void:
 		g.draw_rect(Rect2(576+i*2,-920,2,2840),Color(INK,1.0-smoothstep(0,80,i)))
 
 static func ramp(g: Node2D, act: int, origin: Vector2, angle: float, scale: Vector2, detail: float) -> void:
-	var dye := Color(Art.TINT[act])
+	var dye := color_for(act)
 	var hair := Color(IVORY,0.23)
 	g.draw_set_transform(origin,angle,scale)
 	g.draw_rect(Rect2(-385,6,741,38),Color(Color.BLACK,0.42))

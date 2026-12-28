@@ -24,7 +24,7 @@ func switch_to(slot: int) -> void:
 	if not next or next==old or next.dying:
 		return
 	old.release_control()
-	Main.I.controls.handoff()
+	Main.I.controls.handoff(true)
 	next.is_active = true
 	active_slot = players.find(next)
 	# Preserve simultaneous jump or ability presses for the incoming body.

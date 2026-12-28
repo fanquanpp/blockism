@@ -4998,5 +4998,73 @@
  "播放动效": [
   "Play motion",
   "再生する"
+ ],
+ "换白踩下右岸的白色踏板，固定桥面。": [
+  "Use White to press the white switch on the far bank and lock the bridge.",
+  "白で右岸の白いスイッチを踏み、橋を固定しよう。"
+ ],
+ "橙已过岸。暂停后选「召回全队」，再从左岸系线。": [
+  "Orange crossed too soon. Pause, choose Recall team, then tie the thread on the left.",
+  "オレンジが先に渡ったら、一時停止で「全員を呼び戻す」を選び、左岸で糸を張ろう。"
+ ],
+ "橙留在原地，换白沿线桥走到右岸。": [
+  "Leave Orange in place. Switch to White and walk across the thread.",
+  "オレンジを残し、白に替えて糸の橋を渡ろう。"
+ ],
+ "橙停在左岸，按能力键系线。先别跳过去。": [
+  "Stop Orange here and use the ability to tie a thread. Wait before jumping.",
+  "左岸で止まり、オレンジの能力で糸を張ろう。まだ跳ばないで。"
+ ],
+ "让橙走到左岸边，系线给白搭桥。": [
+  "Move Orange to the left edge of the gap. Tie a thread for White.",
+  "左岸の端までオレンジを進め、白のために糸の橋を架けよう。"
+ ],
+ "主页背景": [
+  "Title scene",
+  "表紙の背景"
+ ],
+ "主页配色": [
+  "Title colors",
+  "表紙の色"
+ ],
+ "主页音乐": [
+  "Title music",
+  "表紙の音楽"
+ ],
+ "轮换已解锁背景": [
+  "Cycle unlocked scenes",
+  "解放した背景を巡回"
+ ],
+ "跟随背景": [
+  "Match scene",
+  "背景に合わせる"
+ ],
+ "标题曲": [
+  "Original theme",
+  "タイトル曲"
+ ],
+ "未解锁": [
+  "Locked",
+  "未解放"
+ ],
+ "全屏欣赏": [
+  "View full screen",
+  "全画面で見る"
+ ],
+ "继续探索，收集沿途的风景。": [
+  "Keep exploring to collect more scenes.",
+  "旅を進めて新しい風景に出会おう。"
+ ],
+ "继续探索，图鉴会记录新的发现。": [
+  "Explore to add new discoveries to your guide.",
+  "旅を進めると、新しい発見が図鑑に記録されます。"
+ ],
+ "再次选择可恢复默认": [
+  "Select again to reset",
+  "再選択で初期設定に戻す"
+ ],
+ "左右翻页，上下选择，确认应用。再次选择可恢复默认。": [
+  "Left / right to browse, up / down to choose, confirm to apply. Select again to reset.",
+  "左右でページ、上下で項目を選び、決定で適用。再選択で初期設定に戻ります。"
  ]
 }

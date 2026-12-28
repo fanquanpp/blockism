@@ -29,6 +29,9 @@ func check() -> void:
 	verify(MechanismSurface.vertical_face(Vector3.LEFT) and MechanismSurface.vertical_face(Vector3.RIGHT),"climb vertical walls")
 	for n in [Vector3(-1,-0.05,0),Vector3(1,0.04,0),Vector3.UP,Vector3.FORWARD]:
 		verify(not MechanismSurface.vertical_face(n.normalized()),"no slope cling")
+	verify(ui.collection.available==[0],"new journey hides later covers")
+	g.settings.cfg.set_value("story","complete",true)
+	ui.collection.refresh(g)
 	for act in PrintArt.ACT.size():
 		ui.cover_act = act
 		ui.cover_time = 2
@@ -38,6 +41,10 @@ func check() -> void:
 	await process_frame
 	await process_frame
 	verify(ui.cover_act!=6,"rotate to different theme")
+	g.settings.cfg.erase_section_key("story","complete")
+	ui.collection.refresh(g)
+	ui.turn_cover()
+	verify(ui.cover_act==0,"fallback to unlocked cover")
 	g.settings.cfg.set_value("access","music",0.55)
 	g.settings.advance(9)
 	g.settings.advance(10)

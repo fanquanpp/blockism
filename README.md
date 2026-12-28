@@ -1,6 +1,6 @@
 # 方块主义 · 存在与连接
 
-[English](README.en.md) · 当前源码 **0.99.9** · Godot 4.8 · Windows x64 / Android ARM64
+[English](README.en.md) · 当前源码 **0.99.10** · Godot 4.8 · Windows x64 / Android ARM64
 
 <p align="center">
   <img src="icon.png" width="112" alt="方块主义图标">
@@ -37,8 +37,8 @@
 
 ## 下载与运行
 
-- **当前源码：** 0.99.9，处于持续迭代阶段。源代码已包含运行游戏所需的资源，不需要安装 Blender。
-- **历史发行包：** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) 当前提供的正式版本为 [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0)，是早期 Android 调试 APK，并非 0.99.9 的发行包。
+- **当前源码：** 0.99.10，处于持续迭代阶段。源代码已包含运行游戏所需的资源，不需要安装 Blender。
+- **历史发行包：** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) 当前提供的正式版本为 [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0)，是早期 Android 调试 APK，并非 0.99.10 的发行包。
 - **从源码运行最新版本：** 下载仓库或克隆后，用 Godot 4.8 标准版导入 [project.godot](project.godot)，完成首次导入后按 F5。游戏现有界面为中文。
 
 ```bash
@@ -77,7 +77,7 @@ cd blockism
 
 每组各抽一段短跑与一段长途联动，共八段。每两段从十三种回响抽取三枚供选择，也可保留原有手感。回响只影响本局；连续落地、刻印与分段目标会减时，失足会加时。每段目标为零失足、取刻印或三连跳，普通目标达成额外减 1.5 秒。
 
-主菜单可直接切换三份存档及简中、英语、日语。打开「背景图鉴」后，左右翻阅七幕，空格或点击画面隐藏界面，P 键暂停动效，Esc 返回。
+主菜单左上方的语言按钮可循环切换简中、英语、日语。「旅程选项」首项为「旅程存档」，可切换三份旅程。进入「旅程图鉴 → 背景图鉴」可将已解锁的场景、配色和音乐分别设为主页内容，再次选择恢复默认。全屏欣赏时左右翻页，空格或点击画面隐藏界面，P 键暂停动效，Esc 返回。
 
 「旅程选项」支持随机共鸣、每日路线及输入路线码。今日同路以 UTC 日期生成；独自挑战同路线可与最佳身影比拼（受本地记录与规则版本限制）。三份本地存档独立保存主线位置、刻印和挑战成绩。
 

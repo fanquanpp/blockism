@@ -15,6 +15,7 @@ var insight := false
 var veiled := false
 
 func reset() -> void:
+	veiled = false
 	patrols.clear()
 	footholds.clear()
 	sequence.clear()
@@ -27,6 +28,7 @@ func step(dt: float) -> void:
 	var section := game.section
 	patrols.clear()
 	insight = game.expedition.has(5)
+	var veil_margin := 0.12 if veiled else 0.0
 	veiled = false
 	for p in game.players:
 		if p.dying:
@@ -48,7 +50,7 @@ func step(dt: float) -> void:
 					if zone.touches(p):
 						p.skiing = true
 				"veil":
-					if p.is_active and zone.inside(p):
+					if p.is_active and zone.inside(p,veil_margin):
 						veiled = not game.expedition.has(5)
 		game.abilities.resolve_phase(p)
 		# On flat seams allow a reversal through the waiting formation.
