@@ -149,7 +149,8 @@ func subtitle_area(count: int) -> Rect2:
 		return subtitle_cache
 	subtitle_count = count
 	subtitle_sprint = show_sprint
-	var band := Rect2(safe.position.x+15,safe.end.y-136,safe.size.x-30,100)
+	# Reserve two wrapped lines for both the caption and the teaching card.
+	var band := Rect2(safe.position.x+15,safe.end.y-224,safe.size.x-30,188)
 	var best := Rect2()
 	for step in 3:
 		var gaps := [band]

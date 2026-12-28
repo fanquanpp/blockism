@@ -19,6 +19,7 @@ var high := false
 var quiet := false
 var quality := 1
 var bloom := 0.0
+const STYLE = preload("res://data/ui/presentation.tres")
 const Stock = preload("res://scripts/art/folded_stock.gd")
 const Scan = preload("res://scripts/art/scan_ink.gd")
 const Inlays = preload("res://scripts/art/inlays.gd")
@@ -66,7 +67,8 @@ func refresh() -> void:
 		if not SettingsManager.reduced_motion:
 			sky.modulate.a = 0
 			var tw := create_tween()
-			tw.tween_property(sky,"modulate:a",1.0,0.85)
+			tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(sky,"modulate:a",1.0,STYLE.skyline)
 			tw.tween_callback(old.queue_free)
 		else:
 			old.queue_free()

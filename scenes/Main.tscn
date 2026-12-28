@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/City.tscn" id="city"]
 [ext_resource type="Script" path="res://scripts/world/city_ink.gd" id="ink"]
 [ext_resource type="Script" path="res://scripts/ui/overlay.gd" id="ui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/PaperStrip.tscn" id="strip"]
+[ext_resource type="FontVariation" path="res://data/ui/body.tres" id="body_font"]
 
 [ext_resource type="Shader" path="res://shaders/pressed_fibre.gdshader" id="grain"]
 [ext_resource type="Texture2D" path="res://assets/ink/stock.png" id="stock"]
@@ -54,6 +56,16 @@ process_mode = 3
 
 [node name="Overlay" type="Node2D" parent="Interface"]
 script = ExtResource("ui")
+
+[node name="Subtitle" parent="Interface/Overlay" instance=ExtResource("strip")]
+visible = false
+
+[node name="Hint" parent="Interface/Overlay" instance=ExtResource("strip")]
+visible = false
+font = ExtResource("body_font")
+font_size = 18
+sample_icon = "pad"
+sample = "压力板   /   踩亮踏板，有色标记需要对应同伴"
 
 [node name="Paper" type="CanvasLayer" parent="."]
 layer = 5

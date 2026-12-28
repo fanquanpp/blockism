@@ -262,7 +262,6 @@ func arrive(n: int, stop: int) -> void:
 		var spot := start if p.index==0 else Vector2(12.2,0)
 		p.spawn_pos = room.position+Vector3(spot.x,spot.y+p.def.height_units()/2+0.018,Player.PLANE_Z)
 		p.recall_to(p.spawn_pos)
-	game.overlay.encounter.clear()
 	game.overlay.deck.clear()
 	game.follow.reset()
 	game.camera.position = room.position+Vector3(start.x,start.y+1.5,16)

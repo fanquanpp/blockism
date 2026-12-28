@@ -24,10 +24,10 @@ static func init_font() -> void:
 			"Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "SimHei", "Noto Sans CJK SC",
 		])
 		_base = sf
-	BODY = weight(450)
-	HEAD = weight(600)
+	BODY = preload("res://data/ui/body.tres")
+	HEAD = preload("res://data/ui/headline.tres")
 	TITLE = weight(900, 2)
-	LIGHT = weight(450)
+	LIGHT = BODY
 
 
 static func _tag(s: String) -> int:

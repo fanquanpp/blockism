@@ -62,6 +62,8 @@ var _climb_budget := 0.0
 var _climb_side := 0
 var _climb_tick := 0.0
 var _skidding := false
+var squash_start := Vector2.ONE
+var squash_phase := 1.0
 var _squash_x := 1.0
 var _squash_y := 1.0
 var focus_alpha := 1.0
@@ -449,6 +451,8 @@ func _standing_on_player() -> bool:
 func _squash(sx: float, sy: float) -> void:
 	_squash_x = 1.0 if SettingsManager.reduced_motion else lerpf(1.0,sx,0.55)
 	_squash_y = 1.0 if SettingsManager.reduced_motion else lerpf(1.0,sy,0.55)
+	squash_start = Vector2(_squash_x,_squash_y)
+	squash_phase = 0.0
 
 
 # Godot builds a new array on every get_collision_exceptions() call.

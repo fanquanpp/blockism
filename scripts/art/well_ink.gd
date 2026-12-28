@@ -98,10 +98,16 @@ func hud(ui) -> void:
 		var enabled := net.window_ready() if net.port==Well.WINDOW else (net.port==Well.STREET or net.available(n,net.port))
 		if not enabled:
 			label = net.block_reason(n,net.port)
-		var box := Rect2(x-174,v.position.y+80,348,48)
-		ui.draw_rect(box,Color(D,0.96))
-		ui.draw_rect(box,M if enabled else DIM,false,1.5)
-		Ink.center(ui,box.get_center(),key+"   /   "+label,19,M if enabled else DIM,true,332)
+		var show := 1.0 if SettingsManager.reduced_motion else smoothstep(0,0.17,ui.prompt_age)
+		var text := key+"   /   "+label
+		var px := roundi(19*game.settings.option("text_scale"))
+		var width := clampf(Ui.HEAD.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+68,290,v.size.x-160)
+		var box := Rect2(x-width/2,v.position.y+80-9*(1-show),width,48)
+		var tint := Color(M if enabled else DIM,show)
+		ui.draw_rect(box,Color(D,0.96*show))
+		ui.draw_rect(box,tint,false,1.5)
+		PrintArt.face(ui,[box.position.x,box.position.y,box.position.x+19,box.position.y,box.position.x,box.position.y+19],tint)
+		Ink.center(ui,box.get_center(),text,px,tint,true,width-32)
 		ui.register(box,"passage")
 	if net.inside:
 		var dx := game.roster.leader().position.x-game.section.position.x

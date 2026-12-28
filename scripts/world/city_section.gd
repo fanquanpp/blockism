@@ -5,7 +5,9 @@ extends Node3D
 @export var upper_limit := 10.8
 @export var length := 26.0
 @export var cast := PackedInt32Array([0])
-@export var hint := ""
+@export_multiline var hint := ""
+## 首次到达的字幕与图鉴手记共用。留空时沿用章节文本。
+@export_multiline var narration := ""
 @export var landmark := ""
 var pieces: Array[CityPiece] = []
 var zones: Array[CityPiece] = []

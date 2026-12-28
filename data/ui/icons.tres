@@ -1,0 +1,116 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/icon_library.gd" id="library"]
+[ext_resource type="Texture2D" uid="uid://chp3u3o7sfh2l" path="res://assets/ink/back.svg" id="back"]
+[ext_resource type="Texture2D" uid="uid://dh73p8ebhyste" path="res://assets/ink/bellows.svg" id="bellows"]
+[ext_resource type="Texture2D" uid="uid://bve2nl86fqq74" path="res://assets/ink/book.svg" id="book"]
+[ext_resource type="Texture2D" uid="uid://dukd6gx2eahmn" path="res://assets/ink/catch.svg" id="catch"]
+[ext_resource type="Texture2D" uid="uid://cph41wi2qw0xm" path="res://assets/ink/chalk.svg" id="chalk"]
+[ext_resource type="Texture2D" uid="uid://krregrg3odjp" path="res://assets/ink/chalk_print.png" id="chalk_print"]
+[ext_resource type="Texture2D" uid="uid://b8iwe5ysqg27j" path="res://assets/ink/chime.svg" id="chime"]
+[ext_resource type="Texture2D" uid="uid://de6oqohjeh4pe" path="res://assets/ink/cinder.svg" id="cinder"]
+[ext_resource type="Texture2D" uid="uid://crqu0xc7cejlm" path="res://assets/ink/close.svg" id="close"]
+[ext_resource type="Texture2D" uid="uid://dvcj3lmdbt1d1" path="res://assets/ink/dash.svg" id="dash"]
+[ext_resource type="Texture2D" uid="uid://e8x0iqkatpak" path="res://assets/ink/dash_print.png" id="dash_print"]
+[ext_resource type="Texture2D" uid="uid://b2yr4hhjnru68" path="res://assets/ink/door.svg" id="door"]
+[ext_resource type="Texture2D" uid="uid://dnr4m1qonijuu" path="res://assets/ink/exit.svg" id="exit"]
+[ext_resource type="Texture2D" uid="uid://bcq7kw03auenc" path="res://assets/ink/eye.svg" id="eye"]
+[ext_resource type="Texture2D" uid="uid://ck0im0ufw7f1n" path="res://assets/ink/fall.svg" id="fall"]
+[ext_resource type="Texture2D" uid="uid://d3ieroypd7hky" path="res://assets/ink/fall_print.png" id="fall_print"]
+[ext_resource type="Texture2D" uid="uid://cf0wpgybhjgq" path="res://assets/ink/floor.svg" id="floor"]
+[ext_resource type="Texture2D" uid="uid://bfjvo5up82px4" path="res://assets/ink/fold.svg" id="fold"]
+[ext_resource type="Texture2D" uid="uid://6r7oq71lgd6g" path="res://assets/ink/ghost.svg" id="ghost"]
+[ext_resource type="Texture2D" uid="uid://bsex2yj7e5y46" path="res://assets/ink/gravity.svg" id="gravity"]
+[ext_resource type="Texture2D" uid="uid://cssewfl5dyso4" path="res://assets/ink/grey.svg" id="grey"]
+[ext_resource type="Texture2D" uid="uid://eanjfb15151k" path="res://assets/ink/ice.svg" id="ice"]
+[ext_resource type="Texture2D" uid="uid://k7uq688j6vks" path="res://assets/ink/jump.svg" id="jump"]
+[ext_resource type="Texture2D" uid="uid://y7rcs14ah4qd" path="res://assets/ink/keys.svg" id="keys"]
+[ext_resource type="Texture2D" uid="uid://dyry5kt4s4una" path="res://assets/ink/knot.svg" id="knot"]
+[ext_resource type="Texture2D" uid="uid://c5o75oqge47ud" path="res://assets/ink/knot_print.png" id="knot_print"]
+[ext_resource type="Texture2D" uid="uid://djkirg60gk1xc" path="res://assets/ink/lift.svg" id="lift"]
+[ext_resource type="Texture2D" uid="uid://c62q4coqs0o7t" path="res://assets/ink/mark.svg" id="mark"]
+[ext_resource type="Texture2D" uid="uid://k67jyoporqtw" path="res://assets/ink/memory.svg" id="memory"]
+[ext_resource type="Texture2D" uid="uid://c8xhjuulecx3b" path="res://assets/ink/mover.svg" id="mover"]
+[ext_resource type="Texture2D" uid="uid://cgro0snk8sia2" path="res://assets/ink/negative.svg" id="negative"]
+[ext_resource type="Texture2D" uid="uid://871h2rjpo1c4" path="res://assets/ink/pad.svg" id="pad"]
+[ext_resource type="Texture2D" uid="uid://byse0m0j2bk5r" path="res://assets/ink/pause.svg" id="pause"]
+[ext_resource type="Texture2D" uid="uid://c6aa0axkix1ov" path="res://assets/ink/phase.svg" id="phase"]
+[ext_resource type="Texture2D" uid="uid://kv6soc1utp7h" path="res://assets/ink/phase_print.png" id="phase_print"]
+[ext_resource type="Texture2D" uid="uid://dsxxw4x505j7k" path="res://assets/ink/pigment.svg" id="pigment"]
+[ext_resource type="Texture2D" uid="uid://d0o1bpvg1y48e" path="res://assets/ink/play.svg" id="play"]
+[ext_resource type="Texture2D" uid="uid://pyvx5dpvu5ba" path="res://assets/ink/recall.svg" id="recall"]
+[ext_resource type="Texture2D" uid="uid://csem7bhm8k36j" path="res://assets/ink/relay.svg" id="relay"]
+[ext_resource type="Texture2D" uid="uid://bmmji0eynksuu" path="res://assets/ink/rope.svg" id="rope"]
+[ext_resource type="Texture2D" uid="uid://d1x3in14fo0xq" path="res://assets/ink/scale.svg" id="scale"]
+[ext_resource type="Texture2D" uid="uid://bpfaw1qsfofwd" path="res://assets/ink/settings.svg" id="settings"]
+[ext_resource type="Texture2D" uid="uid://2ig5suiywr4i" path="res://assets/ink/speed.svg" id="speed"]
+[ext_resource type="Texture2D" uid="uid://ctvo138yqt4nh" path="res://assets/ink/spring.svg" id="spring"]
+[ext_resource type="Texture2D" uid="uid://csl1rjiv18k65" path="res://assets/ink/spring_print.png" id="spring_print"]
+[ext_resource type="Texture2D" uid="uid://dploqesee3rav" path="res://assets/ink/stamp.svg" id="stamp"]
+[ext_resource type="Texture2D" uid="uid://ilpb34m7pfff" path="res://assets/ink/swing.svg" id="swing"]
+[ext_resource type="Texture2D" uid="uid://ciwqysy5jylcc" path="res://assets/ink/thin.svg" id="thin"]
+[ext_resource type="Texture2D" uid="uid://dietvtneummhy" path="res://assets/ink/tide.svg" id="tide"]
+[ext_resource type="Texture2D" uid="uid://djyyf3ht2hr8i" path="res://assets/ink/timed.svg" id="timed"]
+[ext_resource type="Texture2D" uid="uid://cjjc50hwkkse" path="res://assets/ink/trace.svg" id="trace"]
+[ext_resource type="Texture2D" uid="uid://b8qivhbcuqejx" path="res://assets/ink/veil.svg" id="veil"]
+[ext_resource type="Texture2D" uid="uid://btnonjoowvrpj" path="res://assets/ink/wall.svg" id="wall"]
+[ext_resource type="Texture2D" uid="uid://d4ff34ujku18c" path="res://assets/ink/water.svg" id="water"]
+
+[resource]
+script = ExtResource("library")
+icons = Dictionary[String, Texture2D]({
+"back": ExtResource("back"),
+"bellows": ExtResource("bellows"),
+"book": ExtResource("book"),
+"catch": ExtResource("catch"),
+"chalk": ExtResource("chalk"),
+"chalk_print": ExtResource("chalk_print"),
+"chime": ExtResource("chime"),
+"cinder": ExtResource("cinder"),
+"close": ExtResource("close"),
+"dash": ExtResource("dash"),
+"dash_print": ExtResource("dash_print"),
+"door": ExtResource("door"),
+"exit": ExtResource("exit"),
+"eye": ExtResource("eye"),
+"fall": ExtResource("fall"),
+"fall_print": ExtResource("fall_print"),
+"floor": ExtResource("floor"),
+"fold": ExtResource("fold"),
+"ghost": ExtResource("ghost"),
+"gravity": ExtResource("gravity"),
+"grey": ExtResource("grey"),
+"ice": ExtResource("ice"),
+"jump": ExtResource("jump"),
+"keys": ExtResource("keys"),
+"knot": ExtResource("knot"),
+"knot_print": ExtResource("knot_print"),
+"lift": ExtResource("lift"),
+"mark": ExtResource("mark"),
+"memory": ExtResource("memory"),
+"mover": ExtResource("mover"),
+"negative": ExtResource("negative"),
+"pad": ExtResource("pad"),
+"pause": ExtResource("pause"),
+"phase": ExtResource("phase"),
+"phase_print": ExtResource("phase_print"),
+"pigment": ExtResource("pigment"),
+"play": ExtResource("play"),
+"recall": ExtResource("recall"),
+"relay": ExtResource("relay"),
+"rope": ExtResource("rope"),
+"scale": ExtResource("scale"),
+"settings": ExtResource("settings"),
+"speed": ExtResource("speed"),
+"spring": ExtResource("spring"),
+"spring_print": ExtResource("spring_print"),
+"stamp": ExtResource("stamp"),
+"swing": ExtResource("swing"),
+"thin": ExtResource("thin"),
+"tide": ExtResource("tide"),
+"timed": ExtResource("timed"),
+"trace": ExtResource("trace"),
+"veil": ExtResource("veil"),
+"wall": ExtResource("wall"),
+"water": ExtResource("water")
+})

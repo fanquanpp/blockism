@@ -14,7 +14,30 @@
 | 跑酷和竞速 | `scripts/journey/expedition.gd` · `race_link.gd` | 临时重排同一批实体场景，结束后还原。切勿向主线存档写入临时序号。 |
 | 验收 | `tests` · `tools` | 录屏、测试和打包脚本均排除在运行包外。历史策划稿、备份、检查缓存与本机导出物单独留在本地。 |
 
-在 Godot 编辑器里可以直接调整平台和触发器。编辑器的碰撞预览用于摆放，运行场景查看纸面表现。故事文案来自 `scripts/journey/chapters.json`，手记来自 `story.gd`。增减主线片段时应同时更新存档范围、流程用例、图鉴和候选池。
+在 Godot 编辑器里可以直接调整平台和触发器。编辑器的碰撞预览用于摆放，运行场景查看纸面表现。默认故事文案来自 `scripts/journey/chapters.json`，手记来自 `story.gd`。增减主线片段时应同时更新存档范围、流程用例、图鉴和候选池。
+
+## 在 Godot 里调整字幕、动效和图标
+
+打开 [ArtDesk.tscn](../scenes/ui/ArtDesk.tscn)，按 F6。在运行窗口按左右键切换机关。回到编辑器选中根节点，调整 Tip Index、Width、Text Scale、Dye 和 Story。这里的试排参数只影响预览。建议先看窄屏和 130% 字号，再进实际分区看触屏布局。预览台已从 Windows 和 Android 的发行预设中排除。
+
+| 想改的内容 | 编辑入口 | 如何验证 |
+| --- | --- | --- |
+| 分区首访字幕 | 打开分区场景，选根节点，填写 Narration。留空时按场景 ID 回退到章节文本。Hint 设置关卡提示。 | 使用新存档验证首访，打开图鉴核对手记。第 32 号场景等到接住三次光才播放。 |
+| 机关教学 | [presentation.tres](../data/ui/presentation.tres) 的 Reading 分组下修改 Tips 对应键的值。键与 CityPiece.kind 一致。 | 从未学过该机关的存档靠近它，点击卡片核对图鉴。井口交互优先。 |
+| 字幕样式 | [PaperStrip.tscn](../scenes/ui/PaperStrip.tscn) 的颜色、内边距和字号。Main 场景中 Interface/Overlay 下分别实例化 Subtitle 和 Hint。字体资源为 data/ui 下的 headline.tres 和 body.tres。 | Sample 和 Sample Icon 供预览。游戏运行时会更新正文、图标和强调色。手动换行也会保留。 |
+| 转场与回弹 | presentation.tres 的 Transitions 分组以秒为单位。[rebound.tres](../data/ui/rebound.tres) 为起跳、落地、换人和复活共用的 Curve。 | 横轴为动作进度，纵轴为形变比例，建议保持起点 1 和终点 0。负值产生轻微反弹。碰撞体不跟随形变。 |
+| 更换图标 | 在 [icons.tres](../data/ui/icons.tres) 的 Icons 字典，把纹理拖到对应键的值上。保持键名，尤其是六位同伴的 `_print` 后缀。 | 在预览台检查明暗和透明边缘，在游戏里复核菜单、地块和图鉴。 |
+
+**素材交接**　Godot 会将 SVG 与 PNG 导入为 Texture2D，发行包内使用导入后的纹理。当前图标库引用 48 个 SVG 图标和 6 张角色 PNG。assets/brand/blockism.svg 另作品牌源稿。图标建议用透明背景、白色主体，运行时按角色染色。需要重绘时保留分层母版，Aseprite 可输出透明 PNG，Blender 模型沿用角色资源流程。提交源图及同名 .import，移动资源尽量在 Godot 文件系统面板中完成。.godot 中的 .ctex 和导出缓存可以重建。
+
+**显示顺序**　动作反馈优先于首访旁白，旁白被打断后重新获得一次完整阅读时间。重复触发相同反馈不会延长计时，切换分区丢弃旧内容。玩家可以在辅助功能里分别调整字号、字幕停留时间和减弱动态。停留时间影响之后出现的字幕及机关教学。
+
+在项目根目录运行以下检查。把 godot 换成本机的 Godot 4.8 可执行文件名。带窗口的检查还会记录预览台、大字号触屏和井道转场画面。
+
+```powershell
+godot --windowed --resolution 1280x720 --fixed-fps 60 --script res://tests/presentation_check.gd
+python -X utf8 tools/font_coverage_check.py
+```
 
 ### 0.95 主线编排
 

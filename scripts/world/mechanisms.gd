@@ -322,7 +322,7 @@ func update_device(item: CityPiece, dt: float) -> void:
 				if lights==3:
 					caught = true
 					game.section.seal(item.circuit)
-					game.toast("这一次，下面有人。")
+					game.captions.post(game.story_line(32),Main.Track.Kind.STORY)
 				break
 			if item.timer>=hang+2.22:
 				item.timer = 0

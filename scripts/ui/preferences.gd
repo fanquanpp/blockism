@@ -7,7 +7,7 @@ const GROUPS := [
 	["master","music","sfx","muted","idle_mute"],
 	["deadzone","swap_buttons","stick_nav","auto_hide"],
 	["touch","lefty","fixed","touch_sprint","size","alpha","layout"],
-	["notes","text_scale","contrast","reveal","echo","reduce"],
+	["notes","text_scale","contrast","reveal","echo","reduce","reading"],
 	SettingsManager.KEY_PAGES[0]
 ]
 const LABEL := {
@@ -15,7 +15,7 @@ const LABEL := {
 	"master":"主音量","music":"音乐","sfx":"交互与环境音","muted":"静音","idle_mute":"切到后台时静音",
 	"deadzone":"手柄摇杆死区","swap_buttons":"互换手柄跳跃与能力","stick_nav":"左摇杆浏览菜单","auto_hide":"自动隐藏按键提示",
 	"touch":"用鼠标模拟触控","lefty":"左手操作","fixed":"固定摇杆","touch_sprint":"自动疾跑","size":"按键大小","alpha":"按键不透明度","layout":"编辑位置和大小",
-	"notes":"动作与机关提示","text_scale":"提示文字大小","contrast":"高对比","reveal":"常显隐桥","echo":"失足残影","reduce":"减弱动态",
+	"reading":"字幕停留时间","notes":"动作与机关提示","text_scale":"提示文字大小","contrast":"高对比","reveal":"常显隐桥","echo":"失足残影","reduce":"减弱动态",
 	"left":"向左","right":"向右","jump":"跳跃 / 翻转","skill":"角色能力","sprint":"疾跑","prev":"上一个同伴","next":"下一个同伴","recall":"召回全队",
 	"pause":"暂停","book":"旅程图鉴","hint_bridge":"常显隐桥","hint_echo":"失足残影","toggle_fullscreen":"全屏切换",
 	"alt_left":"向左 · 备用","alt_right":"向右 · 备用","alt_jump":"跳跃 / 翻转 · 备用 1","alt_up":"跳跃 / 翻转 · 备用 2","alt_next":"下一个同伴 · 备用"
@@ -34,7 +34,7 @@ const NOTES := {
 	"touch_sprint":"所有同伴使用触屏摇杆时自动疾跑，小幅移动可慢走。关闭后显示独立疾跑键。",
 	"fixed":"关闭后，在移动区域按下即可放置摇杆。","size":"摇杆、同伴与动作键将一起调整。","alpha":"调低数值可以让更多场景透过按钮。",
 	"layout":"点选按键调整大小，拖动改变位置，松手保存。",
-	"notes":"停步片刻会显示当前机关的线索。","text_scale":"调整游戏中字幕与解谜提示的字号。","contrast":"压暗场景背景，突出可站立的边缘。",
+	"reading":"调整字幕与机关提示的停留时间。","notes":"停步片刻会显示当前机关的线索。","text_scale":"调整游戏中字幕与解谜提示的字号。","contrast":"压暗场景背景，突出可站立的边缘。",
 	"reveal":"让隐桥始终保持可见。","echo":"显示失足前的轨迹和重跑同路线时的最佳身影。","reduce":"减少视差、漂浮与界面动画。",
 }
 const PALETTE := [Ink.BLUE,Ink.GOLD,Ink.MINT,Color("eea480"),Color("c6a3ff"),Ink.PAPER]

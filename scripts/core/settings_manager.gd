@@ -9,13 +9,13 @@ const DEFAULTS := {
 	"alpha": 0.8, "fixed": false, "touch_sprint": true, "fullscreen": false, "muted": false,
 	"window_mode": 0, "resolution": 1, "frames": 0, "vsync": true, "quality": 1,
 	"master": 1.0, "deadzone": 0.20, "swap_buttons": false, "auto_hide": true,
-	"text_scale": 1.0, "idle_mute": true, "stick_nav": true
+	"reading": 1.0, "text_scale": 1.0, "idle_mute": true, "stick_nav": true
 }
 const RESOLUTIONS := [Vector2i(960,540),Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)]
 const CAPS := [0,30,60,90,120,144,165,240]
 const RANGES := {
 	"size":[0.8,1.2,0.1],"alpha":[0.4,1.0,0.1],"deadzone":[0.05,0.40,0.05],
-	"text_scale":[0.9,1.3,0.1],"music":[0,1,0.05],"master":[0,1,0.05],"sfx":[0,1,0.05]
+	"reading":[0.8,2.0,0.2],"text_scale":[0.9,1.3,0.1],"music":[0,1,0.05],"master":[0,1,0.05],"sfx":[0,1,0.05]
 }
 const KEY_PAGES := [
 	["left","right","jump","skill","sprint","recall","pause","book"],

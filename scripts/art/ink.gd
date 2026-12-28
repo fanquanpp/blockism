@@ -1,7 +1,7 @@
 class_name Ink
 extends RefCounted
 ## One library for controls, diegetic signs and the field guide.
-static var cache := {}
+const LIBRARY = preload("res://data/ui/icons.tres")
 const PAPER := PrintArt.PAPER
 const NIGHT := PrintArt.DARK
 const GOLD := PrintArt.GOLD
@@ -10,10 +10,7 @@ const BLUE := Color("68d4ed")
 const MUTED := Color("b7b9c5")
 
 static func asset(id: String) -> Texture2D:
-	if not cache.has(id):
-		var path := "res://assets/ink/" + id
-		cache[id] = load(path + (".png" if id.ends_with("_print") else ".svg"))
-	return cache[id]
+	return LIBRARY.icons.get(id,LIBRARY.icons.get("mark"))
 
 static func stamp(g: CanvasItem, id: String, at: Vector2, size: float, tint := PAPER) -> void:
 	var s := Vector2.ONE * size

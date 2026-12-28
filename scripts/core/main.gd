@@ -36,8 +36,9 @@ var running := false
 var clock := 0.0
 var city_time := 0.0
 var still := 0.0
-var caption := ""
-var caption_time := 0.0
+const Track = preload("res://scripts/ui/caption_track.gd")
+var captions := Track.new()
+var arrival := 0
 var echo := PackedVector3Array()
 var trail := PackedVector3Array()
 var echo_life := 0.0
@@ -83,9 +84,13 @@ func _exit_tree() -> void:
 func title_text() -> String:
 	return Chapters.data[index].title
 
+func story_line(id: int) -> String:
+	var room: CitySection = city.get_child(id)
+	return room.narration if not room.narration.strip_edges().is_empty() else Chapters.data[id].caption
+
 func toast(text: String) -> void:
-	caption = text
-	caption_time = 2.65
+	captions.factor = settings.option("reading")
+	captions.post(text)
 
 func play() -> void:
 	running = true
@@ -124,6 +129,10 @@ func frontier() -> int:
 	return index
 
 func reset_room(room: CitySection) -> void:
+	arrival += 1
+	captions.clear()
+	captions.factor = settings.option("reading")
+	overlay.encounter.clear()
 	crossed_seam = false
 	returning = false
 	abilities.reset()
@@ -151,7 +160,6 @@ func enter(n: int, seamless: bool, backwards := false, via_well := false, restor
 		camera.position = Vector3(section.position.x + 5.6,2.15,16)
 		camera.reset_physics_interpolation()
 	if expedition.active:
-		caption_time = 0
 		music.set_motif("relay")
 		paper.refresh()
 		return
@@ -165,9 +173,9 @@ func enter(n: int, seamless: bool, backwards := false, via_well := false, restor
 	if not settings.cfg.has_section_key("seen",key):
 		settings.cfg.set_value("seen",key,true)
 		if n != 32:
-			toast(Chapters.data[n].caption)
+			captions.post(story_line(n),Track.Kind.STORY)
 	else:
-		caption_time = 0
+		captions.post(section.landmark,Track.Kind.PLACE)
 	if wells.guest>=0:
 		toast(Geometries.get_def(wells.guest).name+"已同行   ·   寻找高处的天窗")
 	if returning:
@@ -194,6 +202,8 @@ func recall() -> void:
 	echo_life = 0
 	trail.clear()
 	Sfx.play("recall")
+	arrival += 1
+	overlay.encounter.clear()
 	toast("同伴已归队")
 
 func on_player_died(p: Player) -> void:
@@ -220,7 +230,7 @@ func _physics_process(dt: float) -> void:
 		return
 	clock += dt
 	city_time += dt
-	caption_time -= dt
+	captions.tick(dt)
 	echo_life -= dt
 	if controls.take("recall"):
 		recall()

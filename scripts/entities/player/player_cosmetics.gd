@@ -60,6 +60,14 @@ static func land_dust(p: Player, impact: float) -> void:
 		+ Vector3.DOWN * p.def.size.y * 0.005 * p.gravity_dir
 
 
+const STYLE = preload("res://data/ui/presentation.tres")
+const REBOUND: Curve = preload("res://data/ui/rebound.tres")
+
 static func squash_recover(p: Player, dt: float) -> void:
-	p._squash_x = move_toward(p._squash_x, 1.0, dt * 3.2)
-	p._squash_y = move_toward(p._squash_y, 1.0, dt * 3.2)
+	if p.squash_phase>=1:
+		return
+	p.squash_phase = minf(1,p.squash_phase+dt/STYLE.rebound) if _motion_allowed() else 1.0
+	var weight := REBOUND.sample_baked(p.squash_phase) if p.squash_phase<1 else 0.0
+	var shape := Vector2.ONE.lerp(p.squash_start,weight)
+	p._squash_x = shape.x
+	p._squash_y = shape.y

@@ -32,6 +32,11 @@ var hot := ""
 var widgets := {}
 var held := {}
 var deck := TouchDeck.new()
+@onready var story_strip = $Subtitle
+@onready var hint_strip = $Hint
+var hint_offset := 0.0
+var prompt_age := 0.0
+var prompt_port := -1
 var encounter := preload("res://scripts/ui/encounter.gd").new()
 var guide := FieldGuide.new()
 var pad := false
@@ -676,6 +681,14 @@ func _process(dt: float) -> void:
 		prefs.pulse = maxf(0,prefs.pulse-dt)
 		if screen=="play":
 			pad_idle += dt
+			if SettingsManager.reduced_motion or not hint_strip.visible:
+				hint_offset = 0.0
+			elif game.captions.text.is_empty():
+				hint_offset *= exp(-dt*16.0)
+			if game.wells.port!=prompt_port:
+				prompt_port = game.wells.port
+				prompt_age = 0
+			prompt_age += dt
 			encounter.tick(game,dt)
 		if not SettingsManager.reduced_motion:
 			elapsed += dt
@@ -685,6 +698,9 @@ func _draw() -> void:
 	if not game:
 		return
 	widgets.clear()
+	if screen!="play" or game.players.is_empty():
+		story_strip.hide()
+		hint_strip.hide()
 	match screen:
 		"title": title()
 		"play": play()
@@ -937,30 +953,35 @@ func play() -> void:
 	var text_size: float = game.settings.option("text_scale")
 	var x := v.get_center().x
 	var subtitle := deck.subtitle_area(game.players.size()) if touch() else Rect2(x-400,v.end.y-136,800,100)
-	var y := subtitle.end.y - 26
+	var y := subtitle.end.y-2
 	var learning: bool = game.settings.option("notes") and encounter.focus!=null and encounter.page>=0
 	if not expedition.active:
 		game.well_art.hud(self)
 	if not game.wells.inside and game.clock < 4 and game.index in [2,3,9,16,23]:
 		var newcomer := game.players[0].def
 		var title: String = newcomer.full_name + "   ·   " + LABELS[newcomer.index]
-		Ink.center(self,Vector2(x,v.position.y+42),title,20,newcomer.color.lightened(0.55),true,380)
-	if p.speed_buffed and game.city_time-p.wind_start<1.35 and game.settings.option("notes"):
-		var rail_at := Vector2(x,v.position.y+82)
-		draw_rect(Rect2(rail_at-Vector2(91,15),Vector2(182,30)),Color(DARK,0.89))
-		Ink.stamp(self,"speed",rail_at-Vector2(63,0),20,Ink.BLUE)
-		Ink.center(self,rail_at+Vector2(13,0),p.def.name+"  ·  风轨加速",16,Ink.MINT,true,132)
+		var opacity := 1.0 if SettingsManager.reduced_motion else smoothstep(0,0.32,game.clock)*smoothstep(0,0.4,4-game.clock)
+		Ink.center(self,Vector2(x,v.position.y+42-8*(1-opacity)),title,roundi(20*text_size),Color(newcomer.color.lightened(0.55),opacity),true,380)
+	if game.wells.port<0 and p.speed_buffed and game.city_time-p.wind_start<1.35 and game.settings.option("notes"):
+		var age_wind := game.city_time-p.wind_start
+		var show := 1.0 if SettingsManager.reduced_motion else smoothstep(0,0.16,age_wind)*smoothstep(0,0.24,1.35-age_wind)
+		var rail_at := Vector2(x,v.position.y+82+(1-show)*8)
+		draw_rect(Rect2(rail_at-Vector2(91,15),Vector2(182,30)),Color(DARK,0.89*show))
+		Ink.stamp(self,"speed",rail_at-Vector2(63,0),20,Color(Ink.BLUE,show))
+		Ink.center(self,rail_at+Vector2(13,0),p.def.name+"  ·  风轨加速",16,Color(Ink.MINT,show),true,132)
 	x = subtitle.get_center().x
-	var subtitle_text := game.caption if game.caption_time>0 else (game.section.landmark if game.clock<4.6 else "")
-	if subtitle_text:
-		var font_px := roundi(23*text_size)
-		var title_width := minf(subtitle.size.x,Ui.HEAD.get_string_size(subtitle_text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_px).x+54)
-		var box := Rect2(x-title_width/2,y-24,title_width,48)
-		draw_rect(box,Color(DARK,0.95))
-		draw_rect(Rect2(box.position,Vector2(4,48)),game.paper.accent)
-		Ink.center(self,Vector2(x,y),subtitle_text,font_px,PAPER,true,title_width-34)
-	if game.settings.option("notes"):
-		encounter.draw(self,v,subtitle)
+	var cue := game.captions
+	if cue.text.is_empty():
+		story_strip.hide()
+	else:
+		var tint: Color = game.paper.accent if cue.kind==Main.Track.Kind.STORY else (Ink.MINT if cue.kind==Main.Track.Kind.PLACE else Ink.GOLD)
+		var box: Rect2 = story_strip.present(cue.text,Vector2(x,y),subtitle.size.x,text_size,tint,cue.alpha(SettingsManager.reduced_motion))
+		hint_offset = box.size.y+6
+	y -= hint_offset
+	if not game.settings.option("notes") or game.wells.port>=0:
+		hint_strip.hide()
+	else:
+		encounter.draw(self,v,subtitle,y)
 		var line := game.section.next_instruction(p.position.x)
 		if p.armed:
 			line = "黄已待命，换人跳到它头顶"
@@ -975,7 +996,6 @@ func play() -> void:
 		if game.index==32 and not game.wells.inside and game.devices.caught:
 			line = ""
 		if not learning and line and (needed or (learn and game.clock<7.0) or p.armed or p.silence>0 or (game.index==32 and not game.devices.caught) or line!=game.section.hint):
-			y = subtitle.end.y - (76 if subtitle_text else 26)
-			var w := minf(subtitle.size.x,Ui.BODY.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(20*text_size)).x+44)
-			draw_rect(Rect2(x-w/2,y-22,w,44),Color(DARK,0.91))
-			Ink.center(self,Vector2(x,y),line,roundi(20*text_size),PAPER,false,w-20)
+			hint_strip.present(line,Vector2(x,y),subtitle.size.x,text_size,Ink.MINT,1.0)
+		elif not learning:
+			hint_strip.hide()

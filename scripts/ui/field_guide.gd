@@ -204,7 +204,7 @@ func draw(g) -> void:
 		var marked := data.has_section_key("marks",str(memory))
 		code = "沿途手记    /    MEMORY"
 		name_text = Main.Chapters.data[memory].title if seen else "纸上的空白"
-		first = Main.Chapters.data[memory].caption if seen else "再往前走，纸上的字会慢慢浮现。"
+		first = g.game.story_line(memory) if seen else "再往前走，纸上的字会慢慢浮现。"
 		second = (Story.MARGIN[memory] if memory<34 else Main.Chapters.data[memory].margin) if marked else "找到此处的刻印后，另一行字会显现。"
 		stat = "已拾取 %d / %d 枚刻印" % [SettingsManager.Save.count(data,"marks"),count()]
 		label = g.game.city.get_child(memory).landmark if seen else "未抵达"

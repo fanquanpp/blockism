@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/art_desk.gd" id="desk"]
+[ext_resource type="PackedScene" path="res://scenes/ui/PaperStrip.tscn" id="strip"]
+[ext_resource type="FontVariation" path="res://data/ui/body.tres" id="font"]
+
+[node name="ArtDesk" type="Node2D"]
+script = ExtResource("desk")
+typeface = ExtResource("font")
+
+[node name="Hint" parent="." instance=ExtResource("strip")]
+position = Vector2(981, 484)
+font = ExtResource("font")
+
+[node name="Subtitle" parent="." instance=ExtResource("strip")]
+position = Vector2(981, 595)
