@@ -2,8 +2,8 @@ class_name TouchDeck
 extends RefCounted
 const Keys = preload("res://scripts/ui/paper_keys.gd")
 var pressure := {"jump":0.0,"skill":0.0,"sprint":0.0}
-const NAMES := ["stick","jump","skill","team","recall","pause","book","sprint"]
-const BASE := [77.0,61.0,48.0,30.0,30.0,30.0,30.0,40.0]
+const NAMES := ["stick","jump","skill","team","recall","pause","book","sprint","atlas","help"]
+const BASE := [77.0,61.0,48.0,30.0,30.0,30.0,30.0,40.0,30.0,30.0]
 var safe := Rect2(0,0,1280,720)
 var contacts := {}
 var grab := ""
@@ -23,7 +23,7 @@ var positions := {}
 var radii := {}
 var valid_drop := true
 var touch_center := Vector2.ZERO
-const CAPTIONS := ["移动","跳跃","能力","同伴","召回","暂停","图鉴","疾跑"]
+const CAPTIONS := ["移动","跳跃","能力","同伴","召回","暂停","图鉴","疾跑","井道图","操作指南"]
 var selected := "jump"
 var layout_size := -1.0
 var mirrored := false
@@ -70,7 +70,7 @@ func layout(bounds: Rect2) -> void:
 	saved_layout = custom
 	safe = bounds
 	var s := safe.size
-	var edge := [Vector2(163,s.y-119),s-Vector2(123,137),s-Vector2(255,94),Vector2(s.x-95,s.y*0.395),Vector2(144,56),Vector2(61,56),Vector2(s.x-61,56),s-Vector2(252,211)]
+	var edge := [Vector2(163,s.y-119),s-Vector2(123,137),s-Vector2(255,94),Vector2(s.x-95,s.y*0.395),Vector2(61,56),Vector2(s.x-61,56),Vector2(s.x-139,56),s-Vector2(252,211),Vector2(s.x-217,56),Vector2(s.x-295,56)]
 	var factor := minf(1.0,minf(s.y/720.0,s.x/1130.0))
 	for i in NAMES.size():
 		var key: String = NAMES[i]
@@ -78,7 +78,7 @@ func layout(bounds: Rect2) -> void:
 		var at: Vector2 = edge[i]
 		if saved is Vector2 and saved.is_finite():
 			at = saved*s
-		if prefs.option("lefty"):
+		if lefty and (saved is Vector2 or i<4 or key=="sprint"):
 			at.x = s.x-at.x
 		var radius: float = BASE[i]*factor*clampf(scale_for(key)*(size_factor if i<4 or key=="sprint" else 1.0),0.7,1.68)
 		radii[key] = radius
@@ -89,12 +89,12 @@ func layout(bounds: Rect2) -> void:
 	# In an old save, enlarged controls can collide after rotating or switching device.
 	# Only change the computed projection, never mutate the stored layout.
 	elif count_overlaps():
-		for idx in [7,3,1,2,0,4,5,6]:
+		for idx in [8,9,7,3,1,2,0,4,5,6]:
 			var k: String = NAMES[idx]
 			if clear_space(k,positions[k]):
 				continue
 			var target: Vector2 = edge[idx]
-			if prefs.option("lefty"):
+			if lefty and (idx<4 or k=="sprint"):
 				target.x = s.x-target.x
 			var home := bounded(k,target+safe.position)
 			if clear_space(k,home):
@@ -186,7 +186,7 @@ func hit(at: Vector2, count: int, edit := false) -> String:
 			return "team" if edit else "slot"+str(i)
 	var nearest := ""
 	var best := 1.20
-	for key in ["jump","skill","sprint","pause","book","recall","stick"]:
+	for key in ["jump","skill","sprint","pause","book","atlas","help","recall","stick"]:
 		if key=="sprint" and not edit and (not show_sprint or prefs.option("touch_sprint")):
 			continue
 		var score: float = at.distance_to(positions[key])/radii[key]
@@ -263,9 +263,8 @@ func press(g, id: int, at: Vector2, editing: bool) -> void:
 			if not prefs.option("fixed"):
 				origin.y = maxf(origin.y,positions.stick.y-radii.stick*0.48)
 			move(id,at)
-		"pause","book":
-			Sfx.play("ui_open",-5)
-			g.open(target)
+		"pause","book","atlas","help":
+			g.trigger(target)
 			return
 		_:
 			inputs.press("touch"+str(id),target)
@@ -316,7 +315,9 @@ func draw(g, edit: bool) -> void:
 	Keys.slider(g,at,r,axis,alpha,finger!=-10)
 	var p: Player = null if edit else g.game.roster.leader()
 	show_sprint = edit or (p and p.def.can_sprint and not prefs.option("touch_sprint"))
-	for key in ["jump","skill","recall","pause","book","sprint"]:
+	for key in ["jump","skill","recall","pause","book","sprint","atlas","help"]:
+		if key=="atlas" and not edit and g.game.expedition.active:
+			continue
 		if key=="sprint" and not show_sprint:
 			continue
 		at = positions[key]

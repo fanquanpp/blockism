@@ -255,7 +255,7 @@ func suite() -> void:
 	key(KEY_DOWN)
 	await shot("pause")
 	key(KEY_ENTER)
-	check(ui.screen=="book","guide from pause")
+	check(ui.screen=="settings","settings from pause")
 	ui.back()
 	check(ui.screen=="pause" and ui.focus==2,"pause keeps focus")
 	ui.back()

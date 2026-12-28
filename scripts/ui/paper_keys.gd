@@ -20,7 +20,19 @@ static func tab(g: CanvasItem, at: Vector2, r: float, dye: Color, on: bool, a: f
 
 static func utility(g: CanvasItem, at: Vector2, r: float, icon: String, a: float, on := false) -> void:
 	tab(g,at,r,BONE,on,a)
-	Ink.stamp(g,icon,at,r*0.96,Color(INK if on else BONE,a))
+	var ink := Color(INK if on else BONE,a)
+	match icon:
+		"atlas":
+			for i in 3:
+				var p := at+Vector2(-0.48+0.32*i,-0.34-0.14*(i%2))*r
+				var q := p+Vector2(0.29,0.14 if i==1 else -0.14)*r
+				var h := Vector2(0,0.77*r)
+				g.draw_colored_polygon(PackedVector2Array([p,q,q+h,p+h]),Color(ink,a*0.56) if i==1 else ink)
+		"help":
+			g.draw_arc(at,r*0.46,0,TAU,32,ink,2,true)
+			Ink.center(g,at,"?",roundi(r*0.72),ink,true)
+		_:
+			Ink.stamp(g,icon,at,r*0.96,ink)
 
 static func action(g: CanvasItem, at: Vector2, r: float, primary: bool, icon: String, dye: Color, a: float, down: float) -> void:
 	var sheet := [-0.82,-0.53,0.41,-0.89,0.84,-0.35,0.76,0.65,-0.47,0.84,-0.86,0.24] if primary else [-0.87,-0.71,0.6,-0.79,0.89,0.51,-0.31,0.85,-0.78,0.53]

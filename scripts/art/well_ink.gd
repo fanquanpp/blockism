@@ -118,89 +118,128 @@ func hud(ui) -> void:
 			text = net.block_reason(n,Well.WEST)
 		Ink.center(ui,Vector2(x,v.position.y+42),text,20,G,true,440)
 
-func node_pos(n: int) -> Vector2:
+func node_pos(n: int, extra: float) -> Vector2:
 	var row := floori(n/6.0)
-	return Vector2(100+(n%6 if row%2==0 else 5-n%6)*132,522-164*row)
+	return Vector2(115-extra+(n%6 if row%2==0 else 5-n%6)*(126+extra/5),506-142*row)
+
+func known(net, n: int) -> bool:
+	if n==net.district() or net.visited(n):
+		return true
+	for f in 6:
+		if net.reached(n*6+f):
+			return true
+	return false
 
 func atlas(ui) -> void:
 	var game: Main = ui.game
 	var net := game.wells
 	var pick := net.selected
-	ui.draw_rect(Rect2(-800,-800,3000,2400),D)
-	Ink.text(ui,Vector2(50,74),"纸城  /  井道图",34,W,true,306)
-	Ink.text(ui,Vector2(368,69),"已到达  %02d / 18     ·     近路  %02d / 17     ·     侧门  %02d / 9     ·     天窗  %02d / 8"%counts(net),18,DIM,false,700)
-	ui.chip(Rect2(1096,30,136,52),"返回","back")
+	ui.paper_header("井道图","SHAFT   ATLAS")
+	var totals := counts(net)
+	for j in 4:
+		var x: float = 326-ui.rail_extra+j*(173+ui.rail_extra/4)
+		Ink.text(ui,Vector2(x,81),["已到达","近路","侧门","天窗"][j],17,DIM,false,88)
+		Ink.text(ui,Vector2(x+91,81),"%02d / %02d"%[totals[j],[18,17,9,8][j]],17,W,true,74)
 	for i in 17:
-		var a := node_pos(i)
-		var b := node_pos(i+1)
-		ui.draw_line(a,b,Color("3c4655"),8)
+		var a := node_pos(i,ui.rail_extra)
+		var b := node_pos(i+1,ui.rail_extra)
+		var mid := (a+b)/2
+		var gap := (b-a).normalized()*4
 		if net.connected(net.latch(i)):
-			ui.draw_line(a,b,M,3,true)
+			ui.draw_line(a,b,M,5)
 		else:
-			Ink.dash(ui,a,b,DIM,1)
-	var link := net.link(pick)
-	var other: int = link[1] if link[0]==pick else link[0]
-	var role: int = link[2]
-	var dye := Geometries.get_def(role).color.lightened(0.35)
-	var a := node_pos(pick)
-	var b := node_pos(other)
-	var rail := minf(a.y,b.y)-68
-	var cable := PackedVector2Array([a,Vector2(a.x+26,rail),Vector2(b.x-26,rail),b])
-	for i in 3:
-		if net.connected(net.wing_key(pick)):
-			ui.draw_line(cable[i],cable[i+1],dye,3,true)
-		else:
-			Ink.dash(ui,cable[i],cable[i+1],dye)
+			ui.draw_line(a,mid-gap,Color("52596a"),4)
+			ui.draw_line(mid+gap,b,Color("52596a"),4)
+	var route := net.link(pick)
+	var other: int = route[1] if route[0]==pick else route[0]
+	var role: int = route[2]
+	var paired := net.connected(net.wing_key(pick)) or (net.visited(pick) and known(net,other))
 	for i in 18:
-		var pt := node_pos(i)
-		var color := G if i==net.district() else (M if net.visited(i) else DIM)
-		ui.draw_circle(pt,27,D)
-		ui.draw_arc(pt,23,0,TAU,32,color,2,true)
-		if i==pick:
-			ui.draw_arc(pt,30,0,TAU,32,W,2,true)
-		if i==other:
-			Ink.actor(ui,role,pt,29)
-		else:
-			Ink.center(ui,pt,"%02d"%(i+1),18,color,true,45)
-		Ink.center(ui,pt+Vector2(0,49),Well.NAMES[i],18,color,true,114)
-		ui.register(Rect2(pt-Vector2(58,34),Vector2(116,106)),"well_"+str(i))
-	ui.draw_rect(Rect2(850,112,382,500),Color("222b38"))
-	Ink.text(ui,Vector2(880,158),Well.NAMES[pick],26,W,true)
+		var pt := node_pos(i,ui.rail_extra)
+		var r := Rect2(pt-Vector2(52,49),Vector2(104,98))
+		var key := "well_"+str(i)
+		var here := i==net.district()
+		var seen := known(net,i)
+		var tone := D if i==pick else (W if seen else Color("818896"))
+		var paper := Color("333d4b") if seen else Color("1c212c")
+		ui.facet(r,W if i==pick else (Color("454f60") if ui.hot==key else paper),i==pick)
+		if here:
+			ui.draw_rect(Rect2(r.position,Vector2(6,98)),G)
+			ui.draw_colored_polygon(PackedVector2Array([pt+Vector2(-9,-65),pt+Vector2(9,-65),pt+Vector2(0,-54)]),G)
+		Ink.center(ui,pt-Vector2(0,21),"%02d"%(i+1),26,tone,true,80)
+		Ink.center(ui,pt+Vector2(0,9),Well.NAMES[i] if seen else "—",17,tone,true,90)
+		for f in 6:
+			var lit := net.reached(i*6+f)
+			var tint := (Color("24746c") if i==pick else M) if lit else Color(tone,0.21)
+			ui.draw_rect(Rect2(pt.x-41+14*f,pt.y+30,12,5),tint)
+		if paired and i==other:
+			ui.draw_circle(pt+Vector2(36,-37),14,D)
+			Ink.actor(ui,role,pt+Vector2(36,-37),20)
+		ui.register(r,key)
+	details(ui,game,pick,other,role,paired)
+	ui.divider()
+	ui.draw_rect(Rect2(63-ui.rail_extra,636,6,24),G)
+	Ink.text(ui,Vector2(82-ui.rail_extra,655),"当前位置",18,W,true,150)
+	ui.draw_line(Vector2(248-ui.rail_extra,647),Vector2(284-ui.rail_extra,647),M,5)
+	Ink.text(ui,Vector2(296-ui.rail_extra,655),"双向通行",18,W,true,148)
+	Ink.text(ui,Vector2(458-ui.rail_extra,655),"每格代表一层，亮格表示已到达",18,DIM,false,480)
+	ui.chip(Rect2(981,620,226,61),"定位当前井","locate")
+
+func details(ui, game: Main, pick: int, other: int, role: int, paired: bool) -> void:
+	var net := game.wells
+	var seen := known(net,pick)
+	ui.facet(Rect2(827,151,380,431),Color("232a36"))
+	var title: String = Well.NAMES[pick] if seen else "未抵达"
+	Ink.text(ui,Vector2(849,194),"%02d"%(pick+1),24,G,true)
+	Ink.text(ui,Vector2(902,194),title,24,W,true,280)
 	for i in 6:
 		var f := 5-i
 		var id := net.floor_id(pick,f)
-		var pt := Vector2(880,204+41*i)
-		var seen := game.settings.cfg.has_section_key("seen",str(id))
-		var color := G if game.index==id and not net.inside else (M if seen else DIM)
-		var skylight := net.find_window(id)
-		Ink.text(ui,pt,net.label(pick,f),19,color,true,254 if skylight.is_empty() else 148)
-		if not skylight.is_empty():
-			var dest: CitySection = game.city.get_child(net.other_end(skylight,id))
-			var opened := net.connected(net.window_key(skylight))
-			Ink.actor(ui,skylight[3],pt+Vector2(165,-6),21)
-			Ink.text(ui,pt+Vector2(181,0),dest.landmark,15,M if opened else DIM,false,102)
-			if opened:
-				ui.draw_line(pt+Vector2(155,9),pt+Vector2(175,9),M,2)
+		var y := 237+i*41
+		var current := game.index==id and not net.inside
+		var reached := current or net.reached(pick*6+f)
+		var tone := G if current else (W if reached else DIM)
+		ui.draw_rect(Rect2(840,y-24,353,38),Color(G,0.12) if current else Color(D,0.4))
+		Ink.text(ui,Vector2(853,y),str(f+1)+"F",16,tone,true,34)
+		var window := net.find_window(id) if reached else []
+		Ink.text(ui,Vector2(899,y),net.floor_name(pick,f) if reached else "—",18,tone,current,246 if window.is_empty() else 119)
+		if not window.is_empty():
+			var dest := net.other_end(window,id)
+			var opened := net.connected(net.window_key(window))
+			var target: CitySection = game.city.get_child(dest)
+			var name := target.landmark if opened or net.reached(Main.Chapters.data[dest].rank) else "天窗"
+			if net.met(window[3]):
+				Ink.actor(ui,window[3],Vector2(1036,y-6),21)
+			Ink.text(ui,Vector2(1054,y),name,15,M if opened else DIM,false,101)
 		if game.settings.cfg.has_section_key("marks",str(id)):
-			Ink.stamp(ui,"mark",pt+Vector2(300,-6),22,G)
+			Ink.stamp(ui,"mark",Vector2(1172,y-6),21,G)
 		elif not net.available(pick,f):
-			Ink.stamp(ui,"door",pt+Vector2(300,-6),22,DIM)
-	Ink.actor(ui,role,Vector2(897,463),31)
-	Ink.text(ui,Vector2(930,470),"侧门  /  "+Well.NAMES[other],20,dye,true)
-	Ink.text(ui,Vector2(878,511),"双向通行" if net.connected(net.wing_key(pick)) else net.block_reason(pick,Well.WEST),17,W,false,330)
-	Ink.text(ui,Vector2(878,555),"5 层通往前一井，3 层通往后一井",17,DIM,false,330)
-	Ink.text(ui,Vector2(878,585),"从 5 层打开近路后可双向通行",17,DIM,false,330)
-	Ink.text(ui,Vector2(52,620),"楼层旁标出天窗所需同伴和去向，亮线为已开通",17,DIM)
-	Ink.text(ui,Vector2(52,655),"金色  当前位置      亮色  已到达      虚线  未打通      色线  侧门",18,W)
-	Ink.text(ui,Vector2(52,687),"点按或用方向键查看各井   ·   从分区入口的井口进入井道",17,DIM)
+			Ink.stamp(ui,"door",Vector2(1172,y-6),21,DIM)
+	ui.draw_line(Vector2(847,469),Vector2(1187,469),Color(W,0.15))
+	if not seen:
+		Ink.center(ui,Vector2(1017,523),"未抵达",18,DIM)
+		return
+	if net.visited(pick) and net.met(role):
+		Ink.actor(ui,role,Vector2(865,500),31)
+	else:
+		Ink.stamp(ui,"door",Vector2(865,500),26,DIM)
+	var opened := net.connected(net.wing_key(pick))
+	Ink.text(ui,Vector2(894,508),"侧门  /  "+(Well.NAMES[other] if paired else "—"),19,M if opened else W,true,286)
+	var note := "5 层通往前一井，3 层通往后一井"
+	if opened:
+		note = "双向通行"
+	elif net.visited(pick) and net.met(role):
+		note = net.block_reason(pick,Well.WEST)
+	Ink.text(ui,Vector2(850,551),note,17,DIM,false,334)
 
 func counts(net) -> Array:
 	var visits := 0
 	var links := 0
 	var wings := 0
 	for i in 18:
-		visits += int(net.visited(i))
-		links += int(net.connected(net.latch(i)))
+		visits += int(known(net,i))
+		if i<17:
+			links += int(net.connected(net.latch(i)))
 	for route in Well.LINKS:
 		wings += int(net.connected(net.wing_key(route[0])))
 	var windows := 0

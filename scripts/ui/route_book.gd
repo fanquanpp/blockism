@@ -268,7 +268,10 @@ func draw(ui) -> void:
 		"draft": top = "挑选回响"
 		"network","connect","waiting": top = "双人竞速"
 		"result": top = "穿过纸城"
-	ui.paper_header(top,"B L O C K I S M     /     R E L A Y")
+	var section := "JOURNEYS" if xp.phase=="home" else "RELAY"
+	if xp.phase in ["files","delete"]:
+		section = "SAVE   FILES"
+	ui.paper_header(top,section)
 	var foot := "方向键选择    ·    确定进入    ·    返回退出" if not ui.touch() else "轻触纸签选择"
 	var pt := Vector2(91,188)
 	var note := ""
@@ -280,7 +283,10 @@ func draw(ui) -> void:
 			if game.running:
 				names = ["继续行走","结束本次旅程"]
 			for i in controls.size():
-				button(ui,Rect2(67,158+86*i,374,72),names[i],i)
+				button(ui,Rect2(63-ui.rail_extra,151+86*i+(14 if i>0 and not game.running else 0),374+ui.rail_extra,72),names[i],i)
+			if not game.running:
+				ui.draw_rect(Rect2(63-ui.rail_extra,236,374+ui.rail_extra,2),Color(Ink.GOLD,0.45))
+				ui.draw_line(Vector2(474,151),Vector2(474,580),Color(WHITE,0.16))
 			if not game.running and focus==0:
 				Ink.text(ui,Vector2(518,205),"旅程存档",35,WHITE,true)
 				Ink.text(ui,Vector2(518,279),"旅程 %d"%(xp.slot+1)+"   /   "+location(cfg),26,Ink.GOLD,true,630)
@@ -311,10 +317,10 @@ func draw(ui) -> void:
 			ui.draw_multiline_string(Ui.BODY,Vector2(518,382),Ui.Lang.text(note),HORIZONTAL_ALIGNMENT_LEFT,640,22,6,Ink.MUTED)
 		"files":
 			for i in 3:
-				button(ui,Rect2(91,171+125*i,849,96),labels[i],i)
+				button(ui,Rect2(63-ui.rail_extra,171+125*i,896+ui.rail_extra,96),labels[i],i)
 				if i in removable:
-					button(ui,Rect2(963,171+125*i,198,96),"删除",3+removable.find(i))
-					ui.draw_rect(Rect2(963,171+125*i,5,96),PrintArt.RED)
+					button(ui,Rect2(981,171+125*i,226,96),"删除",3+removable.find(i))
+					ui.draw_rect(Rect2(981,171+125*i,5,96),PrintArt.RED)
 			foot = "切换不会删除进度。不同旅程分别保留刻印、记录和主线位置。"
 		"delete":
 			Ink.center(ui,Vector2(640,219),labels[pending],28,WHITE,true,1090)

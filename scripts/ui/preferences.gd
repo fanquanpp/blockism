@@ -3,7 +3,7 @@ extends RefCounted
 const NAMES := ["显示与画质","声音","操作手感","触屏布局","辅助功能","键盘映射"]
 const ICONS := ["floor","keys","speed","pad","eye","jump"]
 const GROUPS := [
-	["window_mode","resolution","quality","frames","vsync"],
+	["window_mode","resolution","quality","frames","vsync","ui_scale"],
 	["master","music","sfx","muted","idle_mute"],
 	["deadzone","swap_buttons","stick_nav","auto_hide"],
 	["touch","lefty","fixed","touch_sprint","size","alpha","layout"],
@@ -11,7 +11,7 @@ const GROUPS := [
 	SettingsManager.KEY_PAGES[0]
 ]
 const LABEL := {
-	"window_mode":"窗口模式","resolution":"窗口分辨率","quality":"渲染品质","frames":"帧率上限","vsync":"垂直同步",
+	"window_mode":"窗口模式","resolution":"窗口分辨率","quality":"渲染品质","frames":"帧率上限","vsync":"垂直同步","ui_scale":"菜单缩放",
 	"master":"主音量","music":"音乐","sfx":"交互与环境音","muted":"静音","idle_mute":"切到后台时静音",
 	"deadzone":"手柄摇杆死区","swap_buttons":"互换手柄跳跃与能力","stick_nav":"左摇杆浏览菜单","auto_hide":"自动隐藏按键提示",
 	"touch":"用鼠标模拟触控","lefty":"左手操作","fixed":"固定摇杆","touch_sprint":"自动疾跑","size":"按键大小","alpha":"按键不透明度","layout":"编辑位置和大小",
@@ -25,6 +25,7 @@ const NOTES := {
 	"resolution":"调整后进入窗口模式，过大的窗口会按屏幕等比缩小。",
 	"quality":"省电降低渲染负担，精细增强边缘抗锯齿与纸面细节。",
 	"frames":"固定物理步长。实际帧率还受设备性能与屏幕刷新率限制。",
+	"ui_scale":"调整菜单、图鉴和井道图的大小。局内按键可在触控设置中单独调整。",
 	"vsync":"画面出现撕裂时建议开启，关闭可以减少部分设备的输入延迟。",
 	"master":"同时控制配乐、机关、纸张与环境声音。","music":"调整配乐音量。","sfx":"包括跳跃、同伴、机关与城市里的声音。",
 	"muted":"保留音量设置，关闭所有声音。","idle_mute":"切回游戏时自动恢复原来的音量。",
@@ -260,17 +261,17 @@ func draw(g) -> void:
 		Ink.text(g,Vector2(594,82),shortcut,18,Ink.MUTED)
 	if OS.has_feature("pc") and group==0 and DisplayServer.get_name()!="headless":
 		var window := DisplayServer.window_get_size()
-		Ink.text(g,Vector2(65,64+count()*68+112),"当前窗口    %d × %d"%[window.x,window.y],16,Ink.MUTED)
+		Ink.text(g,Vector2(65-g.rail_extra,64+count()*68+112),"当前窗口    %d × %d"%[window.x,window.y],16,Ink.MUTED)
 	for i in count():
-		var r := Rect2(63,150+i*68,274,56)
+		var r := Rect2(63-g.rail_extra,151+i*68,274+g.rail_extra,56)
 		var action := "group"+str(i)
 		var selected := i==group
 		var tint: Color = PALETTE[i]
 		var text := DARK if selected else PAPER
 		g.facet(r,tint if selected else (Color("364052") if g.hot==action else Color("252b37")),selected)
 		Ink.stamp(g,ICONS[i],r.position+Vector2(32,29),27,tint if not selected else DARK)
-		Ink.text(g,r.position+Vector2(64,36),NAMES[i],21,text,true)
-		Ink.text(g,r.position+Vector2(227,36),"0"+str(i+1),16,Color(text,0.72))
+		Ink.text(g,r.position+Vector2(64,36),NAMES[i],21,text,true,152+g.rail_extra)
+		Ink.text(g,r.position+Vector2(227+g.rail_extra,36),"0"+str(i+1),16,Color(text,0.72))
 		g.register(r,action)
 	g.draw_line(Vector2(366,155),Vector2(366,578),Color(color,0.32))
 	var index := clampi(g.focus,0,list.size()-1)
@@ -287,8 +288,7 @@ func draw(g) -> void:
 		var x := r.position.x
 		if active:
 			g.draw_rect(Rect2(x,r.position.y,5,r.size.y),color)
-			x += 7*g.ease_in()
-		Ink.text(g,Vector2(x+24,mid+8),action_name(key),22,PAPER,active)
+		Ink.text(g,Vector2(x+24,mid+8),action_name(key),22,PAPER,active,TRACK_X-x-42 if key in SettingsManager.RANGES else 490)
 		var value := label(s,key)
 		var total := stop_count(key)
 		var current := stop_index(s,key) if total else -1
@@ -323,7 +323,7 @@ func draw(g) -> void:
 	var note: String = NOTES.get(list[index],"← / → 翻页    确认后按新键    Esc 取消    R 恢复全部键位")
 	if list[index]=="window_mode":
 		note = note%s.binding("toggle_fullscreen")
-	Ink.text(g,Vector2(66,660),note,19,Ink.MUTED,false,876)
+	Ink.text(g,Vector2(66-g.rail_extra,660),note,19,Ink.MUTED,false,876+g.rail_extra)
 	g.chip(Rect2(967,624,240,62),"确定恢复本组" if confirm>0 else "恢复本组默认","defaults",confirm>0)
 	if key_capture:
 		g.draw_rect(Rect2(-1000,-900,3400,2600),Color(DARK,0.86))

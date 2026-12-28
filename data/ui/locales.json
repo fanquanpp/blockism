@@ -1047,10 +1047,6 @@
   "Look for the wheel and downward arrow. Stand still and press Enter or Down, or tap the prompt.",
   "輪と下向きの矢印が目印。立ち止まりEnterか下キーを押す。タッチでは上の表示を押す。"
  ],
- "每井有六层。沿中间薄台向上跳，从两侧落下。按 M 或从暂停菜单打开井道图。": [
-  "Six floors per shaft. Jump up the middle or drop at the sides. Press M or pause to open the map.",
-  "各縦坑は6階。中央を登り、両側から下りる。Mかポーズメニューで地図を開く。"
- ],
  "18 座井道": [
   "18 shafts",
   "縦坑18本"
@@ -5066,5 +5062,25 @@
  "左右翻页，上下选择，确认应用。再次选择可恢复默认。": [
   "Left / right to browse, up / down to choose, confirm to apply. Select again to reset.",
   "左右でページ、上下で項目を選び、決定で適用。再選択で初期設定に戻ります。"
+ ],
+ "每井有六层。沿中间薄台向上跳，从两侧落下。按 M 或点右上角的折页打开井道图。": [
+  "Six floors per shaft. Jump up the middle, drop at the sides. Press M or tap the folded map at top right.",
+  "各井戸は6階。中央の足場を上り、両端から下りる。Mか右上の地図で井戸マップを開く。"
+ ],
+ "菜单缩放": [
+  "Menu scale",
+  "メニュー倍率"
+ ],
+ "调整菜单、图鉴和井道图的大小。局内按键可在触控设置中单独调整。": [
+  "Scale menus, guide and map. Adjust touch buttons separately under Touch.",
+  "メニュー、図鑑、地図の大きさを変更。操作ボタンはタッチ設定で個別に調整できます。"
+ ],
+ "定位当前井": [
+  "Find my shaft",
+  "現在地に戻る"
+ ],
+ "每格代表一层，亮格表示已到达": [
+  "One bar per floor. Lit bars show visited floors.",
+  "各マスは1階分。到達した階は点灯します。"
  ]
 }

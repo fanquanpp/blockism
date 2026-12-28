@@ -37,7 +37,10 @@ func run() -> void:
 		if DisplayServer.get_name()!="headless":
 			check(ui.widgets.has("language"),"single language hit target")
 			for rect: Rect2 in ui.widgets.values():
-				check(rect.end.x<=575,"cover free of controls")
+				if rect==ui.widgets.language:
+					check(rect.position.x>900 and rect.position.y>570,"language at bottom right")
+				else:
+					check(rect.end.x<=575,"cover free of controls")
 		ui.trigger("expedition")
 		await snap("options"+str(i))
 		check(game.expedition.book.options()[0]=="files","save slots first")

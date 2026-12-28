@@ -48,7 +48,7 @@ const ITEMS := [
 ]
 # Travel points are drawn at runtime, separate from authored CityPiece kinds.
 const ROUTES := [
-	["well","井道入口","认准圆轮和向下的箭头。站稳后按 Enter 或方向键下，触屏点上方提示。","每井有六层。沿中间薄台向上跳，从两侧落下。按 M 或从暂停菜单打开井道图。","18 座井道    /    召回可回到原分区"],
+	["well","井道入口","认准圆轮和向下的箭头。站稳后按 Enter 或方向键下，触屏点上方提示。","每井有六层。沿中间薄台向上跳，从两侧落下。按 M 或点右上角的折页打开井道图。","18 座井道    /    召回可回到原分区"],
 	["shortcut","井间近路","带横杆的门连接前后两座井。先到后一井的 5 层，走到右边的金色门前。","穿过金色门，横杆打开，抵达前一井的 3 层。此后两边都能通行，进度随存档保留。","17 条近路    /    从 5 层打开"],
 	["wing","同伴侧门","井底左侧的双翼标出所需同伴。初见同伴后，回到对应井道，就能换人解开机关。","黄蓄力让红顶弹，蓝翻转触顶，紫隐没穿墙，白描边落桥，橙系线。开门后可双向走。","9 对侧门    /    井道图可查起点"],
 	["skylight","天窗","放射状圆窗连接远处的分区。与窗上标出的同伴相遇后，从井道回到上层天窗所在分区。","带黄回印刷厂屋顶，登上高台，从天窗前往校纸秤。开通后也能从下方返回。","8 条天窗路线    /    从高处打开"]
@@ -126,7 +126,7 @@ func discovered(g: Main, i: int) -> bool:
 func draw(g) -> void:
 	g.paper_header("旅程图鉴","FIELD   NOTES")
 	for i in HEADINGS.size():
-		g.chip(Rect2(315+i*181,41,169,61),HEADINGS[i],"tab"+str(i),i==tab)
+		g.chip(Rect2(315+i*181,41,169,65),HEADINGS[i],"tab"+str(i),i==tab)
 	if tab==3:
 		g.collection.draw(g)
 		return
@@ -154,15 +154,14 @@ func draw(g) -> void:
 		badge = Ink.MUTED
 	var off := floori(float(page)/ROWS)*ROWS
 	for i in range(off,mini(count(),off+ROWS)):
-		var rect := Rect2(61,151+(i-off)*72,305,65)
+		var rect := Rect2(63-g.rail_extra,151+(i-off)*72,305+g.rail_extra,65)
 		var selected := page==i
 		var hovered: bool = g.hot=="entry"+str(i)
 		if selected:
-			rect.position.x += 8*rise
 			Atlas.cut(g,rect,ink,14)
 			g.draw_rect(Rect2(rect.position,Vector2(6,65)),badge)
-			Atlas.cut(g,Rect2(rect.position+Vector2(266,9),Vector2(31,47)),badge,7)
-			Ink.stamp(g,"play",rect.position+Vector2(281,33),20,Ink.NIGHT)
+			Atlas.cut(g,Rect2(rect.position+Vector2(266+g.rail_extra,9),Vector2(31,47)),badge,7)
+			Ink.stamp(g,"play",rect.position+Vector2(281+g.rail_extra,33),20,Ink.NIGHT)
 		else:
 			if hovered:
 				Atlas.cut(g,rect,Color(ink,0.095),14)
@@ -172,8 +171,8 @@ func draw(g) -> void:
 		var spot := rect.position+Vector2(61,32)
 		Ink.text(g,rect.position+Vector2(14,38),"%02d" % (i+1),14,Color(tint,0.73))
 		if not discovered(g.game,i):
-			Ink.text(g,rect.position+Vector2(90,40),"未解锁",21,tint,selected,168)
-			g.register(Rect2(61,151+(i-off)*72,314,65),"entry"+str(i))
+			Ink.text(g,rect.position+Vector2(90,40),"未解锁",21,tint,selected,168+g.rail_extra)
+			g.register(rect,"entry"+str(i))
 			continue
 		match tab:
 			0:
@@ -190,8 +189,8 @@ func draw(g) -> void:
 				title = Main.Chapters.data[Main.itinerary()[i]].title if data.has_section_key("seen",str(Main.itinerary()[i])) else "未抵达"
 				var found := data.has_section_key("marks",str(Main.itinerary()[i]))
 				Ink.stamp(g,"mark",spot,28,(Color("984221") if selected else Ink.GOLD) if found else Color(tint,0.34))
-		Ink.text(g,rect.position+Vector2(90,40),title,22,tint,selected,168)
-		g.register(Rect2(61,151+(i-off)*72,314,65),"entry"+str(i))
+		Ink.text(g,rect.position+Vector2(90,40),title,22,tint,selected,168+g.rail_extra)
+		g.register(rect,"entry"+str(i))
 	if not discovered(g.game,page):
 		Ink.center(g,Vector2(803,317),"未解锁",34,Ink.PAPER,true)
 		Ink.center(g,Vector2(803,386),"继续探索，图鉴会记录新的发现。",22,Ink.MUTED,false,700)

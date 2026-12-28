@@ -72,7 +72,7 @@ func draw(ui) -> void:
 	var page: int = ui.guide.page
 	for i in PrintArt.ACT.size():
 		var unlocked := i in available
-		var box := Rect2(65,151+i*63,400,57)
+		var box := Rect2(63-ui.rail_extra,151+i*63,402+ui.rail_extra,57)
 		var title: String = PrintArt.ACT[i] if unlocked else "未解锁"
 		ui.chip(box,"%02d    "%(i+1)+title,"entry"+str(i),page==i)
 		ui.draw_rect(Rect2(box.position+Vector2(8,10),Vector2(5,37)),Cover.color_for(i) if unlocked else Ink.MUTED)
@@ -92,5 +92,5 @@ func draw(ui) -> void:
 		Ink.center(ui,Vector2(855,335),"未解锁",34,Ink.PAPER,true)
 		Ink.center(ui,Vector2(855,395),"继续探索，收集沿途的风景。",21,Ink.MUTED,false,650)
 	ui.divider()
-	Ink.text(ui,Vector2(65,659),"%02d / %02d"%[available.size(),PrintArt.ACT.size()],22,Ink.GOLD,true)
-	Ink.text(ui,Vector2(224,659),"再次选择可恢复默认" if ui.touch() else "左右翻页，上下选择，确认应用。再次选择可恢复默认。",18,Ink.MUTED,false,967)
+	Ink.text(ui,Vector2(63-ui.rail_extra,659),"%02d / %02d"%[available.size(),PrintArt.ACT.size()],22,Ink.GOLD,true)
+	Ink.text(ui,Vector2(224-ui.rail_extra,659),"再次选择可恢复默认" if ui.touch() else "左右翻页，上下选择，确认应用。再次选择可恢复默认。",18,Ink.MUTED,false,967)
