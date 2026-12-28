@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[简体中文](README.md) · Current source **0.99.10** · Godot 4.8 · Windows x64 / Android ARM64
+[简体中文](README.md) · Current source **0.99.11** · Godot 4.8 · Windows x64 / Android ARM64
 
 <p align="center">
   <img src="icon.png" width="112" alt="Blockism icon">
@@ -37,8 +37,8 @@ Keys 1–6 correspond to the companions above. Only those already present in the
 
 ## Download and run
 
-- **Current source version:** 0.99.10, under ongoing development. The repository includes the resources needed to run the game; Blender is not required to play from source.
-- **Historical release:** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) currently lists [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0), an earlier Android debug APK, not a packaged build of 0.99.10.
+- **Current source version:** 0.99.11, under ongoing development. The repository includes the resources needed to run the game; Blender is not required to play from source.
+- **Historical release:** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) currently lists [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0), an earlier Android debug APK, not a packaged build of 0.99.11.
 - **Run the current source:** clone or download the repository, import [project.godot](project.godot) in the standard Godot 4.8 editor, let the initial import finish and press F5.
 
 ```bash

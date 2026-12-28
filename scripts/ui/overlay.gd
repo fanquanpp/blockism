@@ -818,7 +818,7 @@ func _draw() -> void:
 			var marks := SettingsManager.Save.count(game.settings.cfg,"marks")
 			Ink.center(self,Vector2(640,519),"六位同行者     /     %d 枚刻印     /     谢谢你接住了它" % marks,20,Ink.GOLD,false,860)
 			chip(Rect2(495,575,290,72),"返回标题","title",true)
-	if screen == "title":
+	if screen == "title" and not OS.has_feature("mobile"):
 		draw_rect(Rect2(-900,-600,900,1920),DARK)
 		draw_rect(Rect2(1280,-600,900,1920),DARK)
 	draw_taps()
@@ -869,6 +869,10 @@ func paper_header(name_text: String, english: String) -> void:
 func divider() -> void:
 	draw_line(Vector2(63,602),Vector2(1207,602),Color(PAPER,0.2))
 
+func title_left() -> float:
+	# Use the safe inset on wide phones instead of centering a 16:9 menu.
+	return maxf(-148,640-bounds.size.x/(2*scale.x)+46) if OS.has_feature("mobile") else 76.0
+
 func title() -> void:
 	if not SettingsManager.reduced_motion:
 		var veil := 1.0-smoothstep(0,1.1,minf(cover_time,27.0-cover_time)) if collection.choices[0]<0 and collection.available.size()>1 else 0.0
@@ -883,19 +887,23 @@ func title() -> void:
 	if not opening.quiet and opening.t<2.06:
 		opening.draw(self,cover_act,elapsed)
 		return
+	var mobile := OS.has_feature("mobile")
+	var left := title_left()
+	var width := minf(554,558-left) if mobile else 482.0
+	var top := 52 if mobile else 70
 	for i in Geometries.PATHS.size():
-		draw_rect(Rect2(76+i*10,70,7,24),Geometries.get_def(i).color)
-	Ink.text(self,Vector2(144,90),"存在与连接",20,PAPER,false,216)
-	Ink.text(self,Vector2(78,266),"一群被画错的几何体，沿着彼此留下的路前行。",20,Ink.MUTED,false,486)
+		draw_rect(Rect2(left+i*10,top,7,24),Geometries.get_def(i).color)
+	Ink.text(self,Vector2(left+68,top+20),"存在与连接",21 if mobile else 20,PAPER,false,216)
+	Ink.text(self,Vector2(left+2,top+196),"一群被画错的几何体，沿着彼此留下的路前行。",22 if mobile else 20,Ink.MUTED,false,width)
 	var next := game.settings.checkpoint()
 	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if next>0 or game.settings.cfg.has_section("seen") else "开始旅程")
 	var labels := [go,"旅程选项","旅程图鉴","游戏设置","操作指南","退出游戏"]
 	var extra := [expedition.book.location(game.settings.cfg),"旅程存档   /   %d"%(expedition.slot+1),"FIELD NOTES","SETTINGS","CONTROLS","QUIT"]
 	var icons := ["play","knot","book","settings","jump","exit"]
 	var list := actions()
-	var pitch := 72 if OS.has_feature("mobile") else 63
+	var pitch := 82 if mobile else 63
 	for i in list.size()-1:
-		var r := Rect2(76,294+i*pitch,482,pitch-5)
+		var r := Rect2(left,(271 if mobile else 294)+i*pitch,width,pitch-5)
 		var active := i==focus
 		var color := DARK if active else PAPER
 		var offset := Vector2.ZERO
@@ -909,31 +917,34 @@ func title() -> void:
 			draw_rect(Rect2(face.position,Vector2(6,r.size.y)),PrintArt.RED)
 			draw_rect(Rect2(face.position+Vector2(-13,8),Vector2(4,r.size.y-16)),PrintArt.RED)
 		else:
-			draw_line(r.end-Vector2(482,0),r.end,Color(PAPER,0.16))
-		Ink.stamp(self,icons[i],r.position+Vector2(34,r.size.y/2)+offset,26,color)
-		Ink.text(self,r.position+Vector2(69,r.size.y/2+8)+offset,labels[i],23,color,true,185)
+			draw_line(r.end-Vector2(width,0),r.end,Color(PAPER,0.16))
+		Ink.stamp(self,icons[i],r.position+Vector2(38 if mobile else 34,r.size.y/2)+offset,30 if mobile else 26,color)
+		Ink.text(self,r.position+Vector2(77 if mobile else 69,r.size.y/2+9)+offset,labels[i],27 if mobile else 23,color,true,210 if mobile else 185)
 		if Ui.Lang.language!=1 or i<2:
-			Ink.text(self,r.position+Vector2(257,r.size.y/2+7)+offset,extra[i],16 if i>0 else 18,Color(color,0.72),false,196,HORIZONTAL_ALIGNMENT_RIGHT)
+			var side := 290 if mobile else 257
+			var px := (16 if i>0 else 18)+(3 if mobile else 0)
+			Ink.text(self,r.position+Vector2(side,r.size.y/2+7)+offset,extra[i],px,Color(color,0.72),false,width-side-29,HORIZONTAL_ALIGNMENT_RIGHT)
 		register(Rect2(r.position,Vector2(r.size.x+12,pitch)),list[i])
 	opening.draw(self,cover_act,elapsed)
 	if opening.active():
 		widgets.clear()
 		return
-	var lang := Rect2(378,54,180,54)
+	var lang := Rect2(left+width-206,33,206,62) if mobile else Rect2(378,54,180,54)
 	var selected := focus==list.size()-1
 	var ink := DARK if selected else PAPER
 	facet(lang,PAPER if selected else Color("282e3a"),selected)
-	var globe := lang.position+Vector2(27,27)
+	var globe := lang.position+Vector2(31,31) if mobile else lang.position+Vector2(27,27)
 	draw_arc(globe,12,0,TAU,36,ink,1.6,true)
 	draw_line(globe-Vector2(12,0),globe+Vector2(12,0),ink,1.6,true)
 	draw_set_transform(globe,0,Vector2(0.46,1))
 	draw_arc(Vector2.ZERO,12,0,TAU,36,ink,2,true)
 	draw_set_transform(Vector2.ZERO)
-	Ink.center(self,globe+Vector2(69,0),Ui.Lang.NAMES[Ui.Lang.language],19,ink,true,102)
-	draw_polyline(PackedVector2Array([globe+Vector2(128,-6),globe+Vector2(134,0),globe+Vector2(128,6)]),ink,2,true)
+	Ink.center(self,lang.get_center()+Vector2(6,0),Ui.Lang.NAMES[Ui.Lang.language],22 if mobile else 19,ink,true,122 if mobile else 102)
+	var arrow := lang.get_center()+Vector2(lang.size.x/2-19,0)
+	draw_polyline(PackedVector2Array([arrow+Vector2(-6,-6),arrow,arrow+Vector2(-6,6)]),ink,2,true)
 	register(lang,"language")
 	if pad:
-		Ink.text(self,Vector2(76,705),"A   确认         B   返回         方向键   选择",16,Ink.MUTED,false,482)
+		Ink.text(self,Vector2(left,705),"A   确认         B   返回         方向键   选择",16,Ink.MUTED,false,482)
 
 func leave_panel() -> void:
 	draw_rect(Rect2(-1400,-900,4096,2700),Color(DARK,0.97))

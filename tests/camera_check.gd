@@ -68,6 +68,34 @@ func run() -> void:
 		g.follow.reset()
 		var portal := sample(Vector2(53,3.5),dt)
 		check(absf(portal.x-55.05)<0.01 and g.follow.speed.length()<0.001,"portal reset")
+	# A swap can cross several screens. The safety clamp must follow the
+	# destination, not pull the displayed camera directly to its edge.
+	g.enter(2,false)
+	for hz in [30,60,120]:
+		for quiet in [false,true]:
+			SettingsManager.reduced_motion = quiet
+			var dt := 1.0/float(hz)
+			var origin := Vector2(g.section.position.x+4,0.4)
+			g.roster.switch_to(1)
+			g.follow.reset()
+			var from := sample(origin,dt)
+			g.roster.switch_to(0)
+			var dest := origin+Vector2(63,8)
+			var prev := from
+			for i in hz:
+				var c := sample(dest,dt)
+				check(c.x>=prev.x-0.001 and c.x-prev.x<63*0.2,"continuous distant pan")
+				prev = c
+			check(absf(prev.x-dest.x-2.05)<0.1 and g.follow.pan_duration==0,"arrive at companion")
+			g.roster.switch_to(1)
+			for i in int(hz*0.15):
+				prev = sample(origin,dt)
+			g.roster.switch_to(0)
+			var back := sample(dest,dt)
+			check(back.distance_to(prev)<1.5,"interrupt from visible camera")
+			g.follow.reset()
+			check(sample(origin,dt).distance_to(from)<0.01,"room reset cancels pan")
+	SettingsManager.reduced_motion = false
 	# Measure composed offsets, including the parent sky, through one camera step.
 	g.enter(27,false)
 	g.camera.position.x = g.paper.reference_x
@@ -125,6 +153,18 @@ func run() -> void:
 	var edges := g.follow.limits(g,g.camera.size*root.get_visible_rect().size.aspect()/2)
 	check(is_equal_approx(sample(Vector2(base,0),0.016).x,edges.x),"shaft left stop")
 	check(is_equal_approx(sample(Vector2(base+32,0),0.016).x,edges.y),"shaft right stop")
+	g.roster.assemble(PackedInt32Array([0,1]),g.section.position,false)
+	g.follow.reset()
+	var low := sample(Vector2(base+16,0.4),0.016)
+	g.roster.switch_to(1)
+	var high_point := Vector2(base+16,18.5)
+	var prior_y := low.y
+	for i in 55:
+		var at := sample(high_point,1.0/60)
+		check(at.y>=prior_y-0.001 and at.y-prior_y<1.4,"vertical swap in shaft")
+		prior_y = at.y
+	var top := minf(high_point.y+1.25,g.section.upper_limit-g.camera.size/2)
+	check(absf(prior_y-top)<0.01,"upper landing respects shaft ceiling")
 	g.queue_free()
 	await process_frame
 	for ext in ["",".bak",".tmp"]:

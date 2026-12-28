@@ -10,7 +10,15 @@ var floor_level := 0.0
 var vertical_anchor := 0.0
 var look_down := 0.0
 
+# The spring tracks a moving destination while the displayed camera travels.
+# A second swap starts at the current displayed position, never at the old goal.
+var pan_from := Vector2.ZERO
+var pan_goal := Vector2.ZERO
+var pan_elapsed := 0.0
+var pan_duration := 0.0
+
 func reset() -> void:
+	pan_duration = 0.0
 	cut = true
 	look_down = 0.0
 	speed = Vector2.ZERO
@@ -72,7 +80,24 @@ func update(g: Main, dt: float) -> void:
 	var center := Vector2(cam.position.x,cam.position.y)
 	var switched := subject!=p
 	subject = p
-	if cut or absf(pos.x-center.x)>half*0.96 or (switched and (quiet or absf(pos.y-center.y)>framing*0.58)):
+	var gap := (pos-center).abs()
+	if switched and not cut and (pan_duration>0 or gap.x>half*0.54 or gap.y>framing*0.28):
+		pan_from = center
+		pan_elapsed = 0.0
+		var screens := (gap/Vector2(half*2,framing)).length()
+		pan_duration = clampf(0.19+0.22*sqrt(screens),0.23,0.63)
+		if quiet:
+			pan_duration *= 0.72
+		anchor = pos.x
+		floor_level = maxf(0.0,pos.y)
+		vertical_anchor = pos.y+1.25 if tower else 1.96+maxf(0.0,pos.y-0.45)*0.58
+		look_down = 0
+		ahead = 0
+		speed = Vector2.ZERO
+		pan_goal = Vector2(pos.x+2.05,vertical_anchor)
+	if pan_duration>0:
+		center = pan_goal
+	elif cut or (not switched and gap.x>half*0.96):
 		anchor = pos.x
 		floor_level = maxf(0.0,pos.y)
 		ahead = 0.0
@@ -128,4 +153,13 @@ func update(g: Main, dt: float) -> void:
 		speed.x = 0.0
 	if (free.y-center.y)*speed.y>0:
 		speed.y = 0.0
+	if pan_duration>0:
+		pan_goal = center
+		# Keep intermediate frames even after a long render stall.
+		pan_elapsed += minf(dt,pan_duration*0.16)
+		center = pan_from.lerp(pan_goal,smoothstep(0,pan_duration,pan_elapsed))
+		center.x = clampf(center.x,bounds.x,bounds.y)
+		center.y = clampf(center.y,1.96,max_y)
+		if pan_elapsed>=pan_duration:
+			pan_duration = 0.0
 	cam.position = Vector3(center.x,center.y,16)

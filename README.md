@@ -1,6 +1,6 @@
 # 方块主义 · 存在与连接
 
-[English](README.en.md) · 当前源码 **0.99.10** · Godot 4.8 · Windows x64 / Android ARM64
+[English](README.en.md) · 当前源码 **0.99.11** · Godot 4.8 · Windows x64 / Android ARM64
 
 <p align="center">
   <img src="icon.png" width="112" alt="方块主义图标">
@@ -37,8 +37,8 @@
 
 ## 下载与运行
 
-- **当前源码：** 0.99.10，处于持续迭代阶段。源代码已包含运行游戏所需的资源，不需要安装 Blender。
-- **历史发行包：** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) 当前提供的正式版本为 [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0)，是早期 Android 调试 APK，并非 0.99.10 的发行包。
+- **当前源码：** 0.99.11，处于持续迭代阶段。源代码已包含运行游戏所需的资源，不需要安装 Blender。
+- **历史发行包：** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) 当前提供的正式版本为 [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0)，是早期 Android 调试 APK，并非 0.99.11 的发行包。
 - **从源码运行最新版本：** 下载仓库或克隆后，用 Godot 4.8 标准版导入 [project.godot](project.godot)，完成首次导入后按 F5。游戏现有界面为中文。
 
 ```bash

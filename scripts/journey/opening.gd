@@ -108,7 +108,8 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 		g.draw_set_transform(Vector2.ZERO)
 	var stamp := smoothstep(0.51,0.97,motion)
 	# Slide clear of the ramp before lifting the type into the menu.
-	var base := Vector2(lerpf(452,68,smoothstep(1.32,1.96,motion)),lerpf(493,217,smoothstep(1.92,2.36,motion)))
+	var title_x: float = g.title_left()-8 if g.has_method("title_left") else 68.0
+	var base := Vector2(lerpf(452,title_x,smoothstep(1.32,1.96,motion)),lerpf(493,199 if OS.has_feature("mobile") else 217,smoothstep(1.92,2.36,motion)))
 	var title := Ui.Lang.text("方块主义")
 	var px := [94,72,75][Ui.Lang.language] as int
 	g.draw_string(Ui.TITLE,base,title,HORIZONTAL_ALIGNMENT_LEFT,500,px,Color(PAPER,stamp))
