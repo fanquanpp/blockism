@@ -28,7 +28,7 @@
 
 ## 保存与重试
 
-主线在进入下一段时记录，刻印即时保存。安全梁记录只在本段有效，召回全队会清空临时落点。三份本地存档使用 `user://city.cfg`、`city.cfg.1` 和 `city.cfg.2`，原存档默认在第一份。临时文件验证成功后再替换，保留可用备份。无法识别的新版文件保持只读。键位、声音、显示和触控偏好随切换带过去。
+主线在进入下一段时记录，拾取刻印时即时记录；0.99.4 起通过后台串行写入合并连续变更，在暂停、换档或退出前等待保存完成。安全梁记录只在本段有效，召回全队会清空临时落点。三份本地存档使用 `user://city.cfg`、`city.cfg.1` 和 `city.cfg.2`，原存档默认在第一份。临时文件验证成功后再替换，保留可用备份。无法识别的新版文件保持只读。键位、声音、显示和触控偏好随切换带过去。
 
 共鸣每组各抽一次短跑和一次长途联动。每两段选一枚回响，共三次，也可以保持原有手感。连续向前落地从第三次开始每次减 0.3 秒，失足加两秒。每日记录按 UTC 区分。独自挑战时按 10 Hz 记录位置，最多保留 30 分钟的身影。分别保留今日路线以及最近一次非每日路线的最佳身影。编码版本和路线码必须匹配。中途离开会结束本局。
 
@@ -48,9 +48,13 @@
 ```text
 godot --headless --import
 godot --headless --fixed-fps 60 --script tests/city_check.gd
+godot --headless --fixed-fps 60 --script tests/geometry_check.gd
+godot --headless --fixed-fps 60 --script tests/company_check.gd
+godot --headless --fixed-fps 60 --script tests/transition_check.gd
 godot --headless --fixed-fps 60 --script tests/interaction_check.gd
 godot --headless --fixed-fps 60 --script tests/traverse.gd
 godot --headless --fixed-fps 60 --script tests/relay_check.gd
+godot --resolution 1280x720 --fixed-fps 60 --script tests/opening_check.gd
 godot --resolution 1280x720 --fixed-fps 60 --script tests/menu_check.gd
 godot --resolution 1280x720 --fixed-fps 60 --script tests/guide_check.gd
 godot --resolution 1280x720 --fixed-fps 60 --script tests/route_screen_check.gd
@@ -63,6 +67,12 @@ godot --resolution 1280x720 --fixed-fps 30 --write-movie .shots/pov/run.avi --sc
 godot --headless --script tests/lan_check.gd -- host 47483
 godot --headless --script tests/lan_check.gd -- guest 47483
 ```
+
+## 0.99.9 的检查范围
+
+- `geometry_check.gd` 逐一检查已编排的场景、机关尺寸、支撑面、传送落点、刻印与悬铃净空、角色碰撞轮廓以及系线桥。白色菱形的尖端削平，橙色缺边方采用独立碰撞体，编辑器与运行时应使用同一接触和感应口径。
+- `company_check.gd` 检查当前分区阵容；`opening_check.gd` 检查开场跳过和输入隔离；`transition_check.gd` 检查进入各段及密集保存后的最新进度。
+- 以上是现有测试的用途，不是本次文档更新重新执行后的通过报告。跨设备联机、Android 真机触控、实体手柄和首次游玩体验仍应实测。
 
 ## 0.95 的验证边界
 

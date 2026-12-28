@@ -1,15 +1,97 @@
 # Blockism · Existence and Connection
 
-[简体中文](README.md) · Godot 4.8 · Windows x64 and Android ARM64
+[简体中文](README.md) · Current source **0.99.9** · Godot 4.8 · Windows x64 / Android ARM64
 
-Guide six geometric companions through a paper city. Jump from a teammate, invert gravity, trace an invisible outline, and leave a bridge for the next character. The campaign runs offline and has no purchases. The in-game interface is in Chinese.
+<p align="center">
+  <img src="icon.png" width="112" alt="Blockism icon">
+</p>
 
-![Paper city](docs/images/roof.jpg)
+A group of misdrawn geometric companions follows the paths they leave for one another through a paper city slowly losing its colour. Jump from a companion's head, reverse gravity, or trace the outline of someone you cannot see. Every shape is different; every shape can become someone else's path.
 
-Import [project.godot](project.godot) into the standard Godot 4.8 editor and press F5. Use A/D, Space, F and Q/E to move, jump, use an ability and switch companions. Hold Shift or RT to sprint with any companion independently of their abilities. The touch stick sprints automatically by default. Turn off auto-sprint in the touch settings to restore the separate button. Esc pauses or cancels. Leaving a run or closing the window requires confirmation. The keyboard settings cover actions, companion slots, alternate keys and shortcuts. Esc stays available for cancellation. Keys 1–6 default to red, yellow, blue, purple, white and orange. Only companions already present in the current section can be selected. R restores the scene's opening formation. B opens the illustrated field guide. The game also accepts gamepad and landscape touch input.
+**BLOCKISM** is a constructivist side-scrolling puzzle platformer about existence and connection, told through paper, geometry, colour and sound. The campaign is fully playable offline, with no accounts or in-app purchases. Keyboard, gamepad and landscape touch controls are supported. The in-game interface is currently in Chinese.
 
-The continuous campaign includes 108 connected sections. The guide covers six characters, 33 mechanisms and 108 journal entries. Old saves resume at the same named location.
+![A rooftop in the paper city](docs/images/roof.jpg)
 
-The third menu entry provides three save slots and optional eight-part runs with randomized terrain, temporary upgrades and personal shadows. The daily seed uses UTC. Two devices on a trusted LAN can race the same course over UDP 36429 with a private IPv4 address and a four-digit room code. A separate relay score combines the host's odd legs and guest's even legs once both finish. Picking up a seal gives the other player a one-use fall guard. Both players collecting it on the same leg earns a two-second relay discount. Each player controls a separate team and can continue offline after a disconnect.
+## Features
 
-[Engineering notes in Chinese](docs/development.md) · [License](LICENSE) · [Font license](assets/fonts/LICENSE.txt)
+- **Six companions** with distinct movement and abilities. Switch characters and cooperate to solve puzzles.
+- **108 connected sections** through the paper city, with 33 mechanisms and terrain types. Discover optional seals along the way.
+- **Illustrated field guide** with animated demonstrations of the companions and mechanisms, plus 108 journal entries. Seals reveal hidden lines in the journal.
+- **Eight-Fold Resonance** draws an eight-section challenge from existing terrain. Choose temporary perks three times during a run, and track adjusted time, seals, objectives and your longest landing chain.
+- **Daily and LAN challenges:** UTC-seeded daily routes, personal best shadows for matching runs, and local two-player races with cooperative fall guards. No public matchmaking service is required.
+
+## Six companions
+
+| Companion | Role | Ability and cooperation |
+| --- | --- | --- |
+| Red | Speed | Double-jump, horizontal dash and wall climb; use Yellow's head to reach high platforms, or dash above a spark line |
+| Yellow | Bounce | Bounce, charge and boost another companion's jump from its head |
+| Blue | Gravity | Reverse gravity between floor and ceiling, activate ceiling triggers and invert companions using still water |
+| Purple | Phase | Pass through thin walls, reveal hidden bridges and avoid scanning lights; become solid again to operate triggers |
+| White | Trace | Draw temporary bridges, solidify outlines and trace a phased companion so others can use it |
+| Orange | Tether | Attach, swing or pull moving platforms; a steady tether can support a companion as a bridge |
+
+Keys 1–6 correspond to the companions above. Only those already present in the current section can be selected. Seamless transitions preserve the active companion where possible; the story can introduce a new leader. Recall restores the section's initial formation.
+
+![The illustrated field guide](docs/images/guide.jpg)
+
+## Download and run
+
+- **Current source version:** 0.99.9, under ongoing development. The repository includes the resources needed to run the game; Blender is not required to play from source.
+- **Historical release:** [GitHub Releases](https://github.com/fanquanpp/blockism/releases) currently lists [v0.70.0](https://github.com/fanquanpp/blockism/releases/tag/v0.70.0), an earlier Android debug APK, not a packaged build of 0.99.9.
+- **Run the current source:** clone or download the repository, import [project.godot](project.godot) in the standard Godot 4.8 editor, let the initial import finish and press F5.
+
+```bash
+git clone https://github.com/fanquanpp/blockism.git
+cd blockism
+```
+
+Install export templates matching your editor version. For Windows and Android export tools, directories and signing, see the [engineering notes](docs/development.md). The source version and published binary release may differ; check the actual tag and release assets.
+
+## Controls
+
+| Action | Keyboard default | Gamepad default | Landscape touch |
+| --- | --- | --- | --- |
+| Move | A/D or Left/Right | Left stick or D-pad | Horizontal stick |
+| Jump / invert gravity | Space, W or Up | A | Main action button |
+| Ability | F | X | Secondary action button |
+| Sprint (all companions) | Hold Shift | Hold RT | Push the stick fully to sprint; lightly to walk |
+| Switch companion | Q/E or 1–6 | LB/RB | Companion cards |
+| Recall party | R | Y | Return arrow |
+| Pause / cancel | Esc | Start | Pause icon |
+| Field guide | B | Back | Book icon |
+
+- Tap jump for a short leap; hold for a higher leap. Red can climb walls and dash horizontally, in the direction of movement or facing when stationary. Its aerial dash recovers on landing.
+- All companions can sprint and use wind tracks; the wind effect belongs to the character who stepped on the track and resets on recall or a new section.
+- Slide from jump toward the secondary touch button to chain a dash. Disable auto-sprint in the touch layout settings to restore the dedicated sprint button.
+- Keyboard bindings, alternate keys, shortcuts, gamepad actions and stick dead zones are configurable. Each touch control can be moved and resized independently; changes are saved automatically.
+- Reduced motion, high contrast and always-visible hidden bridges are separate options. Subtitles and first-encounter hints appear along the bottom; select a hint to open a matching guide animation.
+- Falls return a companion to the last safe beam. Recall resets the current section's mechanisms. The campaign saves when paused or backgrounded, resuming at the current section's entrance. Leaving requires confirmation. Challenge and multiplayer runs cannot be resumed mid-run.
+
+## Eight-Fold Resonance and daily runs
+
+Each of four groups supplies a short sprint and a longer cooperative section. After every two sections, choose one of three offered perks from a pool of 13, or keep the original movement. Perks last only for that run; land in quick succession, collect seals and satisfy section objectives to reduce adjusted time, while falls incur a penalty. Objectives include a clean section, collecting the seal or chaining three jumps; the normal objective bonus is 1.5 seconds.
+
+Journey Options provides random runs, a daily route and route-code entry. Daily routes use the UTC date. Solo players can race the best shadow for a matching route where a compatible local recording exists. Three local save slots keep campaign progress, seals and challenge records separate.
+
+### Local multiplayer
+
+- Run the same game version on two devices on a trusted LAN. Open Journey Options → LAN Race.
+- The host creates a room; the guest enters the host's private IPv4 address and four-digit room code. The game uses UDP 36429.
+- Both players share the route and countdown but control separate teams and solve their own puzzles; the other player appears as a translucent shadow.
+- Picking up a seal sends the other player a guard that reveals hidden bridges and cancels one fall penalty. Offering a guard to one another on the same leg reduces relay time by another two seconds.
+- Once both finish, a relay score combines the host's odd legs and the guest's even legs. A disconnected player can continue alone. Pausing and selecting perks still count toward multiplayer time.
+
+## Current version
+
+0.99.9 refines White and Orange's collision shapes, contact surfaces and sensor outlines; adjusts obstructed seals and chimes; and improves tether bridges, bellows, timed bridges and interaction feedback. A whole-route geometry audit was added:
+
+```text
+godot --headless --fixed-fps 60 --script tests/geometry_check.gd
+```
+
+[Changelog (Chinese)](CHANGELOG.md) · [Development, export and validation notes (Chinese)](docs/development.md) · [Future gameplay design proposal (Chinese)](https://github.com/fanquanpp/blockism/issues/1)
+
+## License
+
+The software and associated documentation are available under the [MIT License](LICENSE). The third-party Noto Sans SC font is separately licensed under the [SIL Open Font License 1.1](assets/fonts/LICENSE.txt); refer to the individual license files.
