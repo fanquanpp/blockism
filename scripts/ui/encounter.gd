@@ -41,11 +41,20 @@ var life := 0.0
 var last: CityPiece
 var delay := 0.0
 
+func superseded(g: Main, part: CityPiece) -> bool:
+	if part.kind=="mark":
+		return g.expedition.seals.has(g.index) if g.expedition.active else g.settings.cfg.has_section_key("marks",str(g.index))
+	if part.kind=="lift" and not part.enabled:
+		for pin in g.section.pieces:
+			if pin.kind=="rope" and absf(pin.position.y-part.position.y)<0.05 and absf(pin.midpoint().x-part.global_position.x-part.width)<0.65:
+				return true
+	return part.kind in ["eye","wall","door","catch"] and part.lit
+
 func tick(g: Main, dt: float) -> void:
 	if not g.section or not g.settings.option("notes"):
 		clear()
 		return
-	if focus and focus.get_parent()!=g.section:
+	if focus and (focus.get_parent()!=g.section or superseded(g,focus)):
 		clear()
 	delay -= dt
 	life -= dt
@@ -64,9 +73,11 @@ func tick(g: Main, dt: float) -> void:
 		return
 	var score := 100.0
 	for part in g.section.pieces:
-		if not TIPS.has(part.kind) or (part.kind=="floor" and part.position.y>4.0):
+		if not TIPS.has(part.kind) or superseded(g,part) or (part.kind=="floor" and part.position.y>4.0):
 			continue
 		var gap := part.global_position.x-player.position.x
+		if part.kind=="rope" and player.index==5 and not part.lit:
+			gap = maxf(0,gap-4.5) if gap>0 else gap
 		if gap>7.4 or gap+part.width< -0.5:
 			continue
 		var known := g.settings.cfg.has_section_key("learned",part.kind)
@@ -117,6 +128,8 @@ func draw(ui, bounds: Rect2, subtitle: Rect2) -> void:
 		point.x+=focus.sweep_offset()*game.paper.scale_px
 	elif focus.kind in ["ghost","chime","mark","gravity"]:
 		point.y-=game.paper.scale_px*focus.height/2
+	elif focus.kind=="rope":
+		point.y-=33
 	elif focus.kind in CityPiece.INLAYS:
 		point.y+=game.paper.scale_px*0.2
 	if point.distance_to(game.paper.screen(game.roster.leader().position))<32:

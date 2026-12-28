@@ -105,7 +105,7 @@ circuit = "north"
 pigment = 2
 
 [node name="13_chime" type="Node3D" parent="."]
-position = Vector3(44, 4.75, 0)
+position = Vector3(44, 4.29, 0)
 script = ExtResource("piece")
 kind = "chime"
 width = 2

@@ -30,6 +30,7 @@ var world_mask := 1
 
 
 var shrink := 1.0
+var extent := Vector3.ZERO
 
 var facing := 1.0
 var skiing := false
@@ -76,15 +77,47 @@ func _ready() -> void:
 	gravity_dir = def.gravity_dir
 	up_direction = Vector3.UP * gravity_dir
 	_climb_budget = MovementTuning.I.climb_units * Geometries.UNIT_PX
-	var extent := Vector3(def.size.x, def.size.y, def.size.x) / Geometries.UNIT_PX
-	$CollisionShape3D.shape.size = extent
+	extent = Vector3(def.size.x, def.size.y, def.size.x) / Geometries.UNIT_PX
+	_build_hull($CollisionShape3D)
 	body.mesh = def.model
 	$Trail.color = def.color
 	_process(0)
 
 
+func _build_hull(main: CollisionShape3D) -> void:
+	match def.shape:
+		GeometryDef.Shape.DIAMOND:
+			# Small flats keep floor and teammate normals stable at the four tips.
+			var hull := ConvexPolygonShape3D.new()
+			var vertices := PackedVector3Array()
+			for side in [-0.5,0.5]:
+				for sign_x in [-1,1]:
+					for sign_y in [-1,1]:
+						vertices.append(extent*Vector3(0.5*sign_x,GeometryDef.TIP_HALF*sign_y,side))
+						vertices.append(extent*Vector3(GeometryDef.TIP_HALF*sign_x,0.5*sign_y,side))
+			hull.points = vertices
+			hull.margin = 0.001
+			main.shape = hull
+		GeometryDef.Shape.NOTCHED:
+			# The mesh spans [-.5,.1] at the waist and full width on the two arms.
+			var arm_w := 0.5-GeometryDef.NOTCH_X
+			var arm_h := 0.5-GeometryDef.NOTCH_Y
+			main.shape.size = extent*Vector3(1-arm_w,1,1)
+			main.position.x = -extent.x*arm_w/2
+			for side in [-1,1]:
+				var arm := CollisionShape3D.new()
+				var box := BoxShape3D.new()
+				box.size = extent*Vector3(arm_w,arm_h,1)
+				arm.shape = box
+				arm.position = extent*Vector3((1-arm_w)/2,(1-arm_h)/2*side,0)
+				add_child(arm)
+		_:
+			main.shape.size = extent
+
 func _process(_delta: float) -> void:
-	body.scale = $CollisionShape3D.shape.size * Vector3(_squash_x, _squash_y, _squash_x) * shrink
+	body.scale = extent * Vector3(_squash_x, _squash_y, _squash_x) * shrink
+	# Anchor squash to the supporting face, including inverted gravity.
+	body.position.y = (body.scale.y-def.height_units())*0.5*gravity_dir if is_on_floor() else 0.0
 	body.transparency = 1.0 - focus_alpha * opacity * (0.34 if hidden_body() else 1.0)
 	$Trail.emitting = not SettingsManager.reduced_motion and not dying \
 		and absf(velocity.x) > MovementTuning.I.run_speed * 0.012
@@ -414,8 +447,8 @@ func _standing_on_player() -> bool:
 	return false
 
 func _squash(sx: float, sy: float) -> void:
-	_squash_x = sx
-	_squash_y = sy
+	_squash_x = 1.0 if SettingsManager.reduced_motion else lerpf(1.0,sx,0.55)
+	_squash_y = 1.0 if SettingsManager.reduced_motion else lerpf(1.0,sy,0.55)
 
 
 # Godot builds a new array on every get_collision_exceptions() call.

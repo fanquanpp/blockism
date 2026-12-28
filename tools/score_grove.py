@@ -116,7 +116,7 @@ s.plate(57.7,0,"silk",2)
 s.gate(59.5,"silk")
 s.edges((17,0,22),(32.3,0,37.6),kind="lift",link="east")
 s.edges((46,0,54),(60,0,68),kind="lift",link="foam")
-s.finish(72.5,5.2,"0 m9.8 1 m8.1 2 m6.4 flip m25 flip "
+s.finish(72.5,4.84,"0 m9.8 1 m8.1 2 m6.4 flip m25 flip "
          "m30 flip m40 flip m44 flip m55.5 flip m58.6 flip m70.6 flip end")
 
 # 02. Two suspended red bells over a sunken channel, then a handover to yellow
@@ -291,7 +291,7 @@ s.up(10,"interval",5.7,True)
 s.plate(7.8,0,"interval",0,True)
 s.gate(12.4,"interval")
 s.edges((13.3,0,21),kind="lift",link="interval")
-s.ring(18.3,5.35,"flute",2,"A4")
+s.ring(18.3,5.07,"flute",2,"A4")
 s.gate(24.7,"flute")
 s.score("pipe",(28,0,"D4"),(33.9,1.4,"F4"),(41.8,0,"D4"))
 s.gate(44.3,"pipe")
@@ -335,7 +335,7 @@ s = Grove(9, 96, [2,1,0], "第四个座位", "无名乐池",
 s.edges((0,0,21.5),(30,0,43),(46,1.35,51.7),(53.4,0.7,59.4),(61.1,0,68.1),
         (79.4,0.3,84.7),(87.6,0,96))
 s.roof(0,13.8)
-s.ring(10.8,5.35,"trio",2,"E4")
+s.ring(10.8,5.07,"trio",2,"E4")
 s.ring(8.1,0.8,"trio",1,"D4")
 s.ring(15.55,2.95,"trio",0,"C4")
 s.edges((13.8,2.4,17.3),(18.1,3.75,21.1),kind="thin")

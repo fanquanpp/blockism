@@ -241,7 +241,7 @@ s.pad(39,0,"field",2)
 s.gate(41.4,"field")
 s.ring(47.5,"long",6.1)
 s.gate(51.3,"long")
-s.mark(63.4,4.72)
+s.mark(63.4,4.26)
 s.write("2 m5 flip m16.5 flip m22 flip m33.8 flip m40 flip m52.1 flip m54.9 flip m64 flip end")
 
 # The first ring opens a horizontal switchback. Red's low task is visible
@@ -253,7 +253,7 @@ s.ground((0,0,7),(23.5,0,30),(31,1.5,35),(36.5,2.3,40),(42,0,53.5),
          (55,2.8,59.7),(62.7,0,70))
 s.ceiling(0,26.6)
 for x in [8.7,18.1]:
-    s.put("chime",x,5,1.4,0.85,pigment=2,circuit="wire")
+    s.put("chime",x,4.8,1.4,0.85,pigment=2,circuit="wire")
 s.tiles("wire",(7,0,12),(13.5,0.65,17.7),(19.4,0.9,23.5))
 s.gate(25.6,"wire")
 s.slips((12,2.5,15.6),(16.1,3.3,18.1),(39.1,4.1,41.5))

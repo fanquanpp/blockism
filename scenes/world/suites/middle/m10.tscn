@@ -81,7 +81,7 @@ width = 4.8
 height = 0.52
 
 [node name="11_chime" type="Node3D" parent="."]
-position = Vector3(8, 5, 0)
+position = Vector3(8, 4.68, 0)
 script = ExtResource("piece")
 kind = "chime"
 width = 1.65
@@ -92,7 +92,7 @@ pigment = 2
 instruction = "蓝倒挂走过两枚蓝铃。同一扇门，下面还有两枚紫铃。"
 
 [node name="12_chime" type="Node3D" parent="."]
-position = Vector3(17.3, 5, 0)
+position = Vector3(17.3, 4.68, 0)
 script = ExtResource("piece")
 kind = "chime"
 width = 1.6

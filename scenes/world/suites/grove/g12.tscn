@@ -67,7 +67,7 @@ width = 13.8
 height = 0.53
 
 [node name="chime_09" type="Node3D" parent="."]
-position = Vector3(10.14, 4.85, 0)
+position = Vector3(10.14, 4.57, 0)
 script = ExtResource("piece")
 kind = "chime"
 width = 1.32

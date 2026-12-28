@@ -6,6 +6,10 @@ enum Shape { SQUARE, RECT, DIAMOND, NOTCHED }
 
 
 const MAX_JUMPS := 2
+# Fractions of full mesh size, measured from the centred local origin.
+const TIP_HALF := 0.08
+const NOTCH_X := 0.1
+const NOTCH_Y := 0.18
 
 
 @export var index: int = 0
@@ -53,6 +57,9 @@ static func jump_v_for(units: float) -> float:
 func bottom_units() -> float:
 	return size.x / Geometries.UNIT_PX
 
+
+func sole_half() -> float:
+	return bottom_units()*(TIP_HALF if shape==Shape.DIAMOND else 0.5)
 
 func height_units() -> float:
 	return size.y / Geometries.UNIT_PX

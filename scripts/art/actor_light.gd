@@ -28,18 +28,26 @@ func footing(game: Main, p: Player, foot: Vector3) -> Vector3:
 	for id in game.nearby():
 		var strip: CitySection = game.city.get_child(id)
 		for part in strip.pieces:
-			if not part.enabled or not part.collider or part.kind in ["door","wall"]:
-				continue
-			if part.kind in CityPiece.THIN and (p.gravity_dir<0 or (part.pigment>=0 and part.pigment!=p.index)):
-				continue
-			var surface := part.get_global_transform_interpolated().origin if part.kind=="mover" else part.global_position
-			var left := surface.x
-			if foot.x<left or foot.x>left+part.width:
-				continue
-			var y := surface.y-(part.height if p.gravity_dir<0 else 0.0)
-			var gap := (foot.y-y)*p.gravity_dir
-			if gap>= -0.065 and gap<best.x:
-				best=Vector3(maxf(0,gap),left,left+part.width)
+			if part.collider and part.enabled and part.kind not in ["door","wall"]:
+				best = project_face(part,p,foot,best)
+	for part in game.abilities.trails:
+		best = project_face(part,p,foot,best)
+	if game.abilities.line and game.abilities.line.enabled:
+		best = project_face(game.abilities.line,p,foot,best)
+	return best
+
+func project_face(part: CityPiece, p: Player, foot: Vector3, best: Vector3) -> Vector3:
+	var surface := part.get_global_transform_interpolated().origin if part.kind=="mover" else part.global_position
+	var left := surface.x
+	var reach := p.def.size.x*0.005
+	if foot.x+reach<=left or foot.x-reach>=left+part.width:
+		return best
+	if part.kind in CityPiece.THIN and (p.gravity_dir<0 or p.passages.has(part.collider) or (part.pigment>=0 and part.pigment!=p.index)):
+		return best
+	var y := surface.y-(part.height if p.gravity_dir<0 else 0.0)
+	var gap := (foot.y-y)*p.gravity_dir
+	if gap>=-0.055 and gap<best.x:
+		return Vector3(maxf(0,gap),left,left+part.width)
 	return best
 
 func draw(g, p: Player, pos: Vector2, half: Vector2, sun: Vector2) -> void:
@@ -57,7 +65,7 @@ func draw(g, p: Player, pos: Vector2, half: Vector2, sun: Vector2) -> void:
 		if g.quality>0:
 			pool(g,pos+Vector2(offset*7,6*gravity)*unit,shape*1.86,Color(NIGHT,0.62))
 			var drop := Vector2(offset*3.4,3.2*gravity)*unit
-			var cast := Rect2(pos+drop-shape,shape*2)
+			var cast := Rect2(pos+drop-shape-Vector2(0,p.body.position.y*px),shape*2)
 			var ink := Color(NIGHT,0.58*p.focus_alpha*p.opacity)
 			if p.def.shape in [GeometryDef.Shape.DIAMOND,GeometryDef.Shape.NOTCHED]:
 				g.draw_texture_rect(Ink.asset(p.def.slug+"_print"),cast,false,ink)
@@ -71,15 +79,20 @@ func draw(g, p: Player, pos: Vector2, half: Vector2, sun: Vector2) -> void:
 			var x := pos.x+offset*px*minf(plane.x*0.16,0.44)
 			var left: float = plane.y*px+g.offset.x
 			var right: float = plane.z*px+g.offset.x
-			var center := Vector2(clampf(x,left,right),floor_at.y+gravity*(plane.x*px+2*unit))
-			var width := minf(half.x*(1.55+plane.x*0.17),minf(center.x-left,right-center.x))
+			var radius := half.x*(1.55+plane.x*0.17)
+			var lo := maxf(x-radius,left)
+			var hi := minf(x+radius,right)
+			var center := Vector2((lo+hi)/2,floor_at.y+gravity*(plane.x*px+2*unit))
+			var width := (hi-lo)/2
 			if width>1.0:
 				pool(g,center,Vector2(width,unit*(6+plane.x*2.6)),Color(NIGHT,0.94*weight))
-			if p.is_on_floor() or p.rider_of:
-				var sole := 0.47 if p.def.shape==GeometryDef.Shape.DIAMOND else 1.1
-				var shine := minf(half.x*sole,minf(pos.x-left,right-pos.x))
+			if plane.x<0.065 and (p.is_on_floor() or p.rider_of):
+				var sole := p.def.sole_half()*px
+				var first := maxf(left,pos.x-sole)
+				var last := minf(right,pos.x+sole)
+				var shine := (last-first)/2
 				if shine>1:
-					var edge := Vector2(pos.x,center.y-gravity*unit)
+					var edge := Vector2((first+last)/2,center.y-gravity*unit)
 					g.draw_line(edge-Vector2(shine,0),edge+Vector2(shine,0),Color(NIGHT,0.9),4*unit,true)
 					g.draw_line(edge-Vector2(shine*0.85,0),edge+Vector2(shine*0.85,0),dye,2*unit,true)
 				var u := (now-p.last_touch)/0.26

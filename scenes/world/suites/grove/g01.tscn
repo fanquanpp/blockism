@@ -232,7 +232,7 @@ height = 0.17
 circuit = "foam"
 
 [node name="mark_28" type="Node3D" parent="."]
-position = Vector3(72.28, 5.4, 0)
+position = Vector3(72.28, 5.04, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44

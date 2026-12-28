@@ -148,7 +148,7 @@ func _draw() -> void:
 					for side in 2:
 						var base := at+Vector2(item.width/2+side*item.travel.x,-side*item.travel.y)*scale_px
 						if base.x> -100 and base.x<extent.x+100:
-							Inlays.arch(self,base,scale_px,0 if quiet else game.city_time,Ink.MINT if side else Ink.GOLD,open,false,side==1,burst)
+							Inlays.arch(self,base,scale_px,0 if quiet else game.city_time,Ink.MINT if side else Ink.GOLD,open,false,side==1,burst,item)
 					continue
 				var pad := 100.0 + (absf(item.travel.x)*scale_px if item.kind=="eye" else 0.0)
 				if at.x > extent.x+pad or at.x+item.width*scale_px < -pad:
@@ -167,9 +167,18 @@ func _draw() -> void:
 	if game.abilities.anchor:
 		var a := screen(game.abilities.owner.position)
 		var b := screen(game.abilities.anchor.midpoint())
-		if game.abilities.line:
-			a.y = b.y
-		draw_line(a,b,Color("ff9038"),4 if a.distance_to(b)<7.6*scale_px else 2,true)
+		var line := game.abilities.line
+		if line:
+			a = screen(line.global_position)
+			b = a+Vector2(line.width*scale_px,0)
+			if line.enabled:
+				draw_rect(Rect2(a,Vector2(b.x-a.x,line.height*scale_px)),Color("ff9038",0.72))
+				draw_line(a,b,PAPER,2,true)
+			else:
+				Ink.dash(self,a,b,Color(Ink.GOLD,0.64),2)
+			draw_circle(b,4,Ink.GOLD)
+		else:
+			draw_line(a,b,Color("ff9038"),4 if a.distance_to(b)<(game.abilities.reach()-0.4)*scale_px else 2,true)
 		draw_circle(a,5,Ink.GOLD)
 	if game.echo_life > 0 and game.settings.option("echo") and game.echo.size() > 2:
 		var path := PackedVector2Array()
@@ -222,8 +231,16 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 		c = Geometries.get_def(item.pigment).color.lightened(0.27)
 	if item.sparked>=0 and not quiet:
 		var u := clampf((game.city_time-item.sparked)/0.77,0,1)
-		if u<1 and item.kind!="floor":
-			var root := mid+Vector2(0,h-60 if item.kind in ["wall","door"] else -37)
+		if u<1 and item.kind not in ["floor","fold"]:
+			var root := mid
+			if item.kind in ["mark","chime","ghost","gravity"]:
+				root.y -= h/2
+			elif item.kind=="eye":
+				root.y -= h
+			elif item.kind=="catch":
+				root = screen(item.catch_center())
+			elif item.kind in ["wall","door"]:
+				root.y += h-60
 			draw_arc(root,20+u*64,0,TAU,48,Color(Ink.MINT,(1-u)*0.68),2,true)
 			for i in 9:
 				var ray := Vector2.from_angle(TAU/9*i+u*0.45)
@@ -232,7 +249,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 	match item.kind:
 		"chime","ghost":
 			var glyph := mid-Vector2(0,h*0.5)
-			var tone := Ink.MINT if item.lit else Ink.GOLD
+			var tone := Ink.MINT if item.lit else (c if item.pigment>=0 else Ink.GOLD)
 			var path := PackedVector2Array()
 			for dir in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
 				path.append(glyph+dir*r.size/2)
@@ -240,6 +257,8 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			draw_polyline(path,tone,1.8,true)
 			var icon := minf(minf(w,h)*0.62,42)
 			Ink.stamp(self,item.kind,glyph,icon,tone.lightened(0.22))
+			if item.pigment>=0 and not item.lit:
+				Ink.actor(self,item.pigment,glyph+Vector2(w*0.28,h*0.26),minf(icon*0.65,24))
 		"floor","mover":
 			if not game.devices.veiled or high:
 				if quality>0 and not high:
@@ -253,23 +272,42 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				Ink.dash(self,at,at+Vector2(w,0),PAPER)
 			if item.kind == "mover":
 				var origin := screen(item.get_parent().position+item.base)+r.size*0.5
-				Ink.dash(self,origin,origin + Vector2(item.travel.x,-item.travel.y)*scale_px,Color(PAPER,0.5))
+				var far := origin + Vector2(item.travel.x,-item.travel.y)*scale_px
+				Ink.dash(self,origin,far,Color(PAPER,0.5))
+				for stop in [origin,far]:
+					draw_circle(stop,4,Color(PAPER,0.75),false,1.5,true)
 				Ink.stamp(self,"mover",mid+Vector2(0,h/2),22)
 		"thin","memory","trace","pigment","lift","timed","cinder":
 			var visibility := 1.0
 			if item.kind == "memory" and not (game.devices.insight or high or game.settings.option("reveal")):
 				visibility = [0.14,0.22,0.32,0.48,0.48,0.74,0.74,0.74,0.92][mini(game.section.mistakes,8)]
+			var actor := game.roster.leader()
+			var rope := game.abilities.line
+			if item.kind=="lift" and not item.enabled and rope and absf(rope.global_position.y-item.global_position.y)<0.055 and rope.global_position.x<=item.global_position.x and rope.global_position.x+rope.width>=item.global_position.x+item.width:
+				return
+			var accepts := actor and not actor.hidden_body() and actor.gravity_dir>0 and (item.pigment<0 or actor.index==item.pigment)
 			if item.kind in ["trace","cinder"] and not item.lit and item.timer < 1 and not quiet:
-				visibility = 0.7 + sin(game.clock * 20) * 0.27
+				visibility = 0.83 + sin(game.clock * 8) * 0.13
 			if item.enabled:
-				draw_rect(r,Color(c,visibility*0.54))
-				draw_line(at,at+Vector2(w,0),Color(PAPER,visibility),4,true)
+				draw_rect(r,Color(c,visibility*(0.54 if accepts else 0.19)))
+				if accepts:
+					draw_line(at,at+Vector2(w,0),Color(PAPER,visibility),4,true)
+				else:
+					Ink.dash(self,at,at+Vector2(w,0),Color(c,visibility),2.5)
 				if item.kind in ["trace","cinder"] and not item.lit:
 					draw_rect(Rect2(at,Vector2(w*item.timer/(6 if item.kind=="cinder" else (8 if game.expedition.has(7) else 4)),5)),Ink.GOLD)
 				if item.kind == "timed":
-					draw_rect(Rect2(at,Vector2(w*(1-item.progress/(0.85 if game.expedition.has(2) else 0.7)),4)),Ink.GOLD)
+					var fraction := clampf(1-item.progress/(0.85 if game.expedition.has(2) else 0.7),0,1)
+					draw_rect(Rect2(at,Vector2(w*fraction,4)),Ink.GOLD if fraction>0.2 else PrintArt.RED)
 			else:
-				Ink.dash(self,at,at+Vector2(w,0),Color(PAPER,0.65))
+				Ink.dash(self,at,at+Vector2(w,0),Color(PAPER,0.52))
+				if item.kind=="timed":
+					var threshold := 0.85 if game.expedition.has(2) else 0.7
+					var remaining := clampf((1-item.progress)/(1-threshold),0,1)
+					draw_line(at,at+Vector2(w*(1-remaining),0),Color(Ink.MINT,0.8),2)
+				elif item.kind=="trace" and actor and actor.index==4 and game.abilities.distance(actor,item)<=game.abilities.brush():
+					draw_line(at,at+Vector2(0,9),Ink.MINT,2)
+					draw_line(at+Vector2(w,0),at+Vector2(w,9),Ink.MINT,2)
 			if item.kind=="cinder":
 				signage(mid+Vector2(0,27),"cinder",c)
 				Ink.actor(self,5,mid-Vector2(0,39),33)
@@ -323,9 +361,11 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 					if item.circuit in ["boost","gift"]:
 						signage(mid+Vector2(0,h-119),"jump",Ink.GOLD)
 			else:
-				var lift := 1.0 if quiet else smoothstep(0.0,0.52,game.city_time-item.sparked)
+				var lift := 1.0 if quiet else smoothstep(0.0,0.28,game.city_time-item.sparked)
 				if lift<1:
-					draw_rect(Rect2(at,Vector2(w,h*(1-lift))),Color(Ink.MINT,0.56*(1-lift)))
+					# The middle is traversable from the instant the lock opens.
+					for edge in [at,at+Vector2(w,0)]:
+						draw_line(edge,edge+Vector2(0,h*(1-lift)),Color(Ink.MINT,1-lift),2,true)
 				draw_rect(Rect2(at+Vector2(0,h),Vector2(w,5)),Ink.MINT)
 				var foot := mid+Vector2(0,h)
 				for j in 6:
@@ -334,6 +374,9 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 					draw_line(mote,mote+Vector2(0,-7),Color(Ink.MINT,(1-fade)*0.7),1.8)
 		"pad","keys","ice","speed","water","stamp","scale","relay","bellows":
 			Inlays.tile(self,item,at,scale_px,c,0.0 if quiet else game.city_time,idx==33)
+			if item.kind=="water" and game.roster.leader().index==2 and game.abilities.nearest(game.roster.leader(),["water"],2.4)==item:
+				draw_line(at,at+Vector2(w,0),Ink.MINT,3,true)
+				Ink.stamp(self,"tide",mid-Vector2(0,25),24,Ink.MINT)
 		"negative":
 			var tone := Ink.MINT if item.lit else (PAPER if item.occupants else c)
 			var frame_h := scale_px*(Geometries.get_def(item.pigment).height_units()+0.08) if item.pigment>=0 else scale_px
@@ -362,23 +405,30 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			elif item.kind=="rope":
 				lock.y -= 33
 				draw_line(mid,lock,Ink.GOLD,2.5,true)
-			signage(lock,item.kind,Ink.MINT if item.lit or item.occupants else Ink.GOLD)
+			var linked := game.abilities.anchor==item
+			var can_link := item.kind!="gravity" and game.roster.leader().index==5 and not game.abilities.owner and game.abilities.nearest(game.roster.leader(),["rope","swing","knot"],game.abilities.reach())==item
+			signage(lock,item.kind,Ink.MINT if linked or item.lit or item.occupants else Ink.GOLD)
+			if can_link:
+				for side in [-1,1]:
+					var pin := lock+Vector2(side*26,0)
+					draw_polyline(PackedVector2Array([pin+Vector2(side*6,-6),pin,pin+Vector2(side*6,6)]),PAPER,2,true)
 		"mark":
 			if not (game.expedition.seals.has(idx) if game.expedition.active else game.settings.cfg.has_section_key("marks",str(idx))):
 				var pulse := 0.0 if quiet else sin(game.clock*2)
 				Scan.seal_print(self,mid-Vector2(0,h/2),r.size/2,pulse)
 		"catch":
 			if item.order>game.devices.lights+1:
-				Ink.dash(self,mid-Vector2(36,0),mid+Vector2(36,0),Color(Ink.GOLD,0.64))
+				Ink.dash(self,at,at+Vector2(w,0),Color(Ink.GOLD,0.64))
 			elif not item.lit:
-				var d := mid - Vector2(0,scale_px*(1.02+4.8*(1-item.progress*item.progress)))
+				var d := screen(item.catch_center())
 				if d.y<60:
 					Ink.stamp(self,"fall",Vector2(mid.x,85),38,Ink.GOLD)
-				draw_circle(d,37,Color(Ink.GOLD,0.1),true,-1,true)
+				draw_circle(d,scale_px*0.47,Color(Ink.GOLD,0.1),true,-1,true)
 				Ink.dash(self,mid,d,Color(PAPER,0.5))
-				draw_circle(d,22,Color(Ink.GOLD,0.24))
-				draw_circle(d,10,PAPER)
-				draw_line(mid-Vector2(42,0),mid+Vector2(42,0),Ink.GOLD,6)
+				draw_circle(d,scale_px*CityPiece.CATCH_RADIUS,Color(Ink.GOLD,0.24))
+				draw_arc(d,scale_px*CityPiece.CATCH_RADIUS,0,TAU,28,Ink.GOLD if item.progress>=CityPiece.CATCH_START else Ink.MUTED,1.6,true)
+				draw_circle(d,scale_px*0.14,PAPER)
+				draw_line(at,at+Vector2(w,0),Ink.GOLD,5)
 			else:
 				Ink.stamp(self,"catch",mid-Vector2(0,68),48,Ink.MINT)
 

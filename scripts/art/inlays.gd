@@ -7,6 +7,14 @@ const CUT := Color("080e19")
 static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t: float, finale: bool) -> void:
 	var w := k.width*70.0
 	var active := k.lit or k.occupants!=0
+	# A persistent solved circuit is not a held pressure plate.
+	if k.kind in ["relay","scale","stamp","ice","speed"]:
+		active = k.occupants!=0
+	var refill := 1.0
+	if k.kind=="bellows" and Main.I and Main.I.roster.leader():
+		var times: Dictionary = Main.I.devices.launch_times.get(k,{})
+		refill = clampf((Main.I.city_time-times.get(Main.I.roster.leader().index,-2.0))/1.6,0,1)
+		active = refill>=1
 	var ink := Ink.MINT if active else (Ink.BLUE if k.kind in ["ice","speed","water"] else c)
 	var h := 37.0 if k.kind=="water" else 28.0
 	var center := Vector2(w/2,h/2)
@@ -55,13 +63,16 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 				var total := maxi(2,k.order)
 				for j in total:
 					g.draw_rect(Rect2(6+j*(w-12)/total,h-5,(w-12)/total-2,3),Ink.MINT if k.progress*total>j else Ink.MUTED)
+	if refill<1:
+		g.draw_rect(Rect2(4,3,w-8,3),CUT)
+		g.draw_rect(Rect2(4,3,(w-8)*refill,3),Ink.GOLD)
 	if active:
 		g.draw_rect(Rect2(4,3,w-8,3),Color(W,0.75))
 	g.draw_set_transform(Vector2.ZERO)
 
-static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, opened: bool, final_gate: bool, exit_side: bool, burst: float) -> void:
-	var r := 51.0 if final_gate else 46.0
-	var h := 213.0 if final_gate else 152.0
+static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, opened: bool, final_gate: bool, exit_side: bool, burst: float, piece: CityPiece = null) -> void:
+	var r := piece.width*35.0 if piece else (51.0 if final_gate else 46.0)
+	var h := piece.height*70.0 if piece else (213.0 if final_gate else 152.0)
 	var dye := color if opened else Ink.MUTED
 	g.draw_set_transform(base,0,Vector2.ONE*unit/70)
 	var outline := PackedVector2Array([Vector2(-r,0),Vector2(-r,35-h),Vector2(0,-h),Vector2(r,35-h),Vector2(r,0)])
@@ -88,9 +99,14 @@ static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, 
 		var a := 24-j*7
 		g.draw_polyline(PackedVector2Array([pivot+Vector2(-a,0),pivot+Vector2(0,-a),pivot+Vector2(a,0),pivot+Vector2(0,a),pivot+Vector2(-a,0)]),dye,2,true)
 	Ink.stamp(g,"mark" if final_gate else ("fold" if opened else "door"),pivot,23,W)
+	if exit_side:
+		for side in [-1,1]:
+			g.draw_line(Vector2(side*7,-8),Vector2(side*20,-8),Color(W,0.8),2,true)
 	if not exit_side and opened:
 		for j in 2:
 			var q := Vector2(-10+j*12+3*sin(2*t),-49)
 			g.draw_polyline(PackedVector2Array([q-Vector2(6,9),q+Vector2(4,0),q+Vector2(-6,9)]),Color(dye,0.78),3,true)
 	g.draw_line(Vector2(-r,0),Vector2(r,0),dye,4,true)
+	if not piece:
+		g.draw_line(Vector2(0,-7),Vector2(0,2),W,3,true)
 	g.draw_set_transform(Vector2.ZERO)

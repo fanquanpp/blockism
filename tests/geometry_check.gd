@@ -1,0 +1,114 @@
+extends SceneTree
+## Cross-check every authored contact plane, sensor clearance and collider.
+var errors := 0
+var checks := 0
+var kinds := {}
+var game: Main
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(valid: bool, message: String) -> void:
+	checks += 1
+	if not valid:
+		errors += 1
+		print("FAIL ",message)
+
+func supported(s: CitySection, x: float, y: float) -> bool:
+	for deck in s.pieces:
+		if deck.collider and deck.kind not in ["door","wall"] and absf(deck.base.y-y)<0.055 and x>=deck.base.x-0.001 and x<=deck.base.x+deck.width+0.001:
+			return true
+	return false
+
+func inspect(s: CitySection, k: CityPiece) -> void:
+	var key := str(s.name,"/",k.name)
+	kinds[k.kind] = 1+kinds.get(k.kind,0)
+	check(k.width>0 and k.height>0,key+" area")
+	check((k.collider!=null)==(k.kind in CityPiece.SOLID),key+" collision mode")
+	if k.collider:
+		var shape: CollisionShape3D = k.collider.get_child(0)
+		var box: BoxShape3D = shape.shape
+		check(shape.position.is_equal_approx(Vector3(k.width/2,-k.height/2,0.5)),key+" origin")
+		check(box.size.is_equal_approx(Vector3(k.width,k.height,1.6)),key+" volume")
+	if k.kind in CityPiece.INLAYS or k.kind in ["negative","fold","catch"]:
+		for u in [0.001,0.25,0.5,0.75,0.999]:
+			check(supported(s,k.base.x+u*k.width,k.base.y),key+" floor at "+str(u))
+		if k.kind=="fold":
+			check(supported(s,k.base.x+k.width/2+k.travel.x,k.base.y+k.travel.y),key+" destination")
+	if k.kind in ["mark","chime","ghost"]:
+		for part in s.pieces:
+			if part.kind not in ["door","floor","wall"]:
+				continue
+			# A ghost seal inside a phase wall intentionally requires phasing.
+			if k.kind=="ghost" and part.kind=="wall":
+				continue
+			var d := k.base-part.base
+			var x := maxf(0,absf(d.x+k.width/2-part.width/2)-part.width/2)
+			var y := maxf(0,absf(d.y+k.height/2+part.height/2)-part.height/2)
+			check(x/(k.width/2)+y/(k.height/2)>=0.999,key+" clipped by "+str(part.name))
+
+func run() -> void:
+	game = load("res://scenes/Main.tscn").instantiate()
+	var save := "user://.geometry_%d.cfg"%OS.get_process_id()
+	game.save_path = save
+	root.add_child(game)
+	game.play()
+	for i in Main.itinerary():
+		var strip: CitySection = game.city.get_child(i)
+		for item in strip.pieces:
+			inspect(strip,item)
+	for id in Geometries.PATHS.size():
+		var def := Geometries.get_def(id)
+		var model := def.model.get_aabb()
+		check(Vector2(model.size.x,model.size.y).is_equal_approx(Vector2.ONE),def.slug+" model dimensions")
+		check(Vector2(model.position.x,model.position.y).is_equal_approx(Vector2(-0.5,-0.5)),def.slug+" pivot")
+	game.enter(0,false)
+	game.roster.assemble(PackedInt32Array([0,1,2,3,4,5]),game.section.position,false)
+	for frame in 10:
+		await physics_frame
+	var query := PhysicsPointQueryParameters3D.new()
+	query.collision_mask = 2
+	for p in game.players:
+		for i in range(-4,5):
+			for j in range(-4,5):
+				var x := i*0.105
+				var y := j*0.105
+				var solid := true
+				if p.def.shape==GeometryDef.Shape.DIAMOND:
+					solid = absf(x)+absf(y)<=0.58
+				elif p.def.shape==GeometryDef.Shape.NOTCHED:
+					solid = x<0.1 or absf(y)>0.18
+				query.position = p.global_position+p.extent*Vector3(x,y,0)
+				var hit := false
+				for result in p.get_world_3d().direct_space_state.intersect_point(query):
+					if result.collider==p:
+						hit = true
+				check(hit==solid,"%s hull %.3f %.3f"%[p.def.slug,x,y])
+	game.enter(23,false)
+	var owner := game.roster.leader()
+	owner.recall_to(game.section.position+Vector3(7.1,owner.def.height_units()/2+0.01,Player.PLANE_Z))
+	for i in 10:
+		await physics_frame
+	game.abilities.activate(owner)
+	for i in 4:
+		await physics_frame
+	var line := game.abilities.line
+	check(line!=null and line.enabled,"connected")
+	if line:
+		var end := game.abilities.anchor.midpoint().x
+		for shift in [0.15,-0.1]:
+			owner.position.x += shift
+			game.abilities.tick(0.016)
+			var hit: CollisionShape3D = line.collider.get_child(0)
+			check(is_equal_approx(line.position.x,minf(owner.position.x,end)) and is_equal_approx(hit.shape.size.x,absf(end-owner.position.x)) and is_equal_approx(hit.position.x,line.width/2),"moving tether endpoints")
+		game.controls.press("test","jump")
+		for i in 4:
+			await physics_frame
+		check(not line.enabled and line.collider.collision_layer==0,"airborne tether releases support")
+	game.queue_free()
+	await process_frame
+	for suffix in ["",".tmp",".bak",".profile"]:
+		if FileAccess.file_exists(save+suffix):
+			DirAccess.remove_absolute(save+suffix)
+	print("GEOMETRY ",kinds.size()," kinds ",checks," checks ",errors," failed")
+	quit(1 if errors else 0)

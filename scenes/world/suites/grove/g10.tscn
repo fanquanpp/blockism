@@ -117,7 +117,7 @@ height = 0.17
 circuit = "interval"
 
 [node name="chime_15" type="Node3D" parent="."]
-position = Vector3(17.64, 4.85, 0)
+position = Vector3(17.64, 4.57, 0)
 script = ExtResource("piece")
 kind = "chime"
 width = 1.32

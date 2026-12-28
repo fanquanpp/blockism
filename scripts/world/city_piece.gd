@@ -28,6 +28,8 @@ var preview: MeshInstance3D
 var caption: Label3D
 var last_stamp := ""
 const LOCK_TIME := 0.75
+const CATCH_RADIUS := 0.28
+const CATCH_START := 0.62
 var exposure := {}
 
 # Fixed pupil above the authored midpoint. Only the footprint sweeps.
@@ -60,7 +62,9 @@ func silhouette_hit(p: Player, center: Vector2, sensor: PackedVector2Array) -> b
 		for point in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
 			outline.append(center+point*half)
 	else:
-		for point in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,-0.36),Vector2(0.2,-0.36),Vector2(0.2,0.36),Vector2(1,0.36),Vector2(1,1),Vector2(-1,1)]:
+		var x := 2*GeometryDef.NOTCH_X
+		var y := 2*GeometryDef.NOTCH_Y
+		for point in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,-y),Vector2(x,-y),Vector2(x,y),Vector2(1,y),Vector2(1,1),Vector2(-1,1)]:
 			outline.append(center+point*half)
 	return not Geometry2D.intersect_polygons(sensor,outline).is_empty()
 
@@ -154,13 +158,31 @@ func inside(p: Player, margin := 0.0) -> bool:
 			var sensor := PackedVector2Array([Vector2(0,height/2),Vector2(width/2,0),Vector2(width,height/2),Vector2(width/2,height)])
 			return silhouette_hit(p,Vector2(delta.x,delta.y),sensor)
 		return true
-	return delta.x > -half.x - margin and delta.x < width + half.x + margin and delta.y > -half.y - margin and delta.y < height + half.y + margin
+	if delta.x<=-half.x-margin or delta.x>=width+half.x+margin or delta.y<=-half.y-margin or delta.y>=height+half.y+margin:
+		return false
+	if p.def.shape in [GeometryDef.Shape.DIAMOND,GeometryDef.Shape.NOTCHED]:
+		var box := Rect2(0,0,width,height).grow(margin)
+		return silhouette_hit(p,Vector2(delta.x,delta.y),PackedVector2Array([box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]))
+	return true
 
 func touches(p: Player) -> bool:
 	var delta := p.global_position - global_position
 	var half := p.def.size * 0.005
 	var foot := delta.y - half.y * p.gravity_dir
-	return delta.x > -half.x and delta.x < width + half.x and absf(foot) < 0.055 and p.is_on_floor()
+	# A diamond rests on its tip. Other silhouettes have a flat sole.
+	var sole := p.def.sole_half()
+	return delta.x > -sole and delta.x < width + sole and absf(foot) < 0.055 and p.is_on_floor()
+
+func catch_center() -> Vector3:
+	return midpoint()+Vector3.UP*(1.02+4.8*(1.0-progress*progress))
+
+func catches(p: Player) -> bool:
+	if p.index!=1 or p.dying or p.hidden_body() or p.gravity_dir<0 or progress<CATCH_START:
+		return false
+	var gap := catch_center()-p.global_position
+	var dx := maxf(0,absf(gap.x)-p.def.size.x*0.005)
+	var dy := gap.y-p.def.height_units()*0.5
+	return dx*dx+dy*dy<=CATCH_RADIUS*CATCH_RADIUS
 
 func update_passage(p: Player) -> void:
 	if kind not in THIN:

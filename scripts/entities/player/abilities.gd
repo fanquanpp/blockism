@@ -31,7 +31,19 @@ func tick(dt: float) -> void:
 	if owner and (owner.dying or anchor.midpoint().distance_to(owner.position) > reach()+0.4):
 		unbind()
 	if line:
-		line.set_solid(owner.is_on_floor() and not owner.hidden_body())
+		# Both endpoints are projected onto the same horizontal paper strip.
+		var end := anchor.midpoint().x
+		var span := absf(end-owner.position.x)
+		var origin := minf(end,owner.position.x)
+		if absf(line.width-span)>0.001 or absf(line.position.x-origin)>0.001:
+			line.position.x = origin
+			line.width = maxf(0.01,span)
+			var shape := line.collider.get_child(0) as CollisionShape3D
+			(shape.shape as BoxShape3D).size.x = line.width
+			shape.position.x = line.width/2
+		line.set_solid(span>0.01 and owner.is_on_floor() and not owner.hidden_body())
+		for mate in game.players:
+			line.update_passage(mate)
 	for piece in trails.duplicate():
 		piece.timer -= dt
 		if piece.timer <= 0:
@@ -94,7 +106,7 @@ func activate(p: Player) -> void:
 		4:
 			var found := false
 			for item in game.section.pieces:
-				if item.kind == "trace" and distance(p, item) <= brush():
+				if item.kind == "trace" and not item.lit and distance(p, item) <= brush():
 					item.timer = 8 if game.expedition.has(7) else 4
 					item.set_solid(true)
 					found = true
@@ -120,7 +132,10 @@ func activate(p: Player) -> void:
 			radius = p.position.distance_to(anchor.midpoint())
 			if anchor.kind == "rope":
 				var left := minf(p.position.x, anchor.midpoint().x)
-				line = platform(left, anchor.global_position.y, maxf(radius, 0.2))
+				line = platform(left, anchor.global_position.y, maxf(absf(anchor.midpoint().x-p.position.x),0.01))
+				line.set_solid(p.is_on_floor() and not p.hidden_body() and line.width>0.01)
+				for mate in game.players:
+					line.update_passage(mate)
 			if anchor.kind == "knot":
 				game.section.seal(anchor.circuit)
 			Sfx.play("bridge_on")
@@ -154,7 +169,7 @@ func nearest(p: Player, kinds: Array, limit: float) -> CityPiece:
 	var choice: CityPiece
 	for item in game.section.pieces:
 		if item.kind in kinds:
-			var d := p.position.distance_to(item.midpoint())
+			var d := distance(p,item) if item.kind=="water" else p.position.distance_to(item.midpoint())
 			if d <= limit:
 				choice = item
 				limit = d
@@ -215,7 +230,8 @@ func trail(p: Player) -> void:
 		if paper.kind!="cinder" or paper.lit:
 			continue
 		var dx := p.position.x - paper.global_position.x
-		if dx< -0.35 or dx>paper.width+0.35 or p.position.y< -0.6:
+		var half := p.def.size*0.005
+		if dx< -half.x or dx>paper.width+half.x or p.position.y+half.y<paper.global_position.y:
 			continue
 		if not paper.enabled:
 			game.sound.play("brush",p.position.x,-11)

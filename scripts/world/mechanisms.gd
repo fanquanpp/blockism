@@ -103,16 +103,19 @@ func step(dt: float) -> void:
 						p.apply_speed_gate()
 				"mark":
 					if game.expedition.active:
+						if not game.expedition.seals.has(game.index):
+							item.sparked = game.city_time
 						game.expedition.pickup()
 						continue
 					var key := str(game.index)
 					if not game.settings.cfg.has_section_key("marks", key):
+						item.sparked = game.city_time
 						game.settings.cfg.set_value("marks",key,true)
 						game.settings.save_progress()
 						Sfx.play("arrive")
 						game.toast("拾到刻印  ·  " + game.title_text())
 				"keys":
-					if before == 0:
+					if before == 0 and item.occupants==bit:
 						Sfx.play_note(item.note, true, 0.67)
 						var expected: int = sequence.get(item.circuit, 0) + 1
 						if item.order == expected:
@@ -139,7 +142,7 @@ func step(dt: float) -> void:
 					if item.order == 0:
 						section.seal(item.circuit)
 				"ice":
-					if before == 0:
+					if before == 0 and item.occupants==bit:
 						Sfx.play("ski",-8)
 		if item.kind == "keys" or (item.kind in ["pad","gravity"] and item.order>0):
 			var hit := item.lit if item.kind == "keys" else item.occupants > 0
@@ -276,12 +279,9 @@ func update_device(item: CityPiece, dt: float) -> void:
 			item.timer += dt
 			var hang := 1.15 if lights==0 else 0.82
 			item.progress = clampf((item.timer-hang)/1.8,0,1)
-			var target := item.midpoint()
-			target.y += 1.02+4.8*(1.0-item.progress*item.progress)
+			var target := item.catch_center()
 			for p in game.players:
-				if p.index!=1 or p.dying or p.hidden_body() or p.gravity_dir<0:
-					continue
-				if absf(p.position.x-target.x)>0.75 or absf(p.position.y+p.def.height_units()/2-target.y)>0.28 or item.progress<0.62:
+				if not item.catches(p):
 					continue
 				lights += 1
 				item.lit = true

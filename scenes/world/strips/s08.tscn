@@ -96,7 +96,7 @@ width = 4.9
 height = 0.53
 
 [node name="mark_12" type="Node3D" parent="."]
-position = Vector3(15.18, 5.1, 0)
+position = Vector3(14.46, 5.1, 0)
 script = ExtResource("piece")
 kind = "mark"
 width = 0.44
