@@ -1,4 +1,5 @@
 extends Node2D
+const GameTime = preload("res://scripts/core/game_time.gd")
 const Machines = preload("res://scripts/art/paper_machines.gd")
 const Cover = preload("res://scripts/journey/cover.gd")
 const PAPER := Ink.PAPER
@@ -169,75 +170,10 @@ func adjust() -> void:
 			rail_extra = clampf(roundf((bounds.size.x/fit-1280)*0.5),0,164)
 			position.x += rail_extra*fit*0.5
 
+const Router = preload("res://scripts/ui/page_router.gd")
+
 func open(next: String) -> void:
-	if not game.session.allows(game,next): return
-	pair_deck.clear()
-	game.helpers.second.clear()
-	game.helpers.report = false
-	if game.chapter.active and next in ["book","atlas"] and screen in ["play","pause"]:
-		game.chapter.read_book()
-		return
-	wheel.cancel()
-	if next!="title":
-		opening.finish()
-	prefs.release(self,true)
-	if screen in ["title","pause","settings"]:
-		remembered[screen] = focus
-	# Coming back from a sub-page retains its row. After resuming the run, a
-	# fresh pause always offers Continue before any action that can reset it.
-	if screen=="play" and next!="play":
-		game.autosave.tick(game,0,true)
-		game.settings.flush()
-	if next=="pause" and screen in ["play","leave"]:
-		remembered["pause"] = 0
-	if next=="gallery" and (screen not in ["book","leave"] or guide.tab!=3 or guide.page not in collection.available):
-		return
-	if next=="assist" and screen!="leave": assist_from = screen
-	if next=="help" and screen!="leave":
-		help_from = screen
-	if next=="book":
-		collection.refresh(game)
-		collection.action = 0
-	if next=="book" and screen not in ["leave","gallery","atlas","travel"]:
-		book_from = screen
-		if screen=="play" and game.wells.guide_key()!="":
-			game.settings.cfg.set_value("learned",game.wells.guide_key(),true)
-			guide.route_page(game.wells.guide_key())
-		elif screen=="play" and encounter.focus:
-			guide.choose(1)
-			guide.pick(encounter.page)
-	if next=="title":
-		encounter.clear()
-		collection.refresh(game)
-		turn_cover()
-		if screen not in ["play","pause","ending","leave"]:
-			cover_time = 2.0
-	controller.stop()
-	screen = next
-	if next!="book": music_book.close()
-	collection.clip.hide()
-	plate.visible = next == "title"
-	gallery.visible = next=="gallery"
-	if gallery.visible:
-		gallery.preview_hour = -1
-		gallery.clean = false
-		gallery.turn(0)
-	get_tree().paused = game.running and next != "play"
-	focus = 0
-	if screen in ["title","settings","pause"]:
-		focus = clampi(remembered.get(screen,0),0,actions().size()-1)
-	moved = 0
-	age = 0
-	pad_idle = 0
-	prefs.key_capture = ""
-	prefs.confirm = 0
-	swipe_from.clear()
-	hot = ""
-	deck.clear()
-	held.clear()
-	widgets.clear()
-	adjust()
-	queue_redraw()
+	Router.enter(self,next)
 
 func ask_leave(quit: bool) -> void:
 	if screen=="leave":
@@ -266,39 +202,7 @@ func finish_leave() -> void:
 		game.to_title()
 
 func back() -> void:
-	if screen=="quick":
-		open(quick.source)
-		return
-	if screen=="assist" and assist_from=="quick" and not game.helpers.report:
-		open("quick")
-		return
-	if screen in ["assist","chapter"]:
-		game.chapter.back(self)
-		return
-	if prefs.key_capture:
-		prefs.capture(self,KEY_ESCAPE)
-		return
-	match screen:
-		"leave":
-			open(leave_from)
-			if screen=="title" and actions()[focus]=="exit":
-				focus = 0
-		"travel","atlas": travel.back(self)
-		"pause": open("play")
-		"play": open("pause")
-		"layout","pad_layout": open("settings")
-		"expedition":
-			if expedition:
-				expedition.back(self)
-			else:
-				open("pause" if game.running else "title")
-		"book": open(book_from if book_from in ["title","pause","play","atlas","travel","ending","quick"] else ("pause" if game.running else "title"))
-		"gallery": open("book")
-		"help": open(help_from)
-		"settings": open("pause" if game.running else "title")
-		"ending": ask_leave(false)
-		"title": return
-	Sfx.play("ui_back")
+	Router.back(self)
 
 func register(rect: Rect2, action: String) -> void:
 	widgets[action] = rect
@@ -1033,7 +937,7 @@ func _process(dt: float) -> void:
 		adjust()
 		wheel.tick(self,dt)
 		var dialogue_up: bool = screen=="play" and (not game.captions.text.is_empty() or (game.chapter.dialogue.visible(game)))
-		game.music.soundstage(dt/maxf(Engine.time_scale,0.01),dialogue_up,wheel.visible,game.settings.option("adaptive_mix"))
+		game.music.soundstage(GameTime.realtime(dt),dialogue_up,wheel.visible,game.settings.option("adaptive_mix"))
 		controller.tick(self,dt)
 		cursor.tick(self,dt)
 		for i in range(taps.size()-1,-1,-1):

@@ -1,29 +1,12 @@
 extends Node2D
+const GameTime = preload("res://scripts/core/game_time.gd")
 ## A run is a temporary ordering of the same editable city. No alternate physics.
 const Race = preload("res://scripts/journey/race_link.gd")
 const RouteBook = preload("res://scripts/ui/route_book.gd")
 const POOLS := [[0,1,5,9,12],[3,4,7,13,16,19],[20,22,23,25,26],[8,15,24,27,28,30,31]]
-const GIFTS := [
-	["续风","离开地面后，红可多冲刺一次。"],
-	["回折","可跳跃的同伴多一次空中起跳。"],
-	["借时","节拍桥亮起更久，巡查灯锁定更慢。"],
-	["余温","黄的待命蓄力与恢复时间减半。"],
-	["牵丝","橙的系线范围增加两格。"],
-	["照夜","隐桥常亮，遗忘幕不再遮住梁面。"],
-	["拾光","刻印吸附范围扩大，额外减时两秒。"],
-	["余白","白的描边距离增加，持续时间翻倍。"],
-	["纸翼","离开边缘后有更长的起跳宽限。"],
-	["护页","每段路首次失足免罚时。零失足目标仍会中断。"],
-	["长拍","连跳可间隔两秒半。从第三跳起，每跳减时半秒。"],
-	["双印","达成目标多减一秒半。同段也取得刻印，再多减一秒。"],
-	["合页","第一次打开每组机关减时半秒。每段至多三组，召回不会刷新。"],
-	["余迹","红冲刺留下两秒可站立的纸带。"],
-	["浮墨","紫隐没时为同行者留下短暂的桥面。"],
-	["长线","橙松手后，绳桥继续保持四秒。"],
-	["反折","蓝每次离开地面后，可在空中再翻转一次。"],
-	["弹墨","在白描出的桥上起跳，获得额外弹力。"],
-	["震纸","黄落地反弹时，让身旁站稳的同伴一同跃起。"]
-]
+const Effects = preload("res://scripts/journey/run_effects.gd")
+const GIFTS := Effects.GIFTS
+var effects := Effects.new()
 var received := 0
 var reserves := 0
 var covered := 0
@@ -62,7 +45,8 @@ var score := 0
 var record := 0
 var falls := 0
 var seals := {}
-var perks: Array[int] = []
+var perks: Array[int]:
+	get: return effects.picked
 var picks: Array[int] = []
 var phase := "home"
 var message := ""
@@ -192,7 +176,7 @@ func use_slot(i: int, keep := true) -> bool:
 	return true
 
 func has(id: int) -> bool:
-	return active and (perks.has(id) or (id==5 and reserves>0))
+	return active and effects.enabled(id,reserves)
 
 func draw(ui) -> void:
 	book.draw(ui)
@@ -305,7 +289,7 @@ func pickup() -> void:
 	if seals.has(game.index):
 		return
 	seals[game.index] = true
-	var seconds := 5 if has(6) else 3
+	var seconds := 5 if has(Effects.Id.MAGNET) else 3
 	bonus += seconds*1000
 	game.toast("刻印   -%d 秒"%seconds)
 	Sfx.play("arrive",-5)
@@ -317,13 +301,13 @@ func landed(p: Player) -> void:
 		return
 	if elapsed-last_landing<0.24 or p.position.x<furthest+0.45:
 		return
-	speed_chain = speed_chain+1 if elapsed-last_landing<=(2.5 if has(10) else 1.85) else 1
+	speed_chain = speed_chain+1 if elapsed-last_landing<=(2.5 if has(Effects.Id.RHYTHM) else 1.85) else 1
 	last_landing = elapsed
 	furthest = p.position.x
 	streak = maxi(streak,speed_chain)
 	best_chain = maxi(speed_chain,best_chain)
 	if speed_chain>=3:
-		bonus += 500 if has(10) else 300
+		bonus += 500 if has(Effects.Id.RHYTHM) else 300
 		flow_label = 1.1
 
 func announce(text: String) -> void:
@@ -358,7 +342,7 @@ func update_bonuses() -> void:
 			reserves-=maxi(used-local_guard,0)
 			local_guard=maxi(local_guard-used,0)
 			announce("护页生效   ·   免除罚时")
-	if has(12) and opened.size()<3:
+	if has(Effects.Id.CIRCUIT) and opened.size()<3:
 		for id in game.section.circuits:
 			if not opened.has(id):
 				opened[id]=true
@@ -368,10 +352,10 @@ func update_bonuses() -> void:
 					break
 
 func goal_bonus() -> int:
-	return 1500 + (1500+1000*int(seals.has(game.index)) if has(11) else 0)
+	return 1500 + (1500+1000*int(seals.has(game.index)) if has(Effects.Id.DOUBLE_STAMP) else 0)
 
 func begin_goal() -> void:
-	local_guard = int(has(9))
+	local_guard = int(has(Effects.Id.GUARD))
 	opened.clear()
 	clean_start = falls
 	streak = 0
@@ -548,7 +532,7 @@ func _process(dt: float) -> void:
 	if not game:
 		return
 	if game.duet.active or game.duet.link.peer or game.duet.link.server:
-		game.duet.poll(game,dt/maxf(Engine.time_scale,0.01))
+		game.duet.poll(game,GameTime.realtime(dt))
 	if link.peer:
 		link.poll(dt)
 		if link.started:
@@ -616,7 +600,7 @@ func _draw() -> void:
 		draw_rect(Rect2(at+Vector2(11+22*i,57),Vector2(18,3)),col if i<=cursor else Color(Ink.PAPER,0.18))
 	var status := notice if notice_time>0 else ""
 	if not status and flow_label>0:
-		status="%d 连跳   −%.1f 秒"%[speed_chain,0.5 if has(10) else 0.3]
+		status="%d 连跳   −%.1f 秒"%[speed_chain,0.5 if has(Effects.Id.RHYTHM) else 0.3]
 	if status:
 		draw_rect(Rect2(at+Vector2(0,72),Vector2(248,30)),Color(Ink.NIGHT,0.88))
 		Ink.text(self,at+Vector2(9,93),status,16,Ink.GOLD,true,232)

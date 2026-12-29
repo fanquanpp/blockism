@@ -1,5 +1,6 @@
 class_name Ambience
 extends Node
+const GameTime = preload("res://scripts/core/game_time.gd")
 
 const BASE_DB := -4.0
 const FADE_SECONDS := 2.35
@@ -177,7 +178,7 @@ func _start_track(motif_name: String, track: AmbienceMotif) -> void:
 
 func _process(delta: float) -> void:
 	_poll_track()
-	_elapsed = minf(_elapsed + delta/maxf(Engine.time_scale,0.01), _length)
+	_elapsed = minf(_elapsed + GameTime.realtime(delta), _length)
 	var phase := _elapsed / _length * PI * 0.5
 	_in_gain = sqrt(lerpf(_start_gain * _start_gain, 1.0, sin(phase) ** 2))
 	_mix()

@@ -1,9 +1,9 @@
 extends RefCounted
 ## Fixed-size directional frames. Only the host evaluates contacts and progress.
-const Race = preload("res://scripts/journey/race_link.gd")
+const Protocol = preload("res://scripts/journey/lan_protocol.gd")
 const PORT := 36430
-const MAGIC := 0x42501801
-const SIZE := 64
+const MAGIC := Protocol.TEAM
+const SIZE := Protocol.TEAM_BYTES
 var server: TCPServer
 var peer: StreamPeerTCP
 var host := false
@@ -17,6 +17,8 @@ var targets := [Vector2.ZERO,Vector2.ZERO]
 var taps := 0
 var previous := -1
 var epoch := 0
+var sent_seq := 0
+var seen_seq := -1
 var pending := PackedByteArray()
 
 func close() -> void:
@@ -30,6 +32,8 @@ func close() -> void:
 	elapsed = 0
 	taps = 0
 	previous = -1
+	sent_seq = 0
+	seen_seq = -1
 	epoch = 0
 	pending.clear()
 	error = ""
@@ -43,7 +47,7 @@ func open(as_host: bool, ip: String, code: int) -> void:
 		if server.listen(PORT,"127.0.0.1" if ip=="127.0.0.1" else "0.0.0.0")!=OK:
 			close()
 			error = "无法打开房间，请检查网络和端口"
-	elif Race.local(ip):
+	elif Protocol.local(ip):
 		peer = StreamPeerTCP.new()
 		if peer.connect_to_host(ip,PORT)!=OK:
 			close()
@@ -56,6 +60,9 @@ func frame(kind: int) -> PackedByteArray:
 	b.resize(SIZE)
 	b.encode_u32(0,MAGIC)
 	b[4] = kind
+	if kind in [3,4]:
+		sent_seq = (sent_seq+1)&0xffffffff
+		b.encode_u32(52,sent_seq)
 	return b
 
 func submit(b: PackedByteArray) -> void:
@@ -79,7 +86,7 @@ func poll(g: Main, dt: float) -> void:
 		if not server or not server.is_connection_available(): return
 		peer = server.take_connection()
 		pending.clear()
-		if not peer or not Race.local(peer.get_connected_host().trim_prefix("::ffff:")):
+		if not peer or not Protocol.local(peer.get_connected_host().trim_prefix("::ffff:")):
 			peer = null
 			return
 		age = 0
@@ -111,6 +118,10 @@ func poll(g: Main, dt: float) -> void:
 		if b.decode_u32(0)!=MAGIC:
 			error = "两台设备需要使用相同的游戏版本"
 			return
+		if ready:
+			var seq := b.decode_u32(52)
+			if seen_seq>=0 and not Protocol.newer(seq,seen_seq,0xffffffff): continue
+			seen_seq = seq
 		if not ready:
 			if host:
 				if b[4]!=1 or b.decode_u16(6)!=pin:
@@ -171,7 +182,8 @@ func send_input(g: Main) -> void:
 
 func receive_input(g: Main,b: PackedByteArray) -> void:
 	var c := g.helpers.second
-	if b.decode_u16(50)!=epoch: return
+	if b.size()!=SIZE or b[4]!=3 or b.decode_u16(50)!=epoch: return
+	if b[8]>7 or b[9]>7 or b[10]>1: return
 	g.duet.away = b[10]!=0
 	if g.duet.away or g.overlay.screen!="play" or b[5]!=g.duet.index:
 		c.clear()
@@ -211,11 +223,14 @@ func send_state(g: Main) -> void:
 	submit(b)
 
 func receive_state(g: Main,b: PackedByteArray) -> void:
-	if b[5]>=6: return
-	for i in 2:
-		var pos := Vector2(b.decode_float(8+i*12),b.decode_float(12+i*12))
-		if not pos.is_finite() or absf(pos.x+55)>30 or absf(pos.y)>20: return
-		targets[i] = pos
+	if b.size()!=SIZE or b[5]>=g.duet.TEAMS.size(): return
+	var incoming := b.decode_u16(50)
+	if previous>=0:
+		if incoming==epoch and b[5]!=previous: return
+		if incoming!=epoch and not Protocol.newer(incoming,epoch,0xffff): return
+	var points := Protocol.positions(b)
+	if points.is_empty(): return
+	targets.assign(points)
 	if b.decode_u16(50)!=epoch or b[5]!=g.duet.index or (g.section.opened("A") and not b[6]&1) or (g.section.opened("B") and not b[6]&2):
 		epoch = b.decode_u16(50)
 		g.duet.enter(g,b[5])
@@ -232,6 +247,7 @@ func receive_state(g: Main,b: PackedByteArray) -> void:
 		var p := g.players[i]
 		var bits := b[16+i*12]
 		p.gravity_dir = -1 if bits&1 else 1
+		p.up_direction = Vector3.UP*p.gravity_dir
 		var movement := b[18+i*12]
 		p.facing = 1 if movement&1 else -1
 		p.rush_direction = 1 if movement&8 else -1

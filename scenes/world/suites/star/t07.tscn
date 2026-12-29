@@ -14,7 +14,7 @@ landmark = "无字歌谣"
 position = Vector3(0, 0, 0)
 script = ExtResource("piece")
 kind = "floor"
-width = 18
+width = 18.5
 height = 0.55
 
 [node name="02_floor" type="Node3D" parent="."]

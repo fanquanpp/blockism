@@ -243,7 +243,8 @@ func trigger(ui,action: String) -> void:
 		"gift0","gift1","gift2","skip":
 			if xp.active and xp.phase=="draft":
 				if v!="skip":
-					xp.perks.append(xp.picks[v.right(1).to_int()])
+					var slot := v.right(1).to_int()
+					if slot>=xp.picks.size() or not xp.effects.grant(xp.picks[slot]): return
 					Sfx.play("buff",-7)
 				xp.roll()
 		_:

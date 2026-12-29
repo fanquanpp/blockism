@@ -35,6 +35,9 @@ var sound := preload("res://scripts/fx/paper_sound.gd").new()
 var duet := preload("res://scripts/journey/duet.gd").new()
 var helpers := preload("res://scripts/core/companions.gd").new()
 var chapter := preload("res://scripts/journey/first_chapter.gd").new()
+const Samples = preload("res://scripts/core/performance_samples.gd")
+var samples: Samples
+var pipeline := preload("res://scripts/core/physics_pipeline.gd").new()
 var controls := PlayerInput.new()
 var autosave := preload("res://scripts/core/journey_checkpoint.gd").new()
 var settings := SettingsManager.new()
@@ -71,9 +74,22 @@ var players: Array[Player]:
 
 func _enter_tree() -> void:
 	I = self
+	if "--frame-stats" in OS.get_cmdline_user_args(): samples = Samples.new()
 	Ui.init_font()
 
 func _ready() -> void:
+	if STREET_IDS.data.size()!=Chapters.data.size():
+		push_error("Street registry and chapter table disagree")
+		get_tree().quit(1)
+		return
+	var ranks := {}
+	for entry in Chapters.data:
+		var rank := int(entry.get("rank",-1))
+		if rank<0 or rank>=Chapters.data.size() or ranks.has(rank):
+			push_error("Invalid itinerary rank %d"%rank)
+			get_tree().quit(1)
+			return
+		ranks[rank] = true
 	for key in STREET_IDS.data:
 		var room := city.get_node_or_null(NodePath(key)) as CitySection
 		if not room or room in streets:
@@ -128,7 +144,7 @@ func play() -> void:
 	overlay.open("play")
 	# Saves predating the junctions followed a single compulsory sequence.
 	if not settings.cfg.has_section("wells"):
-		settings.cfg.set_value("wells","legacy",107 if settings.finished() else int(Chapters.data[settings.checkpoint()].rank))
+		settings.cfg.set_value("wells","legacy",Chapters.data.size()-1 if settings.finished() else int(Chapters.data[settings.checkpoint()].rank))
 	var guest: bool = settings.cfg.get_value("wells","guest",false)==true
 	var back: bool = settings.cfg.get_value("resume","back",false)==true
 	var street := int(settings.cfg.get_value("chapter1","street",-1))
@@ -173,7 +189,10 @@ func reset_room(room: CitySection) -> void:
 	session.reset_room(self,room)
 
 func enter(n: int, seamless: bool, backwards := false, via_well := false, restoring := false) -> void:
-	if session.changing or n<0 or n>=streets.size() or n>=Chapters.data.size(): return
+	if session.changing or n<0 or n>=streets.size() or n>=Chapters.data.size() or duet.active: return
+	if chapter.active:
+		chapter.stop()
+		if settings.cfg.has_section_key("chapter1","street"): settings.cfg.erase_section_key("chapter1","street")
 	wells.leave()
 	reset_room(street(n))
 	index = n
@@ -257,6 +276,10 @@ func on_player_died(p: Player) -> void:
 	if abilities.owner == p:
 		abilities.unbind()
 	if p.is_active:
+		controls.taps.clear()
+		controls.handoff()
+		overlay.wheel.cancel()
+		wells.cancel_request()
 		p.run.freeze(p.def.color)
 		section.mistakes += 1
 		if expedition.active:
@@ -277,29 +300,15 @@ func _physics_process(dt: float) -> void:
 	city_time += dt
 	captions.tick(dt)
 	if duet.guest: return
-	for mate in players:
-		mate.run.tick(dt)
-		if not mate.dying:
-			mate.run.record(mate.position)
-	helpers.tick(dt)
-	if controls.take("recall"):
-		recall()
-		return
-	for i in Geometries.PATHS.size():
-		if controls.take("slot" + str(i)):
-			roster.switch_to(i)
-	if controls.take("next"):
-		roster.rotate(1)
-	elif controls.take("prev"):
-		roster.rotate(-1)
-	controls.take("sprint") # Only a press on the swap tick belongs to the new actor.
-	abilities.tick(dt)
-	devices.step(dt)
-	if expedition.active:
-		expedition.observe()
-	var p := roster.leader()
-	if p.dying:
-		return
+	var started := Time.get_ticks_usec() if samples else 0
+	var epoch := arrival
+	if not pipeline.prepare(self,dt): return
+	if not roster.leader().dying:
+		resolve_room(roster.leader(),dt)
+	pipeline.integrate(self,dt,epoch)
+	if samples: samples.ticks.append(Time.get_ticks_usec()-started)
+
+func resolve_room(p: Player,dt: float) -> void:
 	if helpers.available() and not chapter.active and not helpers.checkpoint and section.circuits.size()>0 and p.is_on_floor():
 		helpers.remember(true)
 	still = still+dt if absf(p.velocity.x)<0.05 and p.is_on_floor() else 0.0
@@ -325,11 +334,11 @@ func _physics_process(dt: float) -> void:
 	if (local_x > section.length or local_x < 0) and p.phase:
 		p.phase = false
 		abilities.resolve_phase(p)
-	var final_strip := index==33 or (expedition.active and expedition.cursor==expedition.route.size()-1)
+	var final_strip := following(index)<0 or (expedition.active and expedition.cursor==expedition.route.size()-1)
 	if p.position.x >= section.position.x + section.length + (-0.75 if final_strip else 1.45) and p.gravity_dir > 0 and p.is_on_floor() and not p.hidden_body():
 		if expedition.active:
 			expedition.advance()
-		elif index == 33:
+		elif following(index)<0:
 			if not section.opened("A"):
 				return
 			Sfx.play("complete",-6)
@@ -343,6 +352,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	settings.poll_save()
+	if samples: samples.render(self)
 	if not running:
 		return
 	follow.update(self,dt)

@@ -15,6 +15,9 @@ var pieces: Array[CityPiece] = []
 var zones: Array[CityPiece] = []
 var paint_layers := [[],[],[]]
 var circuits := {}
+var buses := {}
+var by_kind := {}
+var landings: Array[CityPiece] = []
 var mistakes := 0
 
 func _ready() -> void:
@@ -23,10 +26,16 @@ func _ready() -> void:
 	for child in get_children():
 		if child is CityPiece:
 			pieces.append(child)
+			if child.kind in ["thin","floor"]: landings.append(child)
+			if not by_kind.has(child.kind): by_kind[child.kind] = []
+			by_kind[child.kind].append(child)
+			if child.circuit:
+				if not buses.has(child.circuit): buses[child.circuit] = []
+				buses[child.circuit].append(child)
 			if child.kind=="cinder": has_cinder = true
-			if child.kind in ["grey","ice","veil"]:
+			if child.kind in CityPiece.Catalog.ZONES:
 				zones.append(child)
-			var layer := 2 if child.kind in CityPiece.INLAYS else (0 if child.kind in ["floor","mover"] else 1)
+			var layer := CityPiece.Catalog.layer(child.kind)
 			paint_layers[layer].append(child)
 
 	# Fixed decks share their lip. Moving and switchable edges need their own caps.
@@ -84,18 +93,33 @@ func seal(id: String, silent := false) -> void:
 	circuits[id] = true
 	if not silent:
 		Sfx.play("bridge_on", -3)
-	for piece in pieces:
-		if piece.circuit == id:
-			if piece.kind in ["door","wall"]:
-				piece.set_solid(false)
-			if piece.kind == "lift" or (silent and piece.kind in ["trace","cinder"]):
-				piece.set_solid(true)
-			piece.lit = true
-			if silent:
+	for piece: CityPiece in buses.get(id,[]):
+		if piece.kind in ["door","wall"]:
+			piece.set_solid(false)
+		if piece.kind == "lift" or (silent and piece.kind in ["trace","cinder"]):
+			piece.set_solid(true)
+		piece.lit = true
+		if silent:
+			continue
+		piece.sparked = Main.I.city_time
+		if piece.kind in ["door","wall"]:
+			Main.I.sound.play("latch",piece.midpoint().x,-12)
+
+func resolve_circuits(power: Dictionary, pairs: Dictionary, returning: bool) -> void:
+	if not returning:
+		for id in power:
+			if opened(id)==power[id]: continue
+			if power[id]:
+				seal(id)
 				continue
-			piece.sparked = Main.I.city_time
-			if piece.kind in ["door","wall"]:
-				Main.I.sound.play("latch",piece.midpoint().x,-12)
+			circuits.erase(id)
+			for device: CityPiece in buses.get(id,[]):
+				device.lit = false
+				if device.kind=="lift": device.set_solid(false)
+				if device.kind in ["door","wall"]: device.set_solid(true)
+			Sfx.play("bridge_off",-5)
+	for id in pairs:
+		if pairs[id]: seal(id)
 
 func next_instruction(x: float) -> String:
 	if mistakes>0 and landmark=="擦除带" and x>position.x+14:

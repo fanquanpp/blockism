@@ -90,6 +90,9 @@ func run() -> void:
 			check(is_equal_approx(game.city.get_child(Main.following(i)).position.x,s.position.x+s.length),"continuous space")
 			place(game.roster.leader(),s.length+1.48)
 			await frames(7)
+			if i in game.chapter.STREETS:
+				check(game.chapter.active and game.chapter.STREETS[game.chapter.stage]==i,"story entrance "+str(i))
+				if game.chapter.active: game.chapter.continue_street()
 			check(game.index==Main.following(i),"no break at "+str(i))
 	for entry in FieldGuide.ITEMS:
 		check(kinds.has(entry[0]), "retired entry "+str(entry[0]))

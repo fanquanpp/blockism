@@ -1,5 +1,6 @@
 class_name Player
 extends CharacterBody3D
+const Effects = preload("res://scripts/journey/run_effects.gd")
 
 
 const PLANE_Z := 0.5
@@ -13,7 +14,10 @@ var run := preload("res://scripts/entities/player/run_state.gd").new()
 var def: GeometryDef
 var index: int
 var spawn_pos: Vector3
-var dying := false
+enum Life { ACTIVE, DYING, REVIVING, PARKED }
+var life := Life.ACTIVE
+var dying: bool:
+	get: return life==Life.DYING
 var is_active := false
 var rider_of: Player = null
 var speed_buffed := false
@@ -153,7 +157,7 @@ func _planar_velocity() -> Vector2:
 	return Vector2(velocity.x, -velocity.y) * Geometries.UNIT_PX
 
 
-func _physics_process(delta: float) -> void:
+func simulate(delta: float) -> void:
 	if Main.I and Main.I.duet.guest: return
 	position.z = PLANE_Z
 	velocity.z = 0.0
@@ -170,7 +174,7 @@ func _physics_process(delta: float) -> void:
 		Main.I.abilities.activate(self)
 	var holding := driven and controls.held("skill")
 	if index == 1 and not locked() and not hidden_body() and is_on_floor() and holding:
-		charging += dt*(2.0 if Main.I.expedition.has(3) else 1.0)
+		charging += dt*(2.0 if Main.I.expedition.has(Effects.Id.CHARGE) else 1.0)
 		if charging >= 1.0:
 			armed = true
 			Sfx.play("buff")
@@ -199,7 +203,7 @@ func _physics_process(delta: float) -> void:
 	var on_ground := is_on_floor()
 	var target_mult := _target_multiplier(sprinting) * (0.5 if hidden_body() else 1.0)
 	vel.x = MovementCore.horizontal_step(vel, self, move_input, target_mult,
-		on_ground, dt)
+		on_ground, dt, jump_pressed or _jump_buffer>0)
 
 	# Keep the launch momentum while running forward, but allow a deliberate
 	# neutral or reverse input to catch a narrow landing during recovery.
@@ -227,10 +231,10 @@ func _physics_process(delta: float) -> void:
 	_swap_cd -= dt
 	_coyote -= dt
 	if on_ground:
-		extra_flip = def.can_swap and Main.I.expedition.has(16)
-		wind = Main.I.expedition.has(0) and dash<=0
+		extra_flip = def.can_swap and Main.I.expedition.has(Effects.Id.EXTRA_FLIP)
+		wind = Main.I.expedition.has(Effects.Id.WIND) and dash<=0
 		dash_ready = dash <= 0
-		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(8) else 0.0)
+		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(Effects.Id.COYOTE) else 0.0)
 		_jump_cut = false
 		_climb_budget = (1.0 if def.can_climb else 0.0) * MovementTuning.I.climb_units * Geometries.UNIT_PX
 
@@ -253,7 +257,7 @@ func _physics_process(delta: float) -> void:
 		_climbing = false
 
 	var jump_power := def.jump_v * _overload_jump_ratio()
-	if _jump_buffer>0 and on_ground and Main.I.expedition.has(17):
+	if _jump_buffer>0 and on_ground and Main.I.expedition.has(Effects.Id.BOUNCE_INK):
 		for tile in Main.I.section.pieces:
 			if tile.kind=="trace" and tile.enabled and tile.touches(self):
 				jump_power *= 1.2
@@ -322,11 +326,11 @@ func _physics_process(delta: float) -> void:
 	motion_phase = fposmod(motion_phase+position.distance_to(before)*0.61,1.0)
 	vel = _planar_velocity()
 	if not is_on_floor() and was_floor and vel.y * gravity_dir > 0:
-		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(8) else 0.0)
+		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(Effects.Id.COYOTE) else 0.0)
 
 	var now_on_floor := is_on_floor()
 	if was_floor and not now_on_floor:
-		_air_jumps_left = AIR_JUMPS + int(Main.I.expedition.has(1))
+		_air_jumps_left = AIR_JUMPS + int(Main.I.expedition.has(Effects.Id.AIR_JUMP))
 
 	var landed := now_on_floor and not was_floor
 	if landed:
@@ -359,7 +363,7 @@ func _physics_process(delta: float) -> void:
 				restitution *= MovementTuning.I.bounce_settle
 				if _swap_air:
 					restitution *= MovementTuning.I.swap_settle
-			if index==1 and Main.I.expedition.has(18):
+			if index==1 and Main.I.expedition.has(Effects.Id.SHOCK):
 				for mate in Main.I.players:
 					if mate!=self and mate.is_on_floor() and not mate.locked() and not mate.dying and mate.position.distance_to(position)<2.0:
 						mate.velocity.y = 5.5*mate.gravity_dir
@@ -415,7 +419,7 @@ func leaps_left() -> int:
 	if Main.I.duet.guest: return (remote_status>>3)&3
 	if locked() or dying:
 		return 0
-	return 2+int(Main.I.expedition.has(1)) if is_on_floor() or _coyote>0 else _air_jumps_left
+	return 2+int(Main.I.expedition.has(Effects.Id.AIR_JUMP)) if is_on_floor() or _coyote>0 else _air_jumps_left
 
 func has_leap() -> bool:
 	if Main.I.duet.guest: return bool(remote_status&2)
@@ -543,15 +547,16 @@ func release_control() -> void:
 func park() -> void:
 	release_control()
 	recall_to(spawn_pos)
+	life = Life.PARKED
 	collision_layer = 0
 	collision_mask = 0
 	hide()
 	process_mode = Node.PROCESS_MODE_DISABLED
 
 func die() -> void:
-	if dying:
+	if life in [Life.DYING,Life.PARKED]:
 		return
-	dying = true
+	life = Life.DYING
 	Sfx.play("die", 0.0, _note_pitch())
 	PlayerCosmetics.death_burst(self)
 	collision_layer = 0
@@ -567,11 +572,12 @@ func die() -> void:
 
 
 func _reset_for_respawn() -> void:
-	dying = false
+	if life!=Life.DYING: return
 	recall_to(Main.I.devices.respawn_for(self),true)
 
 func _finish_respawn() -> void:
-	dying = false
+	if life!=Life.REVIVING: return
+	life = Life.ACTIVE
 	_squash(1.18, 0.86)
 
 
@@ -586,11 +592,13 @@ func recall_to(pos: Vector3, reviving := false) -> void:
 	focus_alpha = 1
 	shrink = 1
 	# A death callback scheduled in the previous room must never warp a reused body.
-	if not reviving:
+	if reviving:
+		life = Life.REVIVING
+	else:
 		if respawn_tween:
 			respawn_tween.kill()
 			respawn_tween = null
-		dying = false
+		life = Life.ACTIVE
 		opacity = 1.0
 	for other in passages:
 		if is_instance_valid(other):

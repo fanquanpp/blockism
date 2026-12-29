@@ -1,23 +1,18 @@
 extends RefCounted
 ## Each story fold is a continuation of one street. Save the street ID, never its rank.
-const STREETS := [0,2,3,9,16,18,23,26,29,32]
+const ROOMS = preload("res://data/story_rooms.json")
 var preview := -1
 const SCRIPT = preload("res://scripts/journey/chapter_one.json")
 const Print = preload("res://scripts/art/story_print.gd")
 const ShapeArt = preload("res://scripts/art/chapter_geometry.gd")
-const TEAMS := [[0],[1,0],[2,0,1],[3,2,0,1],[4,3,2,0],[2,4,0,1],[5,4,3],[3,4,2,5],[0,1,2,3,4,5],[0,1,2,3,4,5]]
-const SCENERY := [0,1,4,7,10,13,19,24,26,30]
-const HINTS := [
-	"空格起跳，再按一次二段跳。冲刺穿过屋脊，碰响旗上的铃。",
-	"让黄在高台前蓄力，换红踩上去。也可以沿左边的纸阶走。",
-	"蓝在顶板下翻转，碰亮反面的蓝印，再翻回地面。",
-	"紫隐没穿过薄墙，经过菱形暗记。恢复实体，再登高取信。",
-	"白在岸边描出虚线。也可借上方纸阶跳过缺口，再压下水印。",
-	"先走过旧门牌。折回后踩亮检收板，两个纸层就会重合。",
-	"橙在岸边向右系线，让白过桥，踩亮票根。白也可以固定绳桥。",
-	"在左侧踏板停留两秒后换人，让复写的轨迹与右侧踏板同时亮起。",
-	"依次在色纤维、压纸台、街区剖层停留，观察纸页怎样叠成城市。",
-	"让三对不同的几何体站在各自的色印上。每一对都会点亮一层原纸。"]
+var STREETS: Array[int] = []
+
+func _init() -> void:
+	for page in ROOMS.data: STREETS.append(int(page.street))
+
+func event() -> String:
+	return ROOMS.data[stage].event
+
 var game: Main
 var active := false
 var stage := 0
@@ -133,6 +128,7 @@ func piece(kind: String, x: float, y: float, width: float, height := 0.2, circui
 	item.height = height
 	item.circuit = circuit
 	item.pigment = id
+	item.name = "part_%d"%room.get_child_count()
 	room.add_child(item)
 	return item
 
@@ -153,75 +149,27 @@ func build() -> void:
 
 	room = CitySection.new()
 	room.position.x = -65
-	room.cast = PackedInt32Array(TEAMS[stage])
+	room.cast = PackedInt32Array(ROOMS.data[stage].cast)
 	room.length = 20
 	room.landmark = SCRIPT.data[stage].title
-	room.hint = HINTS[stage]
-	if stage==0 and (game.overlay.touch() or game.overlay.pad):
+	room.hint = ROOMS.data[stage].hint
+	if event()=="intro" and (game.overlay.touch() or game.overlay.pad):
 		room.hint = "起跳后再跳一次，冲过屋脊，碰响旗上的铃。"
 	if game.duet.active:
 		game.duet.build(self)
 	else:
-		piece("floor",-2,0,10 if stage in [4,5,6,7] else 24,1.3)
-		if stage in [4,5,6,7]:
-			piece("floor",14,0,8,1.3)
-		piece("floor",-1,7,24,0.5)
-		piece("floor",21,7,1,7)
-		match stage:
-			0:
-				piece("thin",5,1,3)
-				piece("thin",9,2,3)
-				piece("chime",10,2.2,1,1,"A")
-			1:
-				piece("thin",4,1.2,1.6)
-				piece("thin",6.2,2.55,1.6)
-				piece("thin",9,4,4)
-				piece("pad",10,4,2,0.2,"A",0)
-			2:
-				piece("water",4,0,1.5)
-				piece("gravity",7,5.7,2,0.9,"A",2)
-				piece("floor",11,2.5,1,2.5)
-			3:
-				piece("wall",6,6.5,0.4,6.5,"B")
-				piece("ghost",8,0,1,1.3,"B",3)
-				piece("thin",11,1.4,3)
-				piece("chime",12,1.5,1,1,"A")
-			4:
-				piece("trace",8,0,6)
-				piece("thin",6,1.5,1.6)
-				piece("thin",10,2.5,1.8)
-				piece("pad",15,0,2,0.2,"A")
-			5:
-				pads.append(piece("pad",3,0,1.6))
-				piece("lift",8,0,3,0.18,"A")
-				piece("lift",11,0,3,0.18,"A")
-			6:
-				piece("rope",13.8,0,0.4)
-				piece("pad",15,0,2,0.2,"A",4)
-			7:
-				pads.append(piece("pad",3.7,0,1.3))
-				pads.append(piece("pad",6.3,0,1.3))
-				piece("lift",8,0,6,0.2,"A")
-				piece("swing",10.7,4,0.6)
-			8:
-				for j in 3:
-					pads.append(piece("pad",4.0+4*j,0,2,0.2,"layer"+str(j)))
-					piece("lift",4.0+4*j,1.6+j,3,0.18,"layer"+str(j))
-			9:
-				for j in 6:
-					pads.append(piece("pad",4.0+j*2,0,1.45,0.2,"",j))
-				for j in 3:
-					piece("lift",5+j*2,1.25+j*1.12,4.8,0.18,"layer"+str(j))
-				piece("lift",13.8,3.49,3.2,0.2,"seat")
+		for row in ROOMS.data[stage].pieces:
+			var part := piece(row[0],row[1],row[2],row[3],row[4],row[5],int(row[6]))
+			if row[7]: pads.append(part)
 	piece("door",17.5,6.5,0.5,6.5,"A")
 	game.add_child(room)
-	game.index = SCENERY[game.duet.index+1] if game.duet.active else STREETS[stage]
+	game.index = int(ROOMS.data[game.duet.index+1].scenery) if game.duet.active else STREETS[stage]
 	game.reset_room(room)
 	game.roster.assemble(room.cast,room.position,false)
 	# Keep the active shape in front. No parked teammate blocks the first step.
 	for i in game.players.size():
 		var mate := game.players[i]
-		var rank := 5-mate.index if stage==9 else i
+		var rank := 5-mate.index if event()=="connection" else i
 		var x := 1.45+maxi(0,game.players.size()-3)*0.66-rank*0.66
 		if game.duet.active: x = 1.1+i*1.25
 		mate.spawn_pos.x = room.position.x+x
@@ -250,7 +198,7 @@ func restore(data: Dictionary) -> void:
 func step(_dt: float) -> void:
 	var p := game.roster.leader()
 	var x := p.position.x-room.position.x
-	if stage==5 and not room.opened("A"):
+	if event()=="fold" and not room.opened("A"):
 		if x>7.2 and not folded:
 			game.helpers.remember()
 			p.recall_to(p.spawn_pos)
@@ -264,7 +212,7 @@ func step(_dt: float) -> void:
 		if fold_time>=0 and (SettingsManager.reduced_motion or game.clock-fold_time>=0.55):
 			room.seal("A")
 			game.toast("纸层沿折痕合拢了。门牌背面有一道圆环印。")
-	if stage==7 and not room.opened("A"):
+	if event()=="echo" and not room.opened("A"):
 		if last_actor!=p.index:
 			last_echo = maxi(0,last_actor)
 			playback = past.duplicate()
@@ -283,12 +231,12 @@ func step(_dt: float) -> void:
 				game.toast("这一页还有另一边。")
 		if pads[0].occupants and pads[1].occupants:
 			room.seal("A")
-	if stage==8 and progress<3 and pads[progress].occupants:
+	if event()=="layers" and progress<3 and pads[progress].occupants:
 		game.toast(["不同颜色的细纤维沉积下来。","工序模型把薄薄的纤维压成纸。","街道的剖面里，也是层层叠叠的纸。"][progress])
 		progress += 1
 		if progress==3:
 			room.seal("A")
-	if stage==9 and progress<3:
+	if event()=="connection" and progress<3:
 		var i := progress*2
 		if pads[i].occupants and pads[i+1].occupants:
 			game.helpers.connect_pair(game.roster.member(i),game.roster.member(i+1))
@@ -298,7 +246,7 @@ func step(_dt: float) -> void:
 			game.toast(["细丝在透光台上聚拢。","纤维交织，纸面有了厚度。","六种颜色汇进同一张原纸。"][progress-1])
 			if progress==3:
 				room.seal("A")
-	if stage==9 and progress==3 and not room.opened("seat"):
+	if event()=="connection" and progress==3 and not room.opened("seat"):
 		# The upper landing is optional. The lower exit remains open throughout.
 		var on_fold := x>12.4 and x<13.83 and p.is_on_floor() and p.gravity_dir>0 and absf(p.position.y-p.def.height_units()*0.5-3.49)<0.25
 		if not on_fold:
@@ -319,7 +267,7 @@ func step(_dt: float) -> void:
 		game.settings.cfg.set_value("chapter1","read",maxi(stage+1,int(game.settings.cfg.get_value("chapter1","read",0))))
 		game.settings.save_progress()
 	if x>19 and p.is_on_floor() and not p.hidden_body() and p.gravity_dir>0 and room.opened("A"):
-		if stage==9:
+		if event()=="connection":
 			game.settings.cfg.set_value("chapter1","seat",room.opened("seat"))
 			game.settings.cfg.set_value("chapter1","finished",true)
 			Sfx.play("complete",-6)
@@ -591,7 +539,7 @@ var from_poster := false
 func draw_room(ink) -> void:
 	var unit: float = ink.scale_px
 	var anchor: Vector2 = ink.screen(room.position)
-	if stage==0:
+	if event()=="intro":
 		var flag := anchor+Vector2(10.5,-3.45)*unit
 		ink.draw_line(flag,flag-Vector2(0,1.8)*unit,Ink.PAPER,3,true)
 		ink.draw_set_transform(flag-Vector2(0,1.85)*unit,0,Vector2.ONE*unit)
@@ -599,7 +547,7 @@ func draw_room(ink) -> void:
 		PrintArt.face(ink,[0,0,0.54,0.37,0,0.73],PrintArt.RED.darkened(0.33))
 		PrintArt.face(ink,[0.54,0.37,1.4,0.22,0,0.73],PrintArt.RED.lightened(0.13))
 		ink.draw_set_transform(Vector2.ZERO)
-	elif stage==5:
+	elif event()=="fold":
 		var center := anchor+Vector2(11*unit,0)
 		var t := 1.0 if room.opened("A") else (smoothstep(0,0.55,game.clock-fold_time) if fold_time>=0 else 0.0)
 		var angle := (1-t)*1.18
@@ -614,7 +562,7 @@ func draw_room(ink) -> void:
 		Ink.center(ink,sign_at,"P-01",21,Ink.PAPER,true,87)
 		if folded:
 			ink.draw_arc(sign_at+Vector2(0,-44),14,0,TAU,32,Ink.MUTED,4,true)
-	elif stage in [8,9]:
+	elif event() in ["layers","connection"]:
 		for i in progress:
 			for j in 9:
 				var path := PackedVector2Array()
@@ -625,7 +573,7 @@ func draw_room(ink) -> void:
 					var y := (-2-i*0.9)*unit+sin(t*TAU+j+shift)*9*(1-t)+j*1.4
 					path.append(anchor+Vector2(x,y))
 				ink.draw_polyline(path,Color(ShapeArt.tint(i*2+j%2),0.65),1.4,true)
-		if stage==9:
+		if event()=="connection":
 			var opened := room.opened("seat")
 			var t := 1.0 if opened else (smoothstep(0,0.55,game.clock-seat_time) if seat_time>=0 else 0.0)
 			if progress==3 and not opened:
@@ -645,11 +593,11 @@ func hud(ui) -> void:
 		return
 	var hub: Vector2 = ui.bounds.get_center()
 	var msg := room.landmark+"  ·  已收录" if collected else room.landmark
-	if stage==7 and not room.opened("A"):
+	if event()=="echo" and not room.opened("A"):
 		msg = "复写  %.1f s    /    5 s"%(past.size()/float(Engine.physics_ticks_per_second))
 		if frame>0 and frame<playback.size():
 			Ink.actor(ui,int(last_echo),game.camera.unproject_position(ghost),46,Color(Ink.MINT,0.7))
-	elif stage in [8,9]:
+	elif event() in ["layers","connection"]:
 		msg += "   %d / 3"%progress
 	Ink.center(ui,Vector2(hub.x,ui.bounds.position.y+42),msg,20,Ink.PAPER,true,340)
 

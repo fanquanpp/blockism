@@ -1,8 +1,6 @@
 extends RefCounted
 ## Local play and in-room checkpoints. Never serialize object references.
-const BODY := ["position","velocity","safe_point","gravity_dir","up_direction","rider_of","facing","phase","forced_phase","outlined","armed","charging","silence","dash","dash_ready","rush_direction","rush_time","wind","spring_jump","speed_buffed","wind_start","collision_mask","collision_layer","_air_jumps_left","_swap_air","_swap_cd","_was_on_floor","_coyote","settling","_climb_budget"]
-const PIECE := ["position","lit","timer","progress","occupants","sparked","exposure"]
-const DEVICE := ["footholds","sequence","launch_times","fold_guard","lights","caught","insight","veiled"]
+const Snapshot = preload("res://scripts/core/room_snapshot.gd")
 var game: Main
 var stats := preload("res://scripts/core/journey_stats.gd").new()
 var pad1 := -1
@@ -63,60 +61,10 @@ func cycle(direction := 1) -> void:
 func controller(p: Player) -> PlayerInput:
 	return second if p==partner else game.controls
 
+const SeatInput = preload("res://scripts/core/seat_input.gd")
+
 func input(e: InputEvent) -> bool:
-	if game.duet.active and not game.duet.local: return false
-	if partner and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
-		var ui = game.overlay
-		# Menu focus follows the last device. Gameplay ownership never does.
-		if e.device!=pad1 and e.device!=pad2:
-			var button_down: bool = e is InputEventJoypadButton and e.pressed
-			var moved: bool = e is InputEventJoypadMotion and e.axis==JOY_AXIS_LEFT_X and absf(e.axis_value)>0.4
-			if not button_down and not moved: return true
-			var join: bool = button_down and e.button_index==JOY_BUTTON_START
-			if pad2<0 and (join or pad1>=0):
-				pad2 = e.device
-				game.toast("P2  ·  手柄已连接")
-				if join: return true
-			elif pad1<0: pad1 = e.device
-			else: return true
-		if e.device==pad1: return false
-		if e is InputEventJoypadMotion:
-			if e.axis==JOY_AXIS_LEFT_X:
-				var dead: float = game.settings.option("deadzone")
-				second.axis = signf(e.axis_value)*clampf((absf(e.axis_value)-dead)/(0.85-dead),0,1)
-			elif e.axis==JOY_AXIS_TRIGGER_RIGHT:
-				if e.axis_value>0.55: second.press("pad2.rt","sprint")
-				elif e.axis_value<0.28: second.release("pad2.rt")
-		else:
-			var button: String = ui.controller.play_action(e.button_index,game.settings)
-			var src := "pad2."+str(e.button_index)
-			if not e.pressed: second.release(src)
-			elif e.button_index==JOY_BUTTON_START: ui.open("pause")
-			elif button in ["prev","next"]: cycle(-1 if button=="prev" else 1)
-			elif button in ["jump","skill","left","right"]: second.press(src,button)
-		return true
-	if not local_pair() or not e is InputEventKey:
-		return false
-	var key: int = e.physical_keycode if e.physical_keycode else e.keycode
-	var owner := game.settings.key_owner(key)
-	var action := owner
-	# Hand the default redundant arrows to P2 only while sharing a keyboard.
-	match owner:
-		"alt_left": action = "p2_left"
-		"alt_right": action = "p2_right"
-		"alt_up": action = "p2_jump"
-	if key==KEY_DOWN and action.is_empty() and game.wells.port<0: action = "p2_skill"
-	if not action.begins_with("p2_"):
-		return false
-	var source := "key2."+str(key)
-	if not e.pressed:
-		second.release(source)
-	elif not e.is_echo():
-		if action=="p2_next":
-			cycle()
-		else:
-			second.press(source,action.trim_prefix("p2_"))
-	return true
+	return SeatInput.route(self,e)
 
 func note(key: String) -> void:
 	if available():
@@ -130,50 +78,42 @@ func connect_pair(a: Player, b: Player) -> void:
 	note("pair%d%d"%[mini(a.index,b.index),maxi(a.index,b.index)])
 	note("help%d"%a.index)
 
-func capture(obj: Object, fields: Array) -> Dictionary:
-	var data := {}
-	for k in fields:
-		var value = obj.get(k)
-		data[k] = value.duplicate(true) if value is Dictionary or value is Array else value
-	return data
-
-func apply(obj: Object, data: Dictionary) -> void:
-	for k in data:
-		obj.set(k,data[k].duplicate(true) if data[k] is Dictionary or data[k] is Array else data[k])
-
 func remember(manual := false) -> void:
 	if not available():
 		return
 	var a := game.abilities
-	var snap := { "room":game.arrival, "time":game.clock, "circuits":game.section.circuits.duplicate(),
+	var codec := Snapshot.new()
+	var snap := { "version":Snapshot.VERSION,"room":game.arrival, "time":game.clock, "circuits":game.section.circuits.duplicate(),
 		"lead":game.roster.leader().index, "partner":partner.index if partner else -1, "bodies":{}, "parts":{}, "trails":[],
-		"devices":capture(game.devices,DEVICE), "skills":capture(a,["owner","anchor","radius","glide","chorus","still_water","fading","shadow_dash","violet_path"]),
+		"devices":codec.capture(game.devices,Snapshot.DEVICE), "skills":codec.capture(a,Snapshot.SKILLS),
 		"line":a.line!=null, "extra":game.chapter.snapshot() }
 	for p in game.players:
 		if p.dying:
 			return
-		snap.bodies[p] = capture(p,BODY)
+		snap.bodies[p] = codec.capture(p,Snapshot.BODY)
 	for item in game.section.pieces:
-		snap.parts[item] = [capture(item,PIECE),item.enabled]
+		snap.parts[item] = [codec.capture(item,Snapshot.PIECE),item.enabled]
 	for t in a.trails:
 		snap.trails.append([t.position,t.width,t.timer,t.trail_color])
+	snap = codec.refs(snap,false)
+	if not codec.valid: return
 	if manual:
 		checkpoint = snap
 	else:
 		undo = snap
 
-func valid_snapshot(snap: Dictionary) -> bool:
+func valid_snapshot(stored: Dictionary) -> bool:
+	return matches_room(Snapshot.new().decode(game,stored))
+
+func matches_room(snap: Dictionary) -> bool:
 	if snap.get("room",-1)!=game.arrival or not game.roster.member(snap.lead): return false
 	if snap.bodies.size()!=game.players.size() or snap.parts.size()!=game.section.pieces.size(): return false
-	for p in game.players:
-		if not snap.bodies.has(p): return false
-	for part in game.section.pieces:
-		if not snap.parts.has(part): return false
 	return true
 
 func restore(manual := false) -> void:
-	var snap := checkpoint if manual else undo
-	if not available() or not valid_snapshot(snap):
+	var codec := Snapshot.new()
+	var snap := codec.decode(game,checkpoint if manual else undo)
+	if not available() or not matches_room(snap):
 		game.toast("本段还没有记录")
 		return
 	var a := game.abilities
@@ -187,14 +127,14 @@ func restore(manual := false) -> void:
 		cycle()
 	for p in game.players:
 		p.recall_to(snap.bodies[p].position)
-		apply(p,snap.bodies[p])
+		codec.apply(p,snap.bodies[p])
 		p.reset_physics_interpolation()
 	for part in game.section.pieces:
-		apply(part,snap.parts[part][0])
+		codec.apply(part,snap.parts[part][0])
 		part.set_solid(snap.parts[part][1])
 		part.reset_physics_interpolation()
-	apply(game.devices,snap.devices)
-	apply(a,snap.skills)
+	codec.apply(game.devices,snap.devices)
+	codec.apply(a,snap.skills)
 	if snap.line:
 		a.line = a.platform(a.owner.position.x,a.anchor.midpoint().y,0.01)
 	for data in snap.trails:

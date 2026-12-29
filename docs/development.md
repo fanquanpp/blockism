@@ -7,7 +7,26 @@
 - 音乐图鉴独立试听，退出释放音源。运行 `tests/library_check.gd` 检查快捷入口和曲目切换。修改井口后同时运行 `wells_check`、`checkpoint_check` 和 `gamepad_check`。
 - Android 默认画质采用 720 高度的逻辑视口，高画质保留原生分辨率。测量时记录设备、画质、房间号和帧时间分位数。静态天际线按周期合批，移动层保留视差。
 
-本轮会话控制器负责模式判定、访问条件和房间重置。能力与物理结算、机关状态、叙事触发及联机同步仍分属各自模块，尚未迁移到统一快照。
+## 运行时边界与回归
+
+| 模块 | 状态归属与维护方式 |
+| --- | --- |
+| 角色与输入 | 角色生命周期依次经过活动、死亡、复活淡入，离队时回池。淡入时可以移动。SeatInput 按设备分配第二席。GameTime 负责轮盘减速与还原，联机不减速。 |
+| 固定物理步 | Main 先调用 PhysicsPipeline.prepare 处理换人、能力计时和机关接触，再判定通行，最后按阵容顺序执行 simulate。换房后丢弃旧步。客机仅插值。 |
+| 起步 | movement_tuning.gd 中的 launch_ratio 默认 0.30，按摇杆输入后的目标速度计算。只影响静止地面起步。冰面、起跳帧、空中和已有动量继续走加速曲线。 |
+| 机关和回响 | DeviceCatalog 对应检查器的 33 种机关。CitySection 按类型、落点和回路建索引。RunEffects.Id 的 19 个编号与原有种子选项一一对应。 |
+| 记录 | RoomSnapshot 仅用于同一房间内撤销。角色和机关以角色编号和局部节点名引用。SaveSchema 校验持久进度、迁移旧落点。SaveJob 在后台写入独立副本，保留 schema 6 和原有备份流程。 |
+| 剧情 | data/story_rooms.json 的每行机关按种类、横坐标、纵坐标、宽、高、回路、角色编号、是否加入剧情踏板列表排列。event 选择剧情行为，street 对应主线稳定编号，顺序与 chapter_one.json 一致。 |
+| 页面 | PageRouter 管理页面进出、来源、焦点、暂停和控件清理。新增页面同时检查返回路径和非法入口。 |
+| 联机 | LanProtocol 独立定义合作与竞速协议。双方都需使用本次更新后的程序。合作按序号和房间代次接收整帧，竞速保留独立计分和断线续跑。 |
+
+开发时在 Godot 启动参数末尾传入 `-- --frame-stats`，每 300 帧打印帧间隔、逻辑耗时、最近一次后台写入耗时、节点、绘制调用与静态内存。时间以微秒计。固定帧率回归仅用于验证规则，测量真实耗时需取消固定帧率。
+
+```sh
+godot --headless --script res://tests/architecture_check.gd
+godot --headless --fixed-fps 60 --script res://tests/session_check.gd
+godot --headless --fixed-fps 10 --script res://tests/traverse.gd
+```
 
 ## 场景和规则
 

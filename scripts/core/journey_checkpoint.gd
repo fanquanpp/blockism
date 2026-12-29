@@ -27,8 +27,8 @@ func latched(room: CitySection) -> PackedStringArray:
 	for item in room.pieces:
 		if item.circuit and room.opened(item.circuit) and item.circuit not in ids:
 			ids.append(item.circuit)
-	for item in room.pieces:
-		if item.kind=="relay" and item.circuit in ids:
+	for item: CityPiece in room.by_kind.get("relay",[]):
+		if item.circuit in ids:
 			ids.remove_at(ids.find(item.circuit))
 	return ids
 
@@ -58,7 +58,7 @@ func tick(g: Main, dt: float, force := false) -> void:
 	if (p.is_on_floor() and not p.dying and not p.rider_of and p.gravity_dir>0
 			and not p.hidden_body() and not p.locked() and not p.settling
 			and p.dash<=0 and p.rush_time<=0):
-		for slab in g.section.pieces:
+		for slab in g.section.landings:
 			if stable(g,p,slab,p.position):
 				var spot := p.position.x-slab.global_position.x
 				var old = cfg.get_value("resume","offset",-99.0)
@@ -100,7 +100,7 @@ func restore(g: Main) -> void:
 	if not p:
 		return
 	var floor_id = cfg.get_value("resume","floor","")
-	for slab in g.section.pieces:
+	for slab in g.section.landings:
 		if str(slab.name)!=floor_id:
 			continue
 		var at := slab.global_position+Vector3(offset,p.def.height_units()*0.5+0.018,Player.PLANE_Z)

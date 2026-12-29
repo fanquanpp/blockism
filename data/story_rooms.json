@@ -1,0 +1,99 @@
+[
+  {"event": "intro", "street": 0, "cast": [0], "scenery": 0, "hint": "空格起跳，再按一次二段跳。冲刺穿过屋脊，碰响旗上的铃。", "pieces": [
+    ["floor", -2, 0, 24, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["thin", 5, 1, 3, 0.2, "", -1, false],
+    ["thin", 9, 2, 3, 0.2, "", -1, false],
+    ["chime", 10, 2.2, 1, 1, "A", -1, false]
+  ]},
+  {"event": "spring", "street": 2, "cast": [1, 0], "scenery": 1, "hint": "让黄在高台前蓄力，换红踩上去。也可以沿左边的纸阶走。", "pieces": [
+    ["floor", -2, 0, 24, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["thin", 4, 1.2, 1.6, 0.2, "", -1, false],
+    ["thin", 6.2, 2.55, 1.6, 0.2, "", -1, false],
+    ["thin", 9, 4, 4, 0.2, "", -1, false],
+    ["pad", 10, 4, 2, 0.2, "A", 0, false]
+  ]},
+  {"event": "gravity", "street": 3, "cast": [2, 0, 1], "scenery": 4, "hint": "蓝在顶板下翻转，碰亮反面的蓝印，再翻回地面。", "pieces": [
+    ["floor", -2, 0, 24, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["water", 4, 0, 1.5, 0.2, "", -1, false],
+    ["gravity", 7, 5.7, 2, 0.9, "A", 2, false],
+    ["floor", 11, 2.5, 1, 2.5, "", -1, false]
+  ]},
+  {"event": "shadow", "street": 9, "cast": [3, 2, 0, 1], "scenery": 7, "hint": "紫隐没穿过薄墙，经过菱形暗记。恢复实体，再登高取信。", "pieces": [
+    ["floor", -2, 0, 24, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["wall", 6, 6.5, 0.4, 6.5, "B", -1, false],
+    ["ghost", 8, 0, 1, 1.3, "B", 3, false],
+    ["thin", 11, 1.4, 3, 0.2, "", -1, false],
+    ["chime", 12, 1.5, 1, 1, "A", -1, false]
+  ]},
+  {"event": "ink", "street": 16, "cast": [4, 3, 2, 0], "scenery": 10, "hint": "白在岸边描出虚线。也可借上方纸阶跳过缺口，再压下水印。", "pieces": [
+    ["floor", -2, 0, 10, 1.3, "", -1, false],
+    ["floor", 14, 0, 8, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["trace", 8, 0, 6, 0.2, "", -1, false],
+    ["thin", 6, 1.5, 1.6, 0.2, "", -1, false],
+    ["thin", 10, 2.5, 1.8, 0.2, "", -1, false],
+    ["pad", 15, 0, 2, 0.2, "A", -1, false]
+  ]},
+  {"event": "fold", "street": 18, "cast": [2, 4, 0, 1], "scenery": 13, "hint": "先走过旧门牌。折回后踩亮检收板，两个纸层就会重合。", "pieces": [
+    ["floor", -2, 0, 10, 1.3, "", -1, false],
+    ["floor", 14, 0, 8, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["pad", 3, 0, 1.6, 0.2, "", -1, true],
+    ["lift", 8, 0, 3, 0.18, "A", -1, false],
+    ["lift", 11, 0, 3, 0.18, "A", -1, false]
+  ]},
+  {"event": "bridge", "street": 23, "cast": [5, 4, 3], "scenery": 19, "hint": "橙在岸边向右系线，让白过桥，踩亮票根。白也可以固定绳桥。", "pieces": [
+    ["floor", -2, 0, 10, 1.3, "", -1, false],
+    ["floor", 14, 0, 8, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["rope", 13.8, 0, 0.4, 0.2, "", -1, false],
+    ["pad", 15, 0, 2, 0.2, "A", 4, false]
+  ]},
+  {"event": "echo", "street": 26, "cast": [3, 4, 2, 5], "scenery": 24, "hint": "在左侧踏板停留两秒后换人，让复写的轨迹与右侧踏板同时亮起。", "pieces": [
+    ["floor", -2, 0, 10, 1.3, "", -1, false],
+    ["floor", 14, 0, 8, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["pad", 3.7, 0, 1.3, 0.2, "", -1, true],
+    ["pad", 6.3, 0, 1.3, 0.2, "", -1, true],
+    ["lift", 8, 0, 6, 0.2, "A", -1, false],
+    ["swing", 10.7, 4, 0.6, 0.2, "", -1, false]
+  ]},
+  {"event": "layers", "street": 29, "cast": [0, 1, 2, 3, 4, 5], "scenery": 26, "hint": "依次在色纤维、压纸台、街区剖层停留，观察纸页怎样叠成城市。", "pieces": [
+    ["floor", -2, 0, 24, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["pad", 4, 0, 2, 0.2, "layer0", -1, true],
+    ["lift", 4, 1.6, 3, 0.18, "layer0", -1, false],
+    ["pad", 8, 0, 2, 0.2, "layer1", -1, true],
+    ["lift", 8, 2.6, 3, 0.18, "layer1", -1, false],
+    ["pad", 12, 0, 2, 0.2, "layer2", -1, true],
+    ["lift", 12, 3.6, 3, 0.18, "layer2", -1, false]
+  ]},
+  {"event": "connection", "street": 32, "cast": [0, 1, 2, 3, 4, 5], "scenery": 30, "hint": "让三对不同的几何体站在各自的色印上。每一对都会点亮一层原纸。", "pieces": [
+    ["floor", -2, 0, 24, 1.3, "", -1, false],
+    ["floor", -1, 7, 24, 0.5, "", -1, false],
+    ["floor", 21, 7, 1, 7, "", -1, false],
+    ["pad", 4, 0, 1.45, 0.2, "", 0, true],
+    ["pad", 6, 0, 1.45, 0.2, "", 1, true],
+    ["pad", 8, 0, 1.45, 0.2, "", 2, true],
+    ["pad", 10, 0, 1.45, 0.2, "", 3, true],
+    ["pad", 12, 0, 1.45, 0.2, "", 4, true],
+    ["pad", 14, 0, 1.45, 0.2, "", 5, true],
+    ["lift", 5, 1.25, 4.8, 0.18, "layer0", -1, false],
+    ["lift", 7, 2.37, 4.8, 0.18, "layer1", -1, false],
+    ["lift", 9, 3.49, 4.8, 0.18, "layer2", -1, false],
+    ["lift", 13.8, 3.49, 3.2, 0.2, "seat", -1, false]
+  ]}
+]

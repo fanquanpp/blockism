@@ -2,7 +2,8 @@ extends RefCounted
 ## Opt-in two-player LAN transport. Only fixed-size, bounded numeric samples.
 ## No SceneMultiplayer authority, user files, remote procedure calls or object decoding.
 const PORT := 36429
-const MAGIC := 0x424c9901
+const Protocol = preload("res://scripts/journey/lan_protocol.gd")
+const MAGIC := Protocol.RACE
 const HELLO := 1
 const START := 2
 const STATE := 3
@@ -44,17 +45,10 @@ var end_remote := 0
 var sent_finish := false
 
 static func local(ip: String) -> bool:
-	if not ip.is_valid_ip_address() or ip.count(".")!=3:
-		return false
-	var a := ip.split(".")
-	return a[0] in ["10","127"] or (a[0]=="192" and a[1]=="168") or (a[0]=="172" and int(a[1]) in range(16,32))
+	return Protocol.local(ip)
 
 static func addresses() -> String:
-	var items: Array[String] = []
-	for ip in IP.get_local_addresses():
-		if local(ip) and not ip.begins_with("127."):
-			items.append(ip)
-	return "   ".join(items.slice(0,3)) if items else "未检测到局域网地址"
+	return Protocol.addresses()
 
 func close(reason := "") -> void:
 	if peer:
@@ -127,7 +121,7 @@ func send(kind: int, pos: Vector2, actor: int, strip: int, value: int) -> void:
 		return
 	seq+=1
 	var b := PackedByteArray()
-	b.resize(24)
+	b.resize(Protocol.RACE_BYTES)
 	b.encode_u32(0,MAGIC)
 	b[4] = kind
 	b[5] = actor
@@ -174,7 +168,7 @@ func poll(dt: float) -> void:
 	for i in mini(32,peer.get_available_packet_count()):
 		var who := peer.get_packet_peer()
 		var b := peer.get_packet()
-		if who!=remote or b.size()!=24:
+		if who!=remote or b.size()!=Protocol.RACE_BYTES:
 			continue
 		if b.decode_u32(0)!=MAGIC or b[7]!=(Main.Chapters.data.size() & 255):
 			if not connected:

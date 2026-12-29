@@ -52,17 +52,10 @@ var last_saved := ""
 
 # Only the main thread touches live settings. Each worker owns a serialized
 # snapshot and its own ConfigFile. At most one writer can rotate the backup.
-class WriteJob:
-	var file: String
-	var snapshot: String
-	var ok := false
-
-	func write() -> void:
-		var copy := ConfigFile.new()
-		ok = copy.parse(snapshot)==OK and SettingsManager.Save.new().commit(copy,file)
-
+const WriteJob = preload("res://scripts/core/save_job.gd")
 var writer: WriteJob
 var task := -1
+var write_us := 0
 var saved_at := -5000
 var queued := false
 
@@ -70,6 +63,7 @@ func _collect() -> void:
 	if task<0:
 		return
 	WorkerThreadPool.wait_for_task_completion(task)
+	write_us = writer.elapsed_us
 	failed = not writer.ok
 	if writer.ok:
 		last_saved = writer.snapshot

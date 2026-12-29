@@ -63,7 +63,7 @@ height = 0.52
 position = Vector3(57.5, 1.6, 0)
 script = ExtResource("piece")
 kind = "floor"
-width = 4.8
+width = 5.25
 height = 0.52
 
 [node name="09_floor" type="Node3D" parent="."]

@@ -9,7 +9,7 @@ var vector := Vector2.ZERO
 var age := 0.0
 var visible := false
 var selected := -1
-var previous_scale := 1.0
+var time := preload("res://scripts/core/game_time.gd").new()
 var arrival := -1
 var port := -1
 var directions := {}
@@ -38,8 +38,7 @@ func begin(ui, key: String, action: String, id := NONE, point := Vector2.ZERO, d
 	using_drag = false
 
 func cancel() -> void:
-	if visible:
-		Engine.time_scale = previous_scale
+	time.release()
 	source = ""
 	visible = false
 	selected = -1
@@ -69,9 +68,8 @@ func tick(ui, dt: float) -> void:
 			return
 		visible = true
 		opened_at = Time.get_ticks_msec()
-		previous_scale = Engine.time_scale
-		if not ui.expedition.active:
-			Engine.time_scale *= 0.16
+		if not ui.expedition.active and not ui.game.duet.active:
+			time.slow()
 		ui.controller.stop()
 		Sfx.play("ui_open",-8)
 		aim(ui,vector)

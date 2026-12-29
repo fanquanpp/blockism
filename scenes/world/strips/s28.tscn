@@ -49,10 +49,10 @@ width = 3
 height = 1.1
 
 [node name="mover_6" type="Node3D" parent="."]
-position = Vector3(20.5, 0.4, 0)
+position = Vector3(20.06, 0.4, 0)
 script = ExtResource("piece")
 kind = "mover"
-width = 3.05
+width = 3.49
 height = 0.39
 travel = Vector2(3.7, 1.2)
 period = 4

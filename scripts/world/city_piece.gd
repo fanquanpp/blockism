@@ -13,9 +13,10 @@ extends Node3D
 @export_range(0, 8) var order := 0
 @export var instruction := ""
 
-const INLAYS := ["pad","keys","water","ice","speed","stamp","scale","relay","bellows"]
-const SOLID := ["floor","thin","memory","trace","mover","timed","wall","door","pigment","lift","cinder"]
-const THIN := ["thin","trace","pigment","memory","lift","timed","cinder"]
+const Catalog = preload("res://scripts/world/device_catalog.gd")
+const INLAYS := Catalog.INLAYS
+const SOLID := Catalog.SOLID
+const THIN := Catalog.THIN
 var collider: PhysicsBody3D
 var base: Vector3
 var sparked := -1.0
@@ -41,12 +42,7 @@ var exposure := {}
 func role() -> int:
 	if pigment>=0:
 		return pigment
-	match kind:
-		"gravity","water": return 2
-		"ghost","wall": return 3
-		"trace": return 4
-		"rope","swing","knot": return 5
-	return circuit_role
+	return Catalog.ROLES.get(kind,circuit_role)
 
 func dye(fallback: Color) -> Color:
 	var id := role()

@@ -1,5 +1,6 @@
 class_name Mechanisms
 extends RefCounted
+const Effects = preload("res://scripts/journey/run_effects.gd")
 
 var game: Main
 # Temporary footholds are per body and per section. Never persist into a new cast.
@@ -27,7 +28,7 @@ func reset() -> void:
 func step(dt: float) -> void:
 	var section := game.section
 	patrols.clear()
-	insight = game.expedition.has(5)
+	insight = game.expedition.has(Effects.Id.INSIGHT)
 	var veil_margin := 0.12 if veiled else 0.0
 	veiled = false
 	for p in game.players:
@@ -51,7 +52,7 @@ func step(dt: float) -> void:
 						p.skiing = true
 				"veil":
 					if p.is_active and zone.inside(p,veil_margin):
-						veiled = not game.expedition.has(5)
+						veiled = not game.expedition.has(Effects.Id.INSIGHT)
 		game.abilities.resolve_phase(p)
 		# On flat seams allow a reversal through the waiting formation.
 		# Keep jumping onto a companion and stacking elsewhere unchanged.
@@ -74,7 +75,7 @@ func step(dt: float) -> void:
 	var pairs := {}
 	var power := {}
 	for item in section.pieces:
-		if item.kind in ["chime","scale","bellows","stamp","relay","ghost"]:
+		if item.kind in CityPiece.Catalog.GROUPED:
 			update_fold(item,pairs,power)
 			continue
 		if item.kind=="eye":
@@ -96,7 +97,7 @@ func step(dt: float) -> void:
 				continue
 			var contact := item.touches(p)
 			if item.kind in ["mark","gravity"]:
-				contact = item.inside(p,1.15 if item.kind=="mark" and game.expedition.has(6) else 0.0)
+				contact = item.inside(p,1.15 if item.kind=="mark" and game.expedition.has(Effects.Id.MAGNET) else 0.0)
 			if item.kind=="fold" and p.is_active and p.gravity_dir>0:
 				var exit := item.midpoint()+Vector3(item.travel.x,item.travel.y,0)
 				var feet := p.position-Vector3.UP*p.def.height_units()*0.5
@@ -169,21 +170,7 @@ func step(dt: float) -> void:
 		if item.occupants and not before and item.kind in ["speed","pad","ice","gravity","negative","pigment"]:
 			item.sparked = game.city_time
 		update_device(item,dt)
-	for circuit in power:
-		if not game.returning and section.opened(circuit)!=power[circuit]:
-			if power[circuit]:
-				section.seal(circuit)
-			else:
-				section.circuits.erase(circuit)
-				for device in section.pieces:
-					if device.circuit==circuit:
-						device.lit=false
-						if device.kind=="lift":
-							device.set_solid(false)
-				Sfx.play("bridge_off",-5)
-	for id in pairs:
-		if pairs[id]:
-			section.seal(id)
+	section.resolve_circuits(power,pairs,game.returning)
 
 func fold_to(p: Player, item: CityPiece, base: Vector3) -> void:
 	if game.abilities.owner==p:
@@ -268,7 +255,7 @@ func scan(item: CityPiece, dt: float) -> void:
 		item.exposure.clear()
 		return
 	item.progress = sin(game.clock*TAU/item.period)
-	var gain := dt*(0.55 if game.expedition.has(2) else 1.0)
+	var gain := dt*(0.55 if game.expedition.has(Effects.Id.SLOW_TIME) else 1.0)
 	for p in game.players:
 		var elapsed: float = item.exposure.get(p.index,0.0)
 		if p.dying:
@@ -300,7 +287,7 @@ func update_device(item: CityPiece, dt: float) -> void:
 			item.position = item.base + Vector3(item.travel.x,item.travel.y,0) * item.progress
 		"timed":
 			item.progress = fposmod(t + item.order * 0.5,period) / period
-			item.set_solid(item.progress < (0.85 if game.expedition.has(2) else 0.7))
+			item.set_solid(item.progress < (0.85 if game.expedition.has(Effects.Id.SLOW_TIME) else 0.7))
 		"trace","cinder":
 			item.timer = maxf(0,item.timer - dt)
 			if not item.lit and item.timer <= 0 and not item.occupants:

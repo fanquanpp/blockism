@@ -49,7 +49,7 @@ static func friction_mu(p: Player) -> float:
 
 
 static func horizontal_step(vel: Vector2, p: Player, move_input: Vector2,
-		target_mult: float, on_ground: bool, dt: float) -> float:
+		target_mult: float, on_ground: bool, dt: float, taking_off := false) -> float:
 	var t := MovementTuning.I
 	var target_vx := move_input.x * target_mult * t.run_speed
 	var accel := t.base_accel * accel_factor(p)
@@ -64,7 +64,11 @@ static func horizontal_step(vel: Vector2, p: Player, move_input: Vector2,
 			var bleed := friction_mu(p) * t.gravity * t.air_friction_mult \
 				* t.over_speed_bleed_mult
 			return move_toward(vel.x, target_vx, bleed * dt)
-		return move_toward(vel.x, target_vx, accel * dt)
+		var next := move_toward(vel.x, target_vx, accel * dt)
+		# A proportional floor preserves analog creep and never brakes a launch.
+		if dt>0 and not taking_off and on_ground and not p.skiing and is_zero_approx(vel.x):
+			return signf(target_vx)*maxf(absf(next),absf(target_vx)*t.launch_ratio)
+		return next
 	var friction := friction_mu(p) * t.gravity
 	if not on_ground:
 		friction *= t.air_friction_mult

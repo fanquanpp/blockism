@@ -20,6 +20,7 @@ static func _static_init() -> void:
 @export var swap_cooldown := 0.25
 
 
+@export_range(0.0,1.0,0.01) var launch_ratio := 0.30
 @export var base_accel := 2400.0
 @export var air_accel_ratio := 0.62
 @export var accel_base := 1.15

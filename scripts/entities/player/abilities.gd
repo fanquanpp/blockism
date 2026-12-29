@@ -1,15 +1,16 @@
 class_name Abilities
 extends RefCounted
 ## Abilities change the very same bodies and platforms that handle locomotion.
+const Effects = preload("res://scripts/journey/run_effects.gd")
 var game: Main
 var anchor: CityPiece
 var owner: Player
 var line: CityPiece
 func reach() -> float:
-	return 10.0 if game.expedition.has(4) else 8.0
+	return 10.0 if game.expedition.has(Effects.Id.TETHER) else 8.0
 
 func brush() -> float:
-	return 6.0 if game.expedition.has(7) else 4.0
+	return 6.0 if game.expedition.has(Effects.Id.INK) else 4.0
 
 var radius := 0.0
 var glide := 0.0
@@ -43,7 +44,7 @@ func tick(dt: float) -> void:
 			violet_path.append(violet.position)
 			if violet_path.size()>22:
 				violet_path.pop_front()
-			if game.expedition.has(14):
+			if game.expedition.has(Effects.Id.PHASE_TRAIL):
 				ink_step(violet.position,1.8)
 	elif fading<=0:
 		violet_path.clear()
@@ -114,115 +115,127 @@ func activate(p: Player) -> void:
 	if game.expedition.active:
 		game.expedition.abilities_used[p.index] = true
 	match p.index:
-		0:
-			if p.dash_ready or (p.wind and p.dash<=0):
-				if not p.dash_ready:
-					p.wind = false
-				var direction := game.helpers.controller(p).move_axis()
-				if absf(direction) > 0.1:
-					p.facing = signf(direction)
-				p.dash_ready = false
-				p.rush_direction = p.facing
-				p.motion_phase = 0
-				p.dash = 0.16
-				if game.helpers.available():
-					for point in violet_path:
-						if point.distance_to(p.position)<0.7:
-							shadow_dash = true
-							p.phase = true
-							resolve_phase(p)
-							game.helpers.connect_pair(game.roster.member(3),p)
-							break
-				game.sound.play("rush",p.position.x,-12)
-				PlayerCosmetics.air_burst(p)
-		1:
-			if p.armed:
-				p.armed = false
-				p.charging = -2
-				Sfx.play("switch")
-		2:
-			if owner and anchor.kind=="swing" and game.helpers.available():
-				owner.gravity_dir *= -1
-				owner.up_direction = Vector3.UP*owner.gravity_dir
-				owner.velocity.y *= -1
-				game.helpers.connect_pair(p,owner)
-				return
-			var pool := nearest(p, ["water"], 2.4)
-			if pool or still_water:
-				still_water = not still_water
-				for mate in game.players:
-					if mate.locked() or mate.dying:
-						continue
-					mate.gravity_dir = -1 if still_water else 1
-					mate.up_direction = Vector3.UP * mate.gravity_dir
-					mate.velocity.y = 0
-					mate.rider_of = null
-				if pool:
-					pool.sparked = game.city_time
-					game.section.seal(pool.circuit)
-				Sfx.play("swap")
-			else:
-				game.helpers.controller(p).taps["flip"] = true
-		3:
-			p.phase = not p.phase
-			game.sound.play("brush",p.position.x,-15,0.65 if p.phase else 1.2)
-			resolve_phase(p)
-			Sfx.play("switch", -3, 0.83 if p.phase else 1.12)
-		4:
-			var found := false
-			if game.helpers.available():
-				if line and line.enabled and distance(p,line)<=brush():
-					game.helpers.connect_pair(p,owner)
-					fix_line(10)
-					unbind()
-					found = true
-				if not violet_path.is_empty() and p.position.distance_to(violet_path.back())<=brush():
-					for point in violet_path:
-						ink_step(point,4)
-					violet_path.clear()
-					game.helpers.connect_pair(p,game.roster.member(3))
-					found = true
-			for item in game.section.pieces:
-				if item.kind == "trace" and not item.lit and distance(p, item) <= brush():
-					item.sparked = game.city_time
-					item.timer = 8 if game.expedition.has(7) else 4
-					item.set_solid(true)
-					found = true
-			for mate in game.players:
-				if mate.hidden_body() and mate.position.distance_to(p.position) < brush():
-					mate.outlined = 8 if game.expedition.has(7) else 4
-					found = true
-			if found:
-				game.sound.play("brush",p.position.x,-13)
-				Sfx.play("paper")
-				PlayerCosmetics.swap_burst(p)
-			else:
-				game.toast("靠近虚线或隐没的同伴，再描边")
-		5:
-			if owner:
-				if anchor.kind=="swing" and not p.is_on_floor():
-					glide = 0.48
-				if game.expedition.has(15):
-					fix_line(4)
-				unbind()
-				return
-			anchor = target(p)
-			if not anchor:
-				game.toast("靠近圆环锚点，再系线")
-				return
-			owner = p
-			anchor.sparked = game.city_time
-			radius = p.position.distance_to(anchor.midpoint())
-			if anchor.kind == "rope":
-				game.helpers.note("bridge")
-				var left := minf(p.position.x, anchor.midpoint().x)
-				line = platform(left, anchor.global_position.y, maxf(absf(anchor.midpoint().x-p.position.x),0.01))
-				line.set_solid(p.is_on_floor() and not p.hidden_body() and line.width>0.01)
-				for mate in game.players:
-					line.update_passage(mate)
-			if anchor.kind == "knot":
-				game.section.seal(anchor.circuit)
-			Sfx.play("bridge_on")
+		0: cast_dash(p)
+		1: cast_disarm(p)
+		2: cast_invert(p)
+		3: cast_phase(p)
+		4: cast_outline(p)
+		5: cast_tether(p)
+
+func cast_dash(p: Player) -> void:
+	if p.dash_ready or (p.wind and p.dash<=0):
+		if not p.dash_ready:
+			p.wind = false
+		var direction := game.helpers.controller(p).move_axis()
+		if absf(direction) > 0.1:
+			p.facing = signf(direction)
+		p.dash_ready = false
+		p.rush_direction = p.facing
+		p.motion_phase = 0
+		p.dash = 0.16
+		if game.helpers.available():
+			for point in violet_path:
+				if point.distance_to(p.position)<0.7:
+					shadow_dash = true
+					p.phase = true
+					resolve_phase(p)
+					game.helpers.connect_pair(game.roster.member(3),p)
+					break
+		game.sound.play("rush",p.position.x,-12)
+		PlayerCosmetics.air_burst(p)
+
+func cast_disarm(p: Player) -> void:
+	if p.armed:
+		p.armed = false
+		p.charging = -2
+		Sfx.play("switch")
+
+func cast_invert(p: Player) -> void:
+	if owner and anchor.kind=="swing" and game.helpers.available():
+		owner.gravity_dir *= -1
+		owner.up_direction = Vector3.UP*owner.gravity_dir
+		owner.velocity.y *= -1
+		game.helpers.connect_pair(p,owner)
+		return
+	var pool := nearest(p, ["water"], 2.4)
+	if pool or still_water:
+		still_water = not still_water
+		for mate in game.players:
+			if mate.locked() or mate.dying:
+				continue
+			mate.gravity_dir = -1 if still_water else 1
+			mate.up_direction = Vector3.UP * mate.gravity_dir
+			mate.velocity.y = 0
+			mate.rider_of = null
+		if pool:
+			pool.sparked = game.city_time
+			game.section.seal(pool.circuit)
+		Sfx.play("swap")
+	else:
+		game.helpers.controller(p).taps["flip"] = true
+
+func cast_phase(p: Player) -> void:
+	p.phase = not p.phase
+	game.sound.play("brush",p.position.x,-15,0.65 if p.phase else 1.2)
+	resolve_phase(p)
+	Sfx.play("switch", -3, 0.83 if p.phase else 1.12)
+
+func cast_outline(p: Player) -> void:
+	var found := false
+	if game.helpers.available():
+		if line and line.enabled and distance(p,line)<=brush():
+			game.helpers.connect_pair(p,owner)
+			fix_line(10)
+			unbind()
+			found = true
+		if not violet_path.is_empty() and p.position.distance_to(violet_path.back())<=brush():
+			for point in violet_path:
+				ink_step(point,4)
+			violet_path.clear()
+			game.helpers.connect_pair(p,game.roster.member(3))
+			found = true
+	for item in game.section.pieces:
+		if item.kind == "trace" and not item.lit and distance(p, item) <= brush():
+			item.sparked = game.city_time
+			item.timer = 8 if game.expedition.has(Effects.Id.INK) else 4
+			item.set_solid(true)
+			found = true
+	for mate in game.players:
+		if mate.hidden_body() and mate.position.distance_to(p.position) < brush():
+			mate.outlined = 8 if game.expedition.has(Effects.Id.INK) else 4
+			found = true
+	if found:
+		game.sound.play("brush",p.position.x,-13)
+		Sfx.play("paper")
+		PlayerCosmetics.swap_burst(p)
+	else:
+		game.toast("靠近虚线或隐没的同伴，再描边")
+
+func cast_tether(p: Player) -> void:
+	if owner:
+		if anchor.kind=="swing" and not p.is_on_floor():
+			glide = 0.48
+		if game.expedition.has(Effects.Id.FIX_LINE):
+			fix_line(4)
+		unbind()
+		return
+	anchor = target(p)
+	if not anchor:
+		game.toast("靠近圆环锚点，再系线")
+		return
+	owner = p
+	anchor.sparked = game.city_time
+	radius = p.position.distance_to(anchor.midpoint())
+	if anchor.kind == "rope":
+		game.helpers.note("bridge")
+		var left := minf(p.position.x, anchor.midpoint().x)
+		line = platform(left, anchor.global_position.y, maxf(absf(anchor.midpoint().x-p.position.x),0.01))
+		line.set_solid(p.is_on_floor() and not p.hidden_body() and line.width>0.01)
+		for mate in game.players:
+			line.update_passage(mate)
+	if anchor.kind == "knot":
+		game.section.seal(anchor.circuit)
+	Sfx.play("bridge_on")
 
 func resolve_phase(p: Player) -> void:
 	var hidden := p.hidden_body()
@@ -273,7 +286,7 @@ func launch(p: Player, spring: Player) -> void:
 	p._air_jumps_left = 1
 	spring.armed = false
 	game.sound.play("flutter",p.position.x,-15,1.4)
-	spring.silence = 1.5 if game.expedition.has(3) else 3.0
+	spring.silence = 1.5 if game.expedition.has(Effects.Id.CHARGE) else 3.0
 	spring.collision_layer = 0
 	game.section.seal("gift")
 	PlayerCosmetics.swap_burst(p)
@@ -312,7 +325,7 @@ func platform(x: float, y: float, w: float) -> CityPiece:
 	return piece
 
 func trail(p: Player) -> void:
-	if (game.era() < 27 and not game.expedition.has(13) and not game.section.has_cinder) or absf(p.run.fire_x - p.position.x) < 0.34:
+	if (game.era() < 27 and not game.expedition.has(Effects.Id.DASH_TRAIL) and not game.section.has_cinder) or absf(p.run.fire_x - p.position.x) < 0.34:
 		return
 	for paper in game.section.pieces:
 		if paper.kind!="cinder" or paper.lit:
