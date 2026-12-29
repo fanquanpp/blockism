@@ -21,7 +21,11 @@ var saved_stage := 0
 var guest: bool:
 	get: return active and not local and not link.host
 
+static func supports_local() -> bool:
+	return not OS.has_feature("mobile")
+
 func start(g: Main, same_screen := false) -> void:
+	if same_screen and not supports_local(): return
 	local = same_screen
 	g.helpers.release_pads()
 	if local and g.overlay.pad: g.helpers.pad1 = g.overlay.controller.owner
@@ -143,10 +147,10 @@ func poll(g: Main, dt: float) -> void:
 	var msg := link.error
 	link.close()
 	if active:
-		if finished:
+		if finished and supports_local():
 			local = true
 			return
-		if not guest:
+		if not guest and supports_local():
 			local = true
 			away = false
 			g.helpers.second.clear()

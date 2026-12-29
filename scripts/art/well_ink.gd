@@ -137,7 +137,7 @@ func atlas(ui) -> void:
 	var pick := net.selected
 	ui.paper_header("房间总览" if ui.room_view else "井道图","ROOM   PLAN" if ui.room_view else "SHAFT   ATLAS")
 	if not game.expedition.active:
-		ui.chip(Rect2(825,41,208,65),"井道图" if ui.room_view else "房间总览","room",true)
+		ui.chip(Rect2(825,41,208,65),"井道图" if ui.room_view else "房间总览","shafts" if ui.room_view else "room",true)
 	if ui.room_view:
 		Plan.draw(ui,game)
 		return

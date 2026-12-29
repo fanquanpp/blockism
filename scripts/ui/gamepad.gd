@@ -11,7 +11,7 @@ const MENU := {
 const BUTTONS := [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_RIGHT_STICK,JOY_BUTTON_LEFT_STICK,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]
 const KEYS := ["A","X","Y","LB","RB","View","R3","L3","D-Up","D-Down"]
 const ACTIONS := ["jump","skill","recall","prev","next","book","atlas","help","advice","undo"]
-const NAMES := ["跳跃 / 翻转","角色能力","召回全队","上一个同伴","下一个同伴","旅程图鉴","井道图","操作指南","查看提示","撤销上一步"]
+const NAMES := ["跳跃 / 翻转","角色能力","召回全队","上一个同伴","下一个同伴","旅程图鉴","纸城地图","操作指南","查看提示","撤销上一步"]
 const SYMBOLS := {"A":"×","B":"○","X":"□","Y":"△","LB":"L1","RB":"R1","RT":"R2","View":"Share","Start":"Options"}
 const COLORS := {"A":"76e1bf","B":"ff8979","X":"84cbff","Y":"ffcf59"}
 var owner := -1
@@ -143,14 +143,13 @@ func hints(ui) -> void:
 				marks.defaults = "Y"
 		"ending":
 			marks["travel" if ui.focus else "title"] = "A"
-		"travel":
-			marks.travel_go = "A"
+		"travel","atlas":
+			marks["travel_go" if ui.travel.detail else "city_open"] = "A"
 			marks.travel_back = "B"
 			marks.travel_prev = "LB"
 			marks.travel_next = "RB"
-		"atlas":
 			marks.locate = "Y"
-			marks.room = "X"
+			marks["blueprint" if ui.travel.detail else "room"] = "X"
 		"expedition":
 			var book = ui.expedition.book
 			if book.focus>=0 and book.focus<book.controls.size():
@@ -162,8 +161,9 @@ func hints(ui) -> void:
 				marks["gallery" if ui.collection.action==0 else "apply_"+str(ui.collection.action-1)] = "A"
 		"gallery":
 			marks.sky_freeze = "X"
+			marks.sky_light = "Y"
 			if not ui.gallery.clean:
-				badge(ui,Vector2(870 if not ui.gallery.quiet else 751,601),"A")
+				marks.sky_clean = "A"
 		"layout":
 			marks.reset = "Y"
 	for id in marks:

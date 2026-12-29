@@ -74,7 +74,7 @@ func options() -> Array:
 				rows.append("delete"+str(i))
 			return rows
 		"delete": return ["keep","destroy"]
-		"network": return ["pair_host","pair_join","pair_local","host","join"]
+		"network": return ["pair_host","pair_join","pair_local","host","join"] if xp.game.duet.supports_local() else ["pair_host","pair_join","host","join"]
 		"seed": return ["1","2","3","4","5","6","7","8","9","last","0","erase","run"]
 		"connect": return ["1","2","3","4","5","6","7","8","9",".","0","erase","field","submit"]
 		"waiting": return ["cancel"]
@@ -321,7 +321,7 @@ func draw(ui) -> void:
 					var at := Vector2(557+i*95,306-absf(2.5-i)*14)
 					if i>0: ui.draw_line(at,Vector2(at.x-95,306-absf(3.5-i)*14),Ink.GOLD,3,true)
 					Ink.actor(ui,i,at,49)
-				Ink.text(ui,Vector2(518,402),"同屏或跨设备合作。也可以选择八折竞速。",21,WHITE,false,628)
+				Ink.text(ui,Vector2(518,402),"同屏或跨设备合作。也可以选择八折竞速。" if game.duet.supports_local() else "跨设备合作，或是来一场八折竞速。",21,WHITE,false,628)
 				Ink.text(ui,Vector2(518,451),"连接同一局域网，两台设备使用相同版本。",19,Ink.MUTED,false,628)
 				ui.divider()
 				Ink.text(ui,Vector2(80,658),foot,20,Ink.MUTED,false,1110)
@@ -377,18 +377,21 @@ func draw(ui) -> void:
 		"network":
 			Ink.text(ui,pt,"六折合作",28,Ink.GOLD,true,334)
 			Ink.text(ui,Vector2(450,188),"两人各控制一个同伴，一起到达右岸。",21,Ink.MUTED,false,700)
-			for i in 3:
-				button(ui,Rect2(93+360*i,221,340,87),["创建房间","输入地址加入","本地双人"][i],i)
+			var choices := 3 if game.duet.supports_local() else 2
+			var stride := 1080.0/choices
+			for i in choices:
+				button(ui,Rect2(93+stride*i,221,stride-20,87),["创建房间","输入地址加入","本地双人"][i],i)
 			var s := game.settings
 			var keys := "P1   %s / %s    %s    %s       ·       P2   %s / %s    %s    %s"%[s.binding("left"),s.binding("right"),s.binding("jump"),s.binding("skill"),s.binding("p2_left"),s.binding("p2_right"),s.binding("p2_jump"),s.binding("p2_skill")]
-			if ui.touch(): keys = "左右两组按键分别控制 P1 和 P2。"
+			if choices==2: keys = "连接同一局域网，两台设备使用相同版本。"
+			elif ui.touch(): keys = "左右两组按键分别控制 P1 和 P2。"
 			elif ui.pad: keys = "开启双人后，在另一只手柄上按 Start 加入。"
 			Ink.center(ui,Vector2(624,343),keys,19,Ink.GOLD,true,1050)
 			Ink.text(ui,Vector2(91,400),"双人竞速",28,Ink.MINT,true,330)
 			Ink.text(ui,Vector2(450,400),"拾取刻印送对方护页。两人同段互赠，接力总分再减两秒。",20,Ink.MUTED,false,700)
-			button(ui,Rect2(93,435,515,87),"创建房间",3)
-			button(ui,Rect2(640,435,515,87),"输入地址加入",4)
-			foot = "连接同一局域网，两台设备使用相同版本。"
+			button(ui,Rect2(93,435,515,87),"创建房间",choices)
+			button(ui,Rect2(640,435,515,87),"输入地址加入",choices+1)
+			foot = "连接同一局域网，两台设备使用相同版本。" if choices==3 else "轻触纸签选择"
 		"seed":
 			Ink.text(ui,Vector2(91,226),"输入八位数字，走一次朋友走过的路。",24)
 			Ink.text(ui,Vector2(91,333),route_input.rpad(8,"_"),57,Ink.GOLD,true)

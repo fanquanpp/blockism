@@ -56,7 +56,9 @@ const ROUTES := [
 const PAGES := ITEMS + ROUTES
 const Atlas = preload("res://scripts/art/folio.gd")
 const ROWS := 6
-const SWATCHES := ["f85439","ffcd47","5eaffd","c29afe","e8dbba","ff8c42"]
+const City = preload("res://scripts/art/paper_city.gd")
+const Grey = preload("res://scripts/art/chapter_geometry.gd")
+const SWATCHES := ["f85439","ffcd47","5eaffd","c29afe","e8dbba","ff8c42","babdc7"]
 const ACTIONS := ["二段跳","顶弹","倒转","隐没","描边","摆荡"]
 var tab := 0
 var page := 0
@@ -76,7 +78,7 @@ func route_page(key: String) -> void:
 			return
 
 func count() -> int:
-	return [Geometries.ALL.size(),PAGES.size(),Main.itinerary().size(),PrintArt.ACT.size()][tab]
+	return [Geometries.ALL.size()+1,PAGES.size(),Main.itinerary().size(),PrintArt.ACT.size()][tab]
 
 func toggle() -> void:
 	if SettingsManager.reduced_motion:
@@ -96,13 +98,13 @@ func choose(value: int) -> void:
 		last[tab] = page
 		tab = value
 		page = last[tab]
+		paused = false
 
 func pick(value: int) -> void:
 	if value<0 or value>=count():
 		return
-	if value==page:
-		play_time = 0
-		paused = false
+	play_time = 2.53 if SettingsManager.reduced_motion else 0.0
+	paused = false
 	page = value
 
 func turn(delta: int) -> void:
@@ -117,7 +119,7 @@ func discovered(g: Main, i: int) -> bool:
 	if tab==2 or g.settings.finished():
 		return true
 	if tab==0:
-		return g.wells.met(i)
+		return i==6 or g.wells.met(i)
 	var key: String = PAGES[i][0]
 	if i>=ITEMS.size():
 		return key==g.wells.guide_key() or (g.wells.inside and key!="skylight") or g.settings.cfg.has_section_key("learned",key)
@@ -126,7 +128,7 @@ func discovered(g: Main, i: int) -> bool:
 func draw(g) -> void:
 	g.paper_header("旅程图鉴","FIELD   NOTES")
 	for i in HEADINGS.size():
-		g.chip(Rect2(315+i*181,41,169,65),HEADINGS[i],"tab"+str(i),i==tab)
+		City.link(g,Rect2(315+i*181,41,169,65),HEADINGS[i],"tab"+str(i),Ink.PAPER,i==tab)
 	if tab==3:
 		g.collection.draw(g)
 		return
@@ -136,8 +138,7 @@ func draw(g) -> void:
 	if code_id!=previous_index or g.age<previous_age:
 		previous_index = code_id
 		changed_at = g.age
-		play_time = 2.53 if still else 0.0
-		paused = false
+		if not paused: play_time = 2.53 if still else 0.0
 		last_time = g.age
 	if not still and not paused:
 		play_time = fposmod(play_time+clampf(g.age-last_time,0,0.1),4.3)
@@ -150,22 +151,24 @@ func draw(g) -> void:
 	if tab==1:
 		badge = Atlas.pigment(key)
 	var ink := Ink.PAPER
-	if not discovered(g.game,page) or (tab==2 and not data.has_section_key("seen",str(memory))):
+	if not discovered(g.game,page) or (tab==2 and not g.game.wells.reached(page)):
 		badge = Ink.MUTED
-	var off := floori(float(page)/ROWS)*ROWS
-	for i in range(off,mini(count(),off+ROWS)):
-		var rect := Rect2(63-g.rail_extra,151+(i-off)*72,305+g.rail_extra,65)
+	var rows := 7 if tab==0 else ROWS
+	var pitch := 63 if tab==0 else 72
+	var off := floori(float(page)/rows)*rows
+	for i in range(off,mini(count(),off+rows)):
+		var rect := Rect2(63-g.rail_extra,148+(i-off)*pitch,305+g.rail_extra,pitch-5)
 		var selected := page==i
 		var hovered: bool = g.hot=="entry"+str(i)
 		if selected:
 			Atlas.cut(g,rect,ink,14)
-			g.draw_rect(Rect2(rect.position,Vector2(6,65)),badge)
-			Atlas.cut(g,Rect2(rect.position+Vector2(266+g.rail_extra,9),Vector2(31,47)),badge,7)
+			g.draw_rect(Rect2(rect.position,Vector2(6,pitch-5)),badge)
+			Atlas.cut(g,Rect2(rect.position+Vector2(266+g.rail_extra,6),Vector2(31,47)),badge,7)
 			Ink.stamp(g,"play",rect.position+Vector2(281+g.rail_extra,33),20,Ink.NIGHT)
 		else:
 			if hovered:
 				Atlas.cut(g,rect,Color(ink,0.095),14)
-			g.draw_line(rect.position+Vector2(0,65),rect.end,Color(ink,0.11),1)
+			g.draw_line(rect.position+Vector2(0,pitch-5),rect.end,Color(ink,0.11),1)
 		var tint := Ink.NIGHT if selected else ink
 		var title := ""
 		var spot := rect.position+Vector2(61,32)
@@ -176,8 +179,12 @@ func draw(g) -> void:
 			continue
 		match tab:
 			0:
-				title = Geometries.get_def(i).full_name
-				Ink.actor(g,i,spot,34)
+				if i==6:
+					title = "灰 · 守页人"
+					g.draw_arc(spot,12,0,TAU,32,Color("828590"),6,true)
+				else:
+					title = Geometries.get_def(i).full_name
+					Ink.actor(g,i,spot,34)
 			1:
 				title = PAGES[i][1]
 				var dye := tint if selected else Atlas.pigment(PAGES[i][0])
@@ -186,7 +193,7 @@ func draw(g) -> void:
 				else:
 					Ink.stamp(g,PAGES[i][0],spot,31,dye)
 			2:
-				title = Main.Chapters.data[Main.itinerary()[i]].title if data.has_section_key("seen",str(Main.itinerary()[i])) else "未抵达"
+				title = Main.Chapters.data[Main.itinerary()[i]].title if g.game.wells.reached(i) else "未抵达"
 				var found := data.has_section_key("marks",str(Main.itinerary()[i]))
 				Ink.stamp(g,"mark",spot,28,(Color("984221") if selected else Ink.GOLD) if found else Color(tint,0.34))
 		Ink.text(g,rect.position+Vector2(90,40),title,22,tint,selected,168+g.rail_extra)
@@ -195,8 +202,8 @@ func draw(g) -> void:
 		Ink.center(g,Vector2(803,317),"未解锁",34,Ink.PAPER,true)
 		Ink.center(g,Vector2(803,386),"继续探索，图鉴会记录新的发现。",22,Ink.MUTED,false,700)
 		g.divider()
-		g.chip(Rect2(696,621,165,68),"上一页","previous")
-		g.chip(Rect2(1039,621,165,68),"下一页","following")
+		City.link(g,Rect2(696,621,165,68),"上一页","previous",Ink.MINT)
+		City.link(g,Rect2(1039,621,165,68),"下一页","following",Ink.MINT)
 		return
 	var name_text: String
 	var first: String
@@ -204,8 +211,15 @@ func draw(g) -> void:
 	var code: String
 	var stat: String
 	var label: String
-	var seen := data.has_section_key("seen",str(memory))
-	if tab==0:
+	var seen: bool = g.game.wells.reached(page) if tab==2 else false
+	if tab==0 and page==6:
+		name_text = "灰 · 守页人"
+		code = "存在与连接    /    07"
+		first = "灰守着纸页之间的边界。她把松动的折痕压平，也会合上她认为危险的路。"
+		second = "六位同伴走过以后，试着回望身后的空位。那里还能再站一位吗？"
+		label = "守页人"
+		stat = "第一章 · 叙事角色，不可操控"
+	elif tab==0:
 		var geo := Geometries.get_def(page)
 		name_text = geo.full_name
 		code = geo.role + "    /    " + geo.slug.to_upper()
@@ -238,7 +252,9 @@ func draw(g) -> void:
 	var center := frame.position+Vector2(199,193)
 	var origin := frame.position
 	Atlas.print_sky(g,center,badge,play_time,page+37*tab)
-	if tab==0:
+	if tab==0 and page==6:
+		Grey.draw(g,6,center+Vector2(0,sin(play_time*TAU/4.3)*5),0.93)
+	elif tab==0:
 		Atlas.companion(g,center,page,play_time)
 	elif tab==1:
 		FieldDiagram.draw(g,key,center,play_time)
@@ -266,7 +282,7 @@ func draw(g) -> void:
 	for i in 2:
 		var y := 166.0+131*i
 		g.draw_rect(Rect2(text_at+Vector2(0,y-17),Vector2(4,19)),Color("b53c2e"))
-		Ink.text(g,text_at+Vector2(14,y),(["原文","刻印"] if tab==2 else ["观察","配合"])[i],17,Color("913923"),true)
+		Ink.text(g,text_at+Vector2(14,y),(["原文","刻印"] if tab==2 else (["观察","留白"] if tab==0 and page==6 else ["观察","配合"]))[i],17,Color("913923"),true)
 		var copy := Ui.Lang.text([first,second][i])
 		var px := 20
 		while px>12 and Ui.BODY.get_multiline_string_size(copy,HORIZONTAL_ALIGNMENT_LEFT,348,px).y>102:
@@ -278,7 +294,11 @@ func draw(g) -> void:
 		footer = "左右轻扫翻页    ·    轻触插画控制图解"
 	elif g.pad:
 		footer = g.controller.legend(g,"方向键翻页    ·    LB / RB 切换类别    ·    A 控制图解") if g.game.settings.option("pad_hints") else ""
-	Ink.text(g,Vector2(66,662),footer,18,Ink.MUTED,false,608)
+	if tab==2:
+		City.link(g,Rect2(61,622,222,65),"纸城地图","memory_map",Ink.MINT,true)
+		Ink.text(g,Vector2(305,662),City.NAMES[page/18],20,Ink.PAPER,true,327)
+	else:
+		Ink.text(g,Vector2(66,662),footer,18,Ink.MUTED,false,608)
 	Ink.center(g,Vector2(949,655),"%02d  /  %02d" % [page+1,count()],21)
-	g.chip(Rect2(696,621,165,68),"上一页","previous")
-	g.chip(Rect2(1039,621,165,68),"下一页","following")
+	City.link(g,Rect2(696,621,165,68),"上一页","previous",Ink.MINT)
+	City.link(g,Rect2(1039,621,165,68),"下一页","following",Ink.MINT)

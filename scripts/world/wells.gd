@@ -27,7 +27,6 @@ var window := []
 var window_at := Vector2.ZERO
 var guest := -1
 var selected := 0
-var map_from := "play"
 var inside: bool:
 	get: return hub>=0
 

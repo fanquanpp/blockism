@@ -8,7 +8,11 @@
   <img src="icon.png" width="112" alt="Blockism icon">
 </p>
 
-A group of misdrawn geometric companions follows the paths they leave for one another through a paper city slowly losing its colour. Jump from a companion's head, reverse gravity, or trace the outline of someone you cannot see. Every shape is different; every shape can become someone else's path.
+Switch between six shapes, each with a personality and ability of its own. Help one another explore the many colours of the Paper Cities. As you uncover how the cities came to be, you’ll also begin to discover why the shapes themselves exist.
+
+Only by lending each other a hand can you go farther. What treasures or secrets await you at the end of the journey? Enjoy this world of Constructivism and folded paper!
+
+Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. Grey, the keeper of the pages, appears in the story and the Field Guide.
 
 **BLOCKISM** is a constructivist side-scrolling puzzle platformer about existence and connection, told through paper, geometry, colour and sound. The campaign is fully playable offline, with no accounts or in-app purchases. Keyboard, gamepad and landscape touch controls are supported. Play in Simplified Chinese, English or Japanese.
 
@@ -26,9 +30,9 @@ Use Contents to jump to a collected section. Swipe, scroll, press Q/E or Page Up
 
 In Cable Tower and Twin Swings, attach Orange to a high ring with Ability. Swing forward, jump in midair to catch the next ring, and use Ability again on the upswing to release. Red can brake by reversing direction during the second half of a dash. Temporary dash trails support teammates. White can fix a rope bridge in place for ten seconds.
 
-Hold Q/E or LB/RB to choose a companion. Open Team tools with F2 to view statistics, undo a move or enable local co-op. Press Start on the second controller to join. The default P2 keys are J/L, I, K, U and O. Remap them under Keyboard → P2. In local co-op the default arrow keys also drive P2. Each player keeps their own character when the other switches. The two touch panels are independent.
+Hold Q/E or LB/RB to choose a companion. Open Team tools with F2 to view statistics, undo a move or enable local co-op on desktop. Press Start on the second controller to join. The default P2 keys are J/L, I, K, U and O. Remap them under Keyboard → P2. In local co-op the default arrow keys also drive P2. Each player keeps their own character when the other switches. Mobile supports co-op over LAN.
 
-Choose Fast travel on the ending screen or from the pause menu on a main street to revisit a discovered entrance. Turn pages with Q/E, controller bumpers, the mouse wheel or a swipe. Travelling resets temporary mechanisms and positions while keeping collectibles.
+Choose Fast travel on the ending screen or from the pause menu on a main street to revisit a discovered entrance. Select a city to see its three shafts and 18 streets. Press F for a discovered street’s plan, G for shafts or Tab for the current room. Switch cities with Q/E, controller bumpers, the mouse wheel or a swipe. Travelling resets temporary mechanisms and positions while keeping collectibles.
 
 ## Features
 
@@ -81,7 +85,7 @@ Install export templates matching your editor version. For Windows and Android e
 | Pause / cancel | Esc | Start / B | Pause icon |
 | Field guide | B | View / Back | Book icon |
 | Controls | F1 | L3 | Question mark |
-| Shaft atlas | M | R3 | Folded map |
+| Paper Cities | M | R3 | Folded map |
 | Toggle room plan in atlas | Tab | X | Room plan |
 | Recenter atlas | R | Y | Find my shaft |
 
@@ -108,7 +112,7 @@ Saves & Challenges provides random runs, a daily route and route-code entry. Dai
 ### Local multiplayer
 
 - Run the same game version on two devices on a trusted LAN. Open Saves & Challenges → Play together.
-- In Six folds, use one screen or join the host by private IPv4 and four-digit room code over TCP 36430. Each player controls one shape. Hold both stamps together, then cross the bridge as a pair. The host runs the simulation and can restart a room. If the guest leaves, the host continues locally with a second controller or keyboard.
+- In Six folds, use one screen on desktop or join the host by private IPv4 and four-digit room code over TCP 36430. Each player controls one shape. Hold both stamps together, then cross the bridge as a pair. The host runs the simulation and can restart a room. If the guest leaves, a desktop host can continue locally. A mobile host returns to the lobby.
 - For a race, select Race on the same page.
 - The host creates a room; the guest enters the host's private IPv4 address and four-digit room code. The game uses UDP 36429.
 - Both players share the route and countdown but control separate teams and solve their own puzzles; the other player appears as a translucent shadow.

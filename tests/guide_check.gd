@@ -42,9 +42,9 @@ func start() -> void:
 			if i==0 or i==1 or j in [0,5,6,9,16,19,23,29,32]:
 				await shot("guide-%d-%02d" % [i,j])
 			pages += 1
-	verify(pages==43+Main.itinerary().size(),"archive size")
+	verify(pages==44+Main.itinerary().size(),"archive size")
 	book.choose(0)
-	verify(book.page==5,"remember last companion")
+	verify(book.page==6,"remember last companion")
 	book.choose(1)
 	verify(book.page==FieldGuide.PAGES.size()-1,"remember last mechanism")
 	verify(book.swipe(Vector2(-94,-12)) and book.page==0,"swipe to next")

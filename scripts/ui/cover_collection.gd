@@ -1,5 +1,6 @@
 extends RefCounted
 ## Each journey owns its discoveries and cover. Never copy them with access settings.
+const City = preload("res://scripts/art/paper_city.gd")
 const Cover = preload("res://scripts/journey/cover.gd")
 const SKY_KEYS := ["time","sun","moon"]
 const SKY_LABELS := ["主页日夜","日轮样式","月轮样式"]
@@ -27,15 +28,15 @@ var sample := -1
 var pigment := -1
 
 func setup(ui) -> void:
-	clip.position = Vector2(511,153)
-	clip.size = Vector2(690,216)
+	clip.position = Vector2(396,149)
+	clip.size = Vector2(810,286)
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.clip_contents = true
 	clip.hide()
 	ui.add_child(clip)
 	clip.add_child(card)
-	card.scale = Vector2.ONE*0.54
-	card.position = Vector2(-154,-53)
+	card.scale = Vector2.ONE*0.635
+	card.position = Vector2(-196,-60)
 	card.draw.connect(func(): Cover.print_city(card,sample,pigment,hour(true),sky[1],sky[2]))
 
 func refresh(g: Main) -> void:
@@ -91,6 +92,9 @@ func update_card(ui) -> void:
 	clip.visible = show
 	if not show:
 		return
+	# Move the cached print without regenerating the skyline.
+	var t: float = 0 if SettingsManager.reduced_motion else ui.elapsed
+	card.position = Vector2(-196+13*sin(t*0.39),-60+6*sin(t*0.61))
 	var minute := sample_clock
 	if Time.get_ticks_msec()>=next_clock_read:
 		next_clock_read = Time.get_ticks_msec()+10000
@@ -103,32 +107,50 @@ func update_card(ui) -> void:
 
 func draw(ui) -> void:
 	var page: int = ui.guide.page
+	var left: float = 64-ui.rail_extra
 	for i in PrintArt.ACT.size():
 		var unlocked := i in available
-		var box := Rect2(63-ui.rail_extra,151+i*63,402+ui.rail_extra,57)
-		var title: String = PrintArt.ACT[i] if unlocked else "未解锁"
-		ui.chip(box,"%02d    "%(i+1)+title,"entry"+str(i),page==i)
-		ui.draw_rect(Rect2(box.position+Vector2(8,10),Vector2(5,37)),Cover.color_for(i) if unlocked else Ink.MUTED)
+		var at := Vector2(left,150+i*64)
+		var box := Rect2(at,Vector2(300+ui.rail_extra,61))
+		var tint := Cover.color_for(i) if unlocked else Ink.MUTED
+		var active := page==i
+		var id := "entry"+str(i)
+		if active or ui.hot==id:
+			ui.draw_rect(box,Color(tint,0.16))
+			ui.draw_rect(Rect2(at,Vector2(5,61)),tint)
+		var phase: float = ui.elapsed*0.75+i
+		var sun := at+Vector2(39,29)
+		if unlocked and not SettingsManager.reduced_motion:
+			sun += Vector2(6*cos(phase),4*sin(phase))
+			ui.draw_arc(sun,20,phase,phase+3.3,22,Color(tint,0.61),1.4,true)
+		ui.draw_circle(sun,16,tint,true,-1,true)
+		for j in 5:
+			var edge := at+Vector2(8+j*10,52)
+			var h := 6+posmod(i*19+j*13,26)
+			ui.draw_colored_polygon(PackedVector2Array([edge,edge+Vector2(10,-h),edge+Vector2(16,0)]),tint.darkened(0.4+j*0.09))
+		Ink.text(ui,at+Vector2(81,39),PrintArt.ACT[i] if unlocked else "未解锁",22,Ink.PAPER if active else Ink.MUTED,true,box.size.x-133)
+		Ink.center(ui,Vector2(box.end.x-24,at.y+30),"%02d"%(i+1),16,tint,true,44)
+		ui.register(box,id)
 	if page in available:
-		ui.chip(Rect2(511,376,690,47),"全屏欣赏","gallery",action==0)
-		ui.register(Rect2(511,153,690,216),"gallery_card")
-		for i in KEYS.size():
-			var x := 511+i*234
-			var current: int = choices[i]
-			var label: String = LABELS[i]
-			ui.chip(Rect2(x,435,222,52),label,"apply_"+str(i),action==i+1)
-			var value: String = PrintArt.ACT[current] if current>=0 else DEFAULTS[i]
-			Ink.center(ui,Vector2(x+111,503),value,17,Ink.GOLD if current==page else Ink.MUTED,true,217)
-			if current==page:
-				ui.draw_rect(Rect2(x,482,222,5),Ink.GOLD)
-			ui.chip(Rect2(x,529,222,52),SKY_LABELS[i],"apply_"+str(i+3),action==i+4)
-			var pick: int = sky[i]
-			Ink.center(ui,Vector2(x+111,597),SKY_VALUES[i][pick],17,Ink.GOLD if pick!=0 else Ink.MUTED,true,217)
-			for dot in 3:
-				ui.draw_rect(Rect2(x+85+dot*19,577,14,3),Ink.GOLD if dot==pick else Ink.MUTED)
+		ui.register(Rect2(clip.position,clip.size),"gallery_card")
+		City.link(ui,Rect2(392,615,249,66),"全屏欣赏","gallery",Ink.MINT,action==0)
+		for i in 6:
+			var x := 394+(i%3)*274
+			var y := 446+(i/3)*78
+			var r := Rect2(x,y,260,73)
+			var id := "apply_"+str(i)
+			var on: bool = action==i+1 or ui.hot==id
+			var selected: bool = choices[i]==page if i<3 else sky[i-3]!=0
+			var color := Ink.GOLD if selected else Ink.MINT
+			if on: ui.draw_rect(r,Color(color,0.10))
+			ui.draw_line(r.position,r.position+Vector2(260,0),color if on else Color(Ink.PAPER,0.21),2)
+			Ink.text(ui,r.position+Vector2(12,26),LABELS[i] if i<3 else SKY_LABELS[i-3],16,Ink.MUTED,false,220)
+			var value: String = SKY_VALUES[i-3][sky[i-3]] if i>=3 else (PrintArt.ACT[choices[i]] if choices[i]>=0 else DEFAULTS[i])
+			Ink.text(ui,r.position+Vector2(12,57),value,21,color if on or selected else Ink.PAPER,true,211)
+			Ink.stamp(ui,"play",r.position+Vector2(239,40),16,color)
+			ui.register(r,id)
 	else:
-		Ink.center(ui,Vector2(855,335),"未解锁",34,Ink.PAPER,true)
-		Ink.center(ui,Vector2(855,395),"继续探索，收集沿途的风景。",21,Ink.MUTED,false,650)
-	ui.draw_line(Vector2(63-ui.rail_extra,618),Vector2(1207,618),Color(Ink.PAPER,0.2))
-	Ink.text(ui,Vector2(63-ui.rail_extra,659),"%02d / %02d"%[available.size(),PrintArt.ACT.size()],22,Ink.GOLD,true)
-	Ink.text(ui,Vector2(224-ui.rail_extra,659),"点按下排按钮可切换日夜和日月样式" if ui.touch() else "左右翻页，上下选择，确认应用或轮换日月样式。",18,Ink.MUTED,false,967)
+		Ink.center(ui,Vector2(805,335),"未解锁",34,Ink.PAPER,true)
+		Ink.center(ui,Vector2(805,395),"继续探索，收集沿途的风景。",21,Ink.MUTED,false,650)
+	Ink.text(ui,Vector2(left,658),"%02d / %02d"%[available.size(),PrintArt.ACT.size()],23,Ink.GOLD,true)
+	Ink.text(ui,Vector2(675,656),"点按下排按钮可切换日夜和日月样式" if ui.touch() else "左右翻页，上下选择，确认应用或轮换日月样式。",18,Ink.MUTED,false,532)

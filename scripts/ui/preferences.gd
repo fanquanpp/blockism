@@ -12,7 +12,7 @@ const GROUPS := [
 ]
 const LABEL := {
 	"note_volume":"主页琴音","adaptive_mix":"动态配乐","sky_mode":"日月形态","wheel_delay":"长按轮盘时间",
-	"undo":"撤销上一步","solo":"单人复位","record":"记录全队","restore":"返回记录点","assist":"同行工具","advice":"查看提示","help":"操作指南","atlas":"井道图",
+	"undo":"撤销上一步","solo":"单人复位","record":"记录全队","restore":"返回记录点","assist":"同行工具","advice":"查看提示","help":"操作指南","atlas":"纸城地图",
 	"p2_left":"向左","p2_right":"向右","p2_jump":"跳跃 / 翻转","p2_skill":"角色能力","p2_next":"切换同伴","p2_sprint":"疾跑",
 	"pad_layout":"手柄映射",
 	"cursor_size":"指针大小","cursor_hide":"自动隐藏指针","cursor_time":"指针停留时间",
@@ -124,7 +124,7 @@ func count() -> int:
 func change_page(g, page: int) -> void:
 	if key_capture or group!=5:
 		return
-	key_page = posmod(page,SettingsManager.KEY_PAGES.size())
+	key_page = posmod(page,SettingsManager.KEY_PAGES.size()-int(OS.has_feature("mobile")))
 	confirm = 0
 	g.focus = 0
 	g.moved = 0
@@ -281,7 +281,7 @@ func draw(g) -> void:
 	g.paper_header("游戏设置","P R E F E R E N C E S")
 	var shortcut := "LB / RB  分类    方向键  调整    Y  恢复" if g.pad else "Q / E  分类     ← / →  调整     R  恢复"
 	if group==5:
-		for i in KEY_TABS.size():
+		for i in KEY_TABS.size()-int(OS.has_feature("mobile")):
 			g.chip(Rect2(368+i*130,47,121,53),KEY_TABS[i],"keypage"+str(i),key_page==i)
 	elif not g.touch():
 		if not g.pad or s.option("pad_hints"):

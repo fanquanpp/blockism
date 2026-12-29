@@ -38,7 +38,7 @@ func run() -> void:
 	await frames(12)
 	g.overlay.trigger("atlas")
 	g.overlay.navigate(KEY_RIGHT)
-	check(g.overlay.screen=="atlas" and net.selected==1,"map input")
+	check(g.overlay.screen=="atlas" and g.overlay.travel.page==1,"map input")
 	g.overlay.back()
 	check(g.overlay.screen=="play","map back")
 	check(net.hub==0 and net.port==0,"first street")

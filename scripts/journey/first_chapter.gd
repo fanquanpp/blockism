@@ -389,7 +389,7 @@ func puzzle_id() -> int:
 func back(ui) -> void:
 	if ui.screen=="assist" and game.helpers.report:
 		game.helpers.report = false
-		ui.focus = 6
+		ui.focus = 6 if game.duet.supports_local() else 5
 		return
 	if ui.screen=="assist":
 		ui.open("pause")
@@ -424,7 +424,9 @@ func partner_legend() -> String:
 func options(ui) -> Array:
 	if ui.screen=="assist":
 		if game.helpers.report: return ["返回"]
-		return ["撤销上一步","单人复位","记录全队","返回记录点","关闭双人" if game.helpers.coop else "本地双人","提示","同行记录","返回"]
+		var tools := ["撤销上一步","单人复位","记录全队","返回记录点","关闭双人" if game.helpers.coop else "本地双人","提示","同行记录","返回"]
+		if not game.duet.supports_local(): tools.remove_at(4)
+		return tools
 	if mode=="puzzle":
 		var actions: Array = puzzle.options()
 		if not puzzle.done:
@@ -480,6 +482,7 @@ func choose(ui, i: int) -> void:
 		if h.report:
 			back(ui)
 			return
+		if not game.duet.supports_local() and i>=4: i+=1
 		if i==6:
 			h.report = true
 			ui.focus = 0
@@ -666,9 +669,9 @@ func draw(ui) -> void:
 		game.helpers.stats.draw(ui)
 	else:
 		Ink.text(ui,Vector2(76,205),"长按换人键或头像，指向同伴后松开。回到中心取消。",25)
-		Ink.text(ui,Vector2(76,274),partner_legend(),24,Ink.MINT,false,1090)
+		if game.duet.supports_local(): Ink.text(ui,Vector2(76,274),partner_legend(),24,Ink.MINT,false,1090)
 		Ink.text(ui,Vector2(76,340),"自动记录换人、使用能力前的状态。手动记录可重复返回，离开本段后清除。",21,Ink.MUTED)
-		Ink.text(ui,Vector2(76,475),"开启双人后，在另一只手柄上按 Start 加入。",21,Ink.MINT,false,1090)
+		if game.duet.supports_local(): Ink.text(ui,Vector2(76,475),"开启双人后，在另一只手柄上按 Start 加入。",21,Ink.MINT,false,1090)
 		Ink.text(ui,Vector2(76,407),"打开操作提示后，停留或失足会逐步标出机关与对应同伴。",21,Ink.MUTED)
 	var buttons := options(ui)
 	var width := 1130.0/buttons.size()

@@ -3,6 +3,8 @@ extends "res://scripts/world/city_ink.gd"
 const RECORDS := [0,2,9,16,23,30,33]
 var time := 0.0
 var shift := Vector2.ZERO
+const PaperCity = preload('res://scripts/art/paper_city.gd')
+var preview_hour := -1
 var frozen := false
 var clean := false
 
@@ -16,7 +18,8 @@ func turn(step: int) -> void:
 	build_sky(RECORDS[act],0)
 	dial.sun_style = ui.collection.sky[1]
 	dial.moon_style = ui.collection.sky[2]
-	dial.preview = -1.0 if ui.collection.preview<0 and ui.collection.sky[0]==0 else ui.collection.hour(true)
+	dial.preview = ui.collection.hour(true) if ui.collection.preview>=0 or ui.collection.sky[0]!=0 else -1.0
+	if preview_hour>=0: dial.preview = float(preview_hour)
 	dial.next_read = 0
 	dial.last_frame = -1
 	_process(0)
@@ -40,15 +43,28 @@ func _draw() -> void:
 		Stock.wind(self,extent,sun_at,shift,time,accent,quality)
 	Machines.panorama(self,current_act,shift.x,time,extent,0,depth_rise*40)
 
+func daylight() -> void:
+	var current: float = dial.preview if dial.preview>=0 else get_parent().collection.hour(true)
+	preview_hour = 0 if current>=6 and current<18 else 12
+	dial.preview = float(preview_hour)
+	dial.next_read = 0
+	dial.last_frame = -1
+	_process(0)
+
 func controls(ui) -> void:
 	if not clean:
-		ui.facet(Rect2(64,46,570,66),Color(DARK,0.90))
-		Ink.center(ui,Vector2(130,79),"%02d / %02d"%[ui.collection.available.find(current_act)+1,ui.collection.available.size()],20,Ink.GOLD,true)
-		Ink.text(ui,Vector2(198,87),PrintArt.ACT[current_act],24,PAPER,true,415)
-		ui.chip(Rect2(1050,46,165,66),"返回","back")
-		ui.chip(Rect2(64,598,215,64),"上一幕","sky_prev")
-		ui.chip(Rect2(1001,598,215,64),"下一幕","sky_next")
+		var size: Vector2 = ui.bounds.size/ui.scale
+		var left := 640-minf(size.x*0.5-56,760)
+		var right := 1280-left
+		var y := 360+size.y*0.5-104
+		ui.draw_rect(Rect2(left-90,y-15,right-left+180,140),Color(DARK,0.87))
+		Ink.text(ui,Vector2(left,y+7),"%02d   /   %02d"%[ui.collection.available.find(current_act)+1,ui.collection.available.size()],15,Ink.MINT,true,145)
+		Ink.text(ui,Vector2(left,y+52),PrintArt.ACT[current_act],26,PAPER,true,right-left-837)
+		PaperCity.link(ui,Rect2(right-808,y,126,65),"上一幕","sky_prev")
+		PaperCity.link(ui,Rect2(right-679,y,126,65),"下一幕","sky_next")
+		PaperCity.link(ui,Rect2(right-550,y,137,65),"日夜预览","sky_light",Ink.GOLD,preview_hour>=0)
 		if not quiet:
-			ui.chip(Rect2(382,598,224,64),"播放动效" if frozen else "暂停动效","sky_freeze")
-		ui.chip(Rect2(500 if quiet else 618,598,280,64),"隐藏界面","sky_clean")
+			PaperCity.link(ui,Rect2(right-408,y,138,65),"播放动效" if frozen else "暂停动效","sky_freeze",Ink.MINT,frozen)
+		PaperCity.link(ui,Rect2(right-263,y,137,65),"隐藏界面","sky_clean")
+		PaperCity.link(ui,Rect2(right-110,y,110,65),"返回","back",Ink.PAPER,true)
 	ui.register(Rect2(-1500,-1000,4280,2720),"sky_clean")

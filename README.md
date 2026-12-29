@@ -10,9 +10,21 @@
   <a href="https://github.com/fanquanpp/blockism/releases/latest">最新版本 · Latest release</a>
 </p>
 
-一座正在褪色的纸城，六位被画错的几何同伴。让黄托起红越过高墙，让橙把绳索绷成桥，再换白走过去。你离开的那个角色会留在原地，成为下一个同伴的路。
+**多角色平台跳跃解谜游戏——《方块主义》**
 
-Six misdrawn shapes travel through a paper city that’s losing its colour. Bounce Red off Yellow to clear a wall. Stretch Orange’s tether into a bridge, then switch to White to cross it. Each companion stays where you leave them.
+你将反复变换六个性格不同、能力各异的「几何体」，在一个个不同色彩的「纸城」互相配合探险。逐渐挖掘「纸城」的诞生与历史，随着探险深入，与之一同浮现的还有这些「几何体」存在的秘密……
+
+这段探险旅途唯有彼此搭手互助才能行至更远——而在探险的尽头究竟有何宝藏或秘密等着你发觉呢？
+
+祝你在这「构成主义」＋「折纸几何」的风格化世界里玩得愉快！！
+
+第一章《存在与连接》中，七个几何体相遇。你能操控其中六位，灰以守页人的身份出现在故事和图鉴中。
+
+Switch between six shapes, each with a personality and ability of its own. Help one another explore the many colours of the Paper Cities. As you uncover how the cities came to be, you’ll also begin to discover why the shapes themselves exist.
+
+Only by lending each other a hand can you go farther. What treasures or secrets await you at the end of the journey? Enjoy this world of Constructivism and folded paper!
+
+Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. Grey, the keeper of the pages, appears in the story and the Field Guide.
 
 [![方块主义 · 七个几何体与纸城夜景 / Seven notes over the paper city](docs/images/cover14.png)](https://godothub.com/zh/1535934/blockism)
 
@@ -35,7 +47,13 @@ Six misdrawn shapes travel through a paper city that’s losing its colour. Boun
 
 **Android upgrades**　The single APK uses the Device test key. Older standard builds and v0.70.0 use a different key. Keep the original installation to protect your local saves. Windows builds are unsigned. [Checksums][sha]
 
-## 探索纸城 · Explore the paper city
+## 探索纸城 · Explore the Paper Cities
+
+![六座浮空纸城 · Six floating Paper Cities](docs/images/paper-cities.jpg)
+
+主线地图中选择一座浮岛，展开三条井道的 18 个分区。点亮的分区可查看图纸、翻阅手记或快速到达。
+
+Pick a floating city to unfold its 18 streets across three shafts. Select a visited street to see its plan, read its notes or travel there.
 
 | 井道图 · Shaft atlas | 房间总览 · Room plan |
 | --- | --- |
@@ -55,9 +73,9 @@ Play the campaign offline with autosave and three save slots. Try a daily route 
 
 ## 六折合作 · Six folds
 
-在「存档与挑战 → 双人同行」选择同屏或局域网合作。两位玩家各控制一个几何体，穿墙、翻转、描桥，共同打开六道出口。竞速仍可从同页进入。
+在「存档与挑战 → 双人同行」选择局域网合作。桌面端也支持同屏双人。两位玩家各控制一个几何体，穿墙、翻转、描桥，共同打开六道出口。竞速仍可从同页进入。
 
-Choose **Saves & Challenges → Play together**. Use one screen or join a trusted local network. Each player controls one shape. Open six crossings together or race on separate routes.
+Choose **Saves & Challenges → Play together**. Join a trusted local network or share a screen on desktop. Each player controls one shape. Open six crossings together or race on separate routes.
 
 ## 快速上手 · Quick start
 

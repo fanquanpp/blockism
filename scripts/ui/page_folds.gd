@@ -25,8 +25,7 @@ func _process(dt: float) -> void:
 		"settings": detail = Vector2i(ui.prefs.group,ui.prefs.key_page)
 		"book": detail = Vector2i(ui.guide.tab,ui.guide.page)
 		"expedition": detail = game.expedition.phase
-		"atlas": detail = game.wells.selected
-		"travel": detail = ui.travel.page
+		"atlas","travel": detail = [ui.travel.page,ui.travel.detail,ui.travel.shafts,int(ui.room_view)+2*int(ui.travel.blueprint)]
 	var p := game.roster.leader() if next=="play" else null
 	var id := p.index if p else -1
 	if SettingsManager.reduced_motion or ui.wheel.visible:

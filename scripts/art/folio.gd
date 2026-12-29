@@ -42,6 +42,7 @@ static func binding(g: Node2D, frame: Rect2, dye: Color, tab: int, page: int) ->
 	cut(g,Rect2(a+Vector2(1,6),frame.size),Color("70594c"),22)
 	cut(g,Rect2(a+Vector2(1,3),frame.size),Color("bdab91"),22)
 	cut(g,frame,PAPER,22)
+	preload("res://scripts/art/story_print.gd").grain(g,frame.grow(-12),0.11)
 	g.draw_rect(Rect2(a,Vector2(side,height)),NIGHT.lerp(dye,0.085))
 	g.draw_line(a,a+Vector2(side,0),dye,2)
 	g.draw_line(a,a+Vector2(0,height),Color(dye,0.4),1.5)

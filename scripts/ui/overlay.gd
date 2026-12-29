@@ -161,7 +161,7 @@ func adjust() -> void:
 			fit = minf(fit*preferred,minf(bounds.size.x/1216.0,bounds.size.y/698.0))
 		scale = Vector2.ONE*fit
 		position = bounds.get_center() - Vector2(640,360)*fit
-		if screen in ["settings","book","help","atlas","pad_layout"] or (screen=="expedition" and expedition.phase in ["home","files"]):
+		if screen in ["settings","book","help","pad_layout"] or (screen=="expedition" and expedition.phase in ["home","files"]):
 			rail_extra = clampf(roundf((bounds.size.x/fit-1280)*0.5),0,164)
 			position.x += rail_extra*fit*0.5
 
@@ -193,7 +193,7 @@ func open(next: String) -> void:
 	if next=="book":
 		collection.refresh(game)
 		collection.action = 0
-	if next=="book" and screen not in ["leave","gallery"]:
+	if next=="book" and screen not in ["leave","gallery","atlas","travel"]:
 		book_from = screen
 		if screen=="play" and game.wells.guide_key()!="":
 			game.settings.cfg.set_value("learned",game.wells.guide_key(),true)
@@ -213,6 +213,7 @@ func open(next: String) -> void:
 	plate.visible = next == "title"
 	gallery.visible = next=="gallery"
 	if gallery.visible:
+		gallery.preview_hour = -1
 		gallery.clean = false
 		gallery.turn(0)
 	get_tree().paused = game.running and next != "play"
@@ -270,8 +271,7 @@ func back() -> void:
 			open(leave_from)
 			if screen=="title" and actions()[focus]=="exit":
 				focus = 0
-		"travel": open(travel.source)
-		"atlas": open(game.wells.map_from)
+		"travel","atlas": travel.back(self)
 		"pause": open("play")
 		"play": open("pause")
 		"layout","pad_layout": open("settings")
@@ -280,7 +280,7 @@ func back() -> void:
 				expedition.back(self)
 			else:
 				open("pause" if game.running else "title")
-		"book": open(book_from if book_from in ["title","pause","play"] else ("pause" if game.running else "title"))
+		"book": open(book_from if book_from in ["title","pause","play","atlas","travel","ending"] else ("pause" if game.running else "title"))
 		"gallery": open("book")
 		"help": open(help_from)
 		"settings": open("pause" if game.running else "title")
@@ -298,14 +298,17 @@ func over(at: Vector2) -> String:
 	return ""
 
 func trigger(action: String, step := 1) -> void:
-	if screen=="travel":
-		match action:
-			"travel_back": back()
-			"travel_go": travel.go(self)
-			"travel_prev": travel.turn(self,-1)
-			"travel_next": travel.turn(self,1)
-			_:
-				if action.begins_with("stop_"): travel.select(self,int(action.trim_prefix("stop_")))
+	if screen in ["travel","atlas"]:
+		travel.trigger(self,action)
+		return
+	if action=="memory_map" and screen=="book":
+		if book_from in ["atlas","travel"]:
+			open(book_from)
+			travel.select(self,guide.page)
+			travel.detail = true
+			travel.change(self)
+		else:
+			travel.begin(self,true,guide.page)
 		return
 	if action=="team_exit":
 		game.to_title()
@@ -355,6 +358,7 @@ func trigger(action: String, step := 1) -> void:
 		"gallery","gallery_card": open("gallery")
 		"apply_0","apply_1","apply_2","apply_3","apply_4","apply_5": collection.choose(self,action.right(1).to_int())
 		"sky_prev","sky_next": gallery.turn(1 if action=="sky_next" else -1)
+		"sky_light": gallery.daylight()
 		"sky_freeze": gallery.frozen = not gallery.frozen
 		"sky_clean": gallery.clean = not gallery.clean
 		"archive": game.chapter.menu()
@@ -364,18 +368,10 @@ func trigger(action: String, step := 1) -> void:
 		"passage":
 			if screen=="play":
 				game.controls.taps["passage"] = true
-		"room":
-			if not expedition.active:
-				room_view = not room_view
-		"locate":
-			room_view = false
-			game.wells.selected = game.wells.district()
 		"atlas":
 			if game.running and screen=="play":
-				room_view = expedition.active
-				game.wells.selected = game.wells.district()
-				game.wells.map_from = screen
-				open("atlas")
+				if game.chapter.active: open("atlas")
+				else: travel.begin(self,true)
 		"travel": travel.begin(self)
 		"frontier":
 			var destination := game.frontier()
@@ -405,8 +401,6 @@ func trigger(action: String, step := 1) -> void:
 		_:
 			if screen=="pad_layout" and action.begins_with("bind_pad_"):
 				controller.change(self,action.trim_prefix("bind_pad_").to_int(),step)
-			elif action.begins_with("well_") and screen=="atlas":
-				game.wells.selected = clampi(action.trim_prefix("well_").to_int(),0,17)
 			elif action.begins_with("tab"):
 				guide.choose(action.right(1).to_int())
 			elif action.begins_with("entry"):
@@ -636,7 +630,7 @@ func _input(e: InputEvent) -> void:
 		elif e.button_index != MOUSE_BUTTON_LEFT:
 			if screen=="gallery" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				gallery.turn(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
-			if screen=="travel" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			if screen in ["travel","atlas"] and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				travel.turn(self,1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 			if screen=="chapter" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				game.chapter.turn_page(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
@@ -655,7 +649,7 @@ func _input(e: InputEvent) -> void:
 				Sfx.play("key_press",-13 if screen=="play" else -9)
 			if screen=="settings" and (prefs.slider or prefs.grab(self,action,id,point)):
 				return
-			if screen in ["book","gallery","chapter","travel"] and e is InputEventScreenTouch:
+			if screen in ["book","gallery","chapter","travel","atlas"] and e is InputEventScreenTouch:
 				swipe_from[id] = point
 			if action:
 				held[id] = action
@@ -670,7 +664,7 @@ func _input(e: InputEvent) -> void:
 			if swipe_from.has(id):
 				var origin: Vector2 = swipe_from[id]
 				swipe_from.erase(id)
-				if not e.canceled and screen=="travel" and absf(point.x-origin.x)>maxf(70,absf(point.y-origin.y)*1.4):
+				if not e.canceled and screen in ["travel","atlas"] and absf(point.x-origin.x)>maxf(70,absf(point.y-origin.y)*1.4):
 					travel.turn(self,1 if point.x<origin.x else -1)
 					held.erase(id)
 					return
@@ -826,7 +820,7 @@ func _input(e: InputEvent) -> void:
 	navigate(key)
 
 func navigate(key: int) -> void:
-	if screen=="travel":
+	if screen in ["travel","atlas"] and not travel.shafts:
 		travel.key(self,key)
 		return
 	if screen in ["assist","chapter"]:
@@ -848,8 +842,9 @@ func navigate(key: int) -> void:
 			KEY_RIGHT,KEY_D,KEY_E: trigger("sky_next")
 			KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_H: trigger("sky_clean")
 			KEY_F,KEY_P: trigger("sky_freeze")
+			KEY_R,KEY_Y,KEY_TAB: trigger("sky_light")
 		return
-	if screen=="atlas":
+	if screen in ["atlas","travel"]:
 		if key in [KEY_F,KEY_TAB]:
 			trigger("room")
 			return
@@ -882,6 +877,9 @@ func navigate(key: int) -> void:
 			trigger(actions()[focus])
 		return
 	if screen == "book":
+		if guide.tab==2 and key==KEY_F:
+			trigger("memory_map")
+			return
 		if guide.tab==3 and key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:
 			if key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
 				collection.action = posmod(collection.action+(-1 if key in [KEY_UP,KEY_W] else 1),7)
@@ -1035,7 +1033,7 @@ func _draw() -> void:
 				game.chapter.hud(self)
 			wheel.draw(self)
 		"travel": travel.draw(self)
-		"atlas": game.well_art.atlas(self)
+		"atlas": travel.draw(self)
 		"book": guide.draw(self)
 		"pause": pause_panel()
 		"leave": leave_panel()
@@ -1137,7 +1135,7 @@ func paper_orbit(center: Vector2, radius: float, ink: Color) -> void:
 func paper_header(name_text: String, english: String) -> void:
 	draw_rect(Rect2(-1300,-1000,3900,2800),DARK)
 	draw_colored_polygon(PackedVector2Array([Vector2(-10,-20),Vector2(1180,-20),Vector2(890,130),Vector2(-10,130)]),Color("1a1e28"))
-	paper_orbit(Vector2(923,43),78,Ink.MINT)
+	if screen!="book": paper_orbit(Vector2(923,43),78,Ink.MINT)
 	draw_rect(Rect2(63-rail_extra,46,7,56),PrintArt.RED)
 	Ink.text(self,Vector2(86-rail_extra,80),name_text,36,PAPER,true,215 if screen=="book" else 410)
 	Ink.text(self,Vector2(88-rail_extra,107),english,14,Ink.MUTED)
@@ -1302,7 +1300,7 @@ func help() -> void:
 		["疾跑",("自动疾跑" if bind.option("key_run") else "按住 "+bind.binding("sprint")),("自动疾跑" if bind.option("pad_run") else "按住 RT"),"摇杆自动疾跑" if bind.option("touch_sprint") else "按住三箭头"],
 		["长按换人轮盘",bind.binding("prev")+" / "+bind.binding("next")+"   或   "+bind.binding("alt_next"),"LB / RB","轻触换人 / 长按拖选"],
 		["召回全队",bind.binding("recall"),"Y","回转箭头"],
-		["井道图","M" if not bind.key_owner(KEY_M) else "—","R3","井道图"],
+		["纸城地图","M" if not bind.key_owner(KEY_M) else "—","R3","纸城地图"],
 		["图鉴 / 暂停",bind.binding("book")+" / "+bind.binding("pause")+"   或   Esc","Back / Start","书页 / 暂停"]
 	]
 	rows[1][2] = controller.binding(self,"jump")
