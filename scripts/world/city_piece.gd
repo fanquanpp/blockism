@@ -208,5 +208,5 @@ func update_passage(p: Player) -> void:
 	if kind not in THIN:
 		return
 	var foot := p.global_position.y - p.def.height_units() / 2
-	var pass_through := p.hidden_body() or p.gravity_dir < 0 or foot < global_position.y - 0.055 or p.velocity.y > 0.15 or (pigment >= 0 and p.index != pigment)
+	var pass_through := (trail_color==0 and p.index==0) or p.hidden_body() or p.gravity_dir < 0 or foot < global_position.y - 0.055 or p.velocity.y > 0.15 or (pigment >= 0 and p.index != pigment)
 	p.set_passage(collider,pass_through)

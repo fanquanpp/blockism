@@ -2,6 +2,8 @@
 class_name CitySection
 extends Node3D
 
+var has_cinder := false
+
 @export var upper_limit := 10.8
 @export var length := 26.0
 @export var cast := PackedInt32Array([0])
@@ -21,6 +23,7 @@ func _ready() -> void:
 	for child in get_children():
 		if child is CityPiece:
 			pieces.append(child)
+			if child.kind=="cinder": has_cinder = true
 			if child.kind in ["grey","ice","veil"]:
 				zones.append(child)
 			var layer := 2 if child.kind in CityPiece.INLAYS else (0 if child.kind in ["floor","mover"] else 1)

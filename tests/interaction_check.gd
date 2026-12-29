@@ -246,6 +246,10 @@ func finale() -> void:
 	g.controls.press("walk","right")
 	await frames(71)
 	g.controls.clear()
+	verify(g.chapter.active and g.chapter.stage==9 and not g.settings.finished(),"last story fold before finale")
+	# The full three-pair route is exercised by chapter_traverse.
+	if g.chapter.active: g.chapter.continue_street()
+	await frames(10)
 	verify(g.index==33 and not g.settings.finished(),"last strip entered without completing story")
 	if g.index!=33:
 		return

@@ -16,14 +16,14 @@ Six misdrawn shapes travel through a paper city that’s losing its colour. Boun
 
 [![方块主义 · 七个几何体与纸城夜景 / Seven notes over the paper city](docs/images/cover14.png)](https://godothub.com/zh/1535934/blockism)
 
-**[在 GodotHub 发现《方块主义》](https://godothub.com/zh/1535934/blockism)**　点一点首页斜坡上的七个几何体，听听小灰的声音。进入「剧情模式」阅读《存在与连接》，长按换人键展开纸轮盘。
+**[在 GodotHub 发现《方块主义》](https://godothub.com/zh/1535934/blockism)**　点一点首页斜坡上的七个几何体，听听小灰的声音。沿街区解开《存在与连接》的十段折页，在「错页册」重读沿途对话。长按换人键展开纸轮盘。
 
-**[Visit Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**　Play seven notes on the title screen. Hold a switch button to unfold the companion wheel. Chapter One is available under Story Mode with Chinese dialogue.
+**[Visit Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**　Play seven notes on the title screen. Hold a switch button to unfold the companion wheel. Discover ten story puzzles along the main journey and revisit them in Loose Pages.
 
 <a id="downloads"></a>
 ## 下载与升级 · Download & upgrade
 
-**v0.99.14**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
+**v0.99.15**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
 
 | 平台 · Platform | 下载 · Download | 适用情况 · Which one? |
 | --- | --- | --- |
@@ -53,7 +53,17 @@ Study animated diagrams, read journal entries and mix unlocked scenery, palettes
 主线离线可玩，支持三份存档和自动保存。也可以挑战每日路线，或在局域网与朋友竞速。<br>
 Play the campaign offline with autosave and three save slots. Try a daily route or race a friend over LAN.
 
+## 六折合作 · Six folds
+
+在「存档与挑战 → 双人同行」选择同屏或局域网合作。两位玩家各控制一个几何体，穿墙、翻转、描桥，共同打开六道出口。竞速仍可从同页进入。
+
+Choose **Saves & Challenges → Play together**. Use one screen or join a trusted local network. Each player controls one shape. Open six crossings together or race on separate routes.
+
 ## 快速上手 · Quick start
+
+橙系住摆环后向前荡，空中按跳跃换到下一环，按能力松手。红横冲时反向输入可急停，留下的纸路供同伴落脚。
+
+Swing with Orange. Jump midair to transfer to the next ring, then release with Ability. Reverse direction during Red’s burst to brake. The temporary trail supports teammates.
 
 在标题画面右下角切换语言。进入「存档与挑战」管理存档。局内右上角可打开指南、地图、图鉴与暂停菜单。
 
@@ -80,7 +90,7 @@ Import [project.godot](project.godot) in **Godot 4.8** and press F5 once the ass
 
 [开发与打包 · Build notes](docs/development.md) · [更新记录 · Changelog](CHANGELOG.md) · [问题反馈 · Issues](https://github.com/fanquanpp/blockism/issues) · [MIT](LICENSE) · [字体许可 · Font licence](assets/fonts/LICENSE.txt)
 
-[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.14/Blockism-0.99.14-x64.msi
-[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.14/Blockism-0.99.14-Windows-x64.zip
-[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.14/Blockism-0.99.14-Android-arm64.apk
-[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.14/SHA256SUMS.txt
+[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.15/Blockism-0.99.15-x64.msi
+[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.15/Blockism-0.99.15-Windows-x64.zip
+[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.15/Blockism-0.99.15-Android-arm64.apk
+[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.15/SHA256SUMS.txt

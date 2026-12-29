@@ -12,6 +12,7 @@ func brush() -> float:
 	return 6.0 if game.expedition.has(7) else 4.0
 
 var radius := 0.0
+var glide := 0.0
 var chorus := 0.0
 var violet_path: Array[Vector3] = []
 var fading := 0.0
@@ -24,6 +25,7 @@ func reset() -> void:
 	violet_path.clear()
 	fading = 0
 	shadow_dash = false
+	glide = 0
 	unbind()
 	for piece in trails:
 		release_piece(piece)
@@ -171,7 +173,7 @@ func activate(p: Player) -> void:
 			if game.helpers.available():
 				if line and line.enabled and distance(p,line)<=brush():
 					game.helpers.connect_pair(p,owner)
-					fix_line(6)
+					fix_line(10)
 					unbind()
 					found = true
 				if not violet_path.is_empty() and p.position.distance_to(violet_path.back())<=brush():
@@ -198,11 +200,13 @@ func activate(p: Player) -> void:
 				game.toast("靠近虚线或隐没的同伴，再描边")
 		5:
 			if owner:
+				if anchor.kind=="swing" and not p.is_on_floor():
+					glide = 0.48
 				if game.expedition.has(15):
 					fix_line(4)
 				unbind()
 				return
-			anchor = nearest(p, ["rope","swing","knot"], reach())
+			anchor = target(p)
 			if not anchor:
 				game.toast("靠近圆环锚点，再系线")
 				return
@@ -308,7 +312,7 @@ func platform(x: float, y: float, w: float) -> CityPiece:
 	return piece
 
 func trail(p: Player) -> void:
-	if (game.era() < 27 and not game.expedition.has(13)) or absf(p.run.fire_x - p.position.x) < 0.34:
+	if (game.era() < 27 and not game.expedition.has(13) and not game.section.has_cinder) or absf(p.run.fire_x - p.position.x) < 0.34:
 		return
 	for paper in game.section.pieces:
 		if paper.kind!="cinder" or paper.lit:
@@ -326,15 +330,73 @@ func trail(p: Player) -> void:
 	p.run.fire_x = p.position.x
 	var piece := platform(p.run.fire_x - 0.32,p.position.y - 0.28,0.64)
 	piece.timer = 2
+	piece.trail_color = 0
+	piece.update_passage(p)
 	trails.append(piece)
 
+# Prefer the first overhead anchor ahead of the player. A second jump while
+# airborne can transfer tension without a frame of zero horizontal velocity.
+func target(p: Player, transfer := false) -> CityPiece:
+	var choice: CityPiece
+	var best := INF
+	var axis := game.helpers.controller(p).move_axis()
+	var dir := signf(axis) if absf(axis)>0.12 else p.facing
+	for item in game.section.pieces:
+		if item==anchor or item.kind not in ["rope","knot","swing"]: continue
+		var delta := item.midpoint()-p.position
+		var d := delta.length()
+		if d>reach(): continue
+		if transfer and (item.kind!="swing" or delta.x*dir<0.45): continue
+		if item.kind=="swing":
+			if delta.y<0.25 or d<1.0: continue
+			if anchor and (item.midpoint().x-anchor.midpoint().x)*dir<0.1: continue
+			if delta.x*dir< -0.5: d+=reach()
+		if d>=best: continue
+		var blocked := false
+		for gate in game.section.pieces:
+			if not gate.enabled or gate.kind not in ["wall","door"]: continue
+			var rect := AABB(gate.global_position-Vector3(0,gate.height,0),Vector3(gate.width,gate.height,1))
+			if rect.intersects_segment(p.position,item.midpoint())!=null:
+				blocked = true
+				break
+		if not blocked:
+			choice = item
+			best = d
+	return choice
+
+func transfer_to_next(p: Player) -> bool:
+	if p!=owner or not anchor or anchor.kind!="swing" or p.is_on_floor(): return false
+	var next := target(p,true)
+	if not next: return false
+	anchor = next
+	anchor.sparked = game.city_time
+	# Take up slack gradually over the next few frames.
+	radius = maxf(1.8,p.position.distance_to(anchor.midpoint())-1.45)
+	game.sound.play("brush",p.position.x,-10,1.18)
+	PlayerCosmetics.air_burst(p)
+	return true
+
 func swing(p: Player, v: Vector2, dt: float) -> Vector2:
-	if p != owner or not anchor or anchor.kind != "swing" or p.is_on_floor():
+	if p.index!=5: return v
+	if p.is_on_floor():
+		glide = 0
 		return v
-	var d := p.position - anchor.midpoint()
-	var radial := Vector2(d.x, -d.y)
-	var vel := Vector2(p.velocity.x * 100 + p.input_x * 700 * dt, v.y)
-	if radial.length() >= radius - 0.04:
-		var n := radial.normalized()
-		vel -= n * (maxf(0,vel.dot(n)) + maxf(0, radial.length() - radius) * 900)
-	return vel.limit_length(1100)
+	if p!=owner or not anchor or anchor.kind!="swing":
+		if glide>0:
+			glide = maxf(0,glide-dt)
+			var carry := p.velocity.x*Geometries.UNIT_PX
+			if carry*p.input_x>=0 and absf(carry)>absf(v.x):
+				v.x = move_toward(carry,v.x,dt*110)
+		return v
+	var d := p.position-anchor.midpoint()
+	var radial := Vector2(d.x,-d.y)
+	var n := radial.normalized()
+	var tangent := Vector2(n.y,-n.x)
+	var vel := Vector2(p.velocity.x*Geometries.UNIT_PX,v.y)
+	# Pump along the tangent. A slack line can pull only when taut.
+	var force := p.input_x*940.0*clampf(tangent.x,0.14,1.0)
+	vel += tangent*force*dt
+	if radial.length()>=radius-0.08:
+		var correction := minf(440,maxf(0,radial.length()-radius)*Geometries.UNIT_PX*minf(16,1.0/maxf(dt,0.001)))
+		vel -= n*maxf(0,vel.dot(n)+correction)
+	return vel.limit_length(1220)

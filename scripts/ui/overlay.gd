@@ -165,6 +165,7 @@ func adjust() -> void:
 func open(next: String) -> void:
 	game.helpers.second.clear()
 	game.helpers.report = false
+	if game.duet.active and next in ["book","atlas","assist"]: return
 	if game.chapter.active and next in ["book","atlas"] and screen in ["play","pause"]:
 		game.chapter.read_book()
 		return
@@ -292,6 +293,12 @@ func over(at: Vector2) -> String:
 	return ""
 
 func trigger(action: String, step := 1) -> void:
+	if action=="team_exit":
+		game.to_title()
+		return
+	if game.duet.active and action in ["atlas","book","assist"]:
+		return
+
 	if action == "":
 		return
 	if action.begins_with("xp_") or action in ["back","diagram","following","previous"] or action.begins_with("group"):
@@ -336,10 +343,7 @@ func trigger(action: String, step := 1) -> void:
 		"sky_prev","sky_next": gallery.turn(1 if action=="sky_next" else -1)
 		"sky_freeze": gallery.frozen = not gallery.frozen
 		"sky_clean": gallery.clean = not gallery.clean
-		"stories": game.chapter.menu()
-		"memorial":
-			if game.chapter.active and game.chapter.finishing:
-				game.chapter.show("poster")
+		"archive": game.chapter.menu()
 		"start": game.play()
 		"assist": open("assist")
 		"resume": open("play")
@@ -563,7 +567,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if screen=="play" and game.helpers.input(e):
 		return
-	if screen=="play" and wheel.handle(self,e):
+	if screen=="play" and not game.duet.active and wheel.handle(self,e):
 		return
 	if e is InputEventMouseButton or (e is InputEventMouseMotion and not e.relative.is_zero_approx()):
 		cursor.idle = 0
@@ -719,7 +723,7 @@ func _input(e: InputEvent) -> void:
 	if using_pad and screen=="play":
 		action = controller.play_action(e.button_index,game.settings)
 		if action in ["undo","advice"]:
-			if game.helpers.available():
+			if game.helpers.available() and not game.duet.active:
 				if action=="undo": game.helpers.restore()
 				else: game.helpers.request_hint()
 			return
@@ -745,11 +749,11 @@ func _input(e: InputEvent) -> void:
 		back()
 		return
 	if screen == "play":
-		if game.chapter.active and not action and key in [KEY_ENTER,KEY_KP_ENTER]:
-			if game.chapter.finishing:
-				game.chapter.show("poster")
-			else:
-				game.chapter.dialogue.advance(game.settings.option("reading"))
+		if game.duet.active and game.duet.finished and key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+			game.to_title()
+			return
+		if game.chapter.dialogue.visible(game) and not action and key in [KEY_ENTER,KEY_KP_ENTER]:
+			game.chapter.dialogue.advance(game.settings.option("reading"))
 			return
 		if action in ["help","atlas"]:
 			trigger(action)
@@ -757,7 +761,7 @@ func _input(e: InputEvent) -> void:
 		if action.begins_with("p2_"):
 			return
 		if action in ["undo","solo","record","restore","assist","advice"]:
-			if game.helpers.available() and not e.is_echo():
+			if game.helpers.available() and not game.duet.active and not e.is_echo():
 				if action=="assist":
 					open("assist")
 				else:
@@ -894,16 +898,17 @@ func actions() -> Array:
 		return ["stay","depart"]
 	if screen == "pause":
 		var menu := ["resume","recall","settings","title"]
-		if game.helpers.available():
+		if game.duet.guest: menu.erase("recall")
+		if game.helpers.available() and not game.duet.active:
 			menu.insert(2,"assist")
 		if expedition.active:
 			menu.insert(2,"expedition")
-		if game.frontier()!=game.index:
+		if not game.chapter.active and game.frontier()!=game.index:
 			menu.insert(2,"frontier")
 		return menu
 	if screen=="settings":
 		return prefs.actions()
-	var list := ["start","expedition","stories","settings","help","book"]
+	var list := ["start","expedition","archive","settings","help","book"]
 	if not OS.has_feature("mobile"):
 		list.append("exit")
 	list.append("language")
@@ -913,7 +918,7 @@ func _process(dt: float) -> void:
 	if game:
 		adjust()
 		wheel.tick(self,dt)
-		var dialogue_up: bool = screen=="play" and (not game.captions.text.is_empty() or (game.chapter.active and game.chapter.dialogue.visible(game)))
+		var dialogue_up: bool = screen=="play" and (not game.captions.text.is_empty() or (game.chapter.dialogue.visible(game)))
 		game.music.soundstage(dt/maxf(Engine.time_scale,0.01),dialogue_up,wheel.visible,game.settings.option("adaptive_mix"))
 		controller.tick(self,dt)
 		cursor.tick(self,dt)
@@ -951,9 +956,8 @@ func _process(dt: float) -> void:
 				prompt_port = game.wells.port
 				prompt_age = 0
 			prompt_age += dt
-			if game.chapter.active:
-				game.chapter.dialogue.tick(game,dt)
-			else:
+			game.chapter.dialogue.tick(game,dt)
+			if not game.chapter.active:
 				encounter.tick(game,dt)
 		if not SettingsManager.reduced_motion:
 			elapsed += dt
@@ -1104,8 +1108,8 @@ func title() -> void:
 	Ink.text(self,Vector2(left+2,top+196),"七个几何体，沿着彼此留下的路前行。",22 if mobile else 20,Ink.MUTED,false,width)
 	var next := game.settings.checkpoint()
 	var go := "再次出发" if game.settings.finished() and next==0 else ("继续旅程" if next>0 or game.settings.cfg.has_section("seen") else "开始旅程")
-	var labels := [go,"存档与挑战","剧情模式","游戏设置","操作指南","旅程图鉴","退出游戏"]
-	var extra := [expedition.book.location(game.settings.cfg),"旅程存档   /   %d"%(expedition.slot+1),"STORY","SETTINGS","CONTROLS","FIELD NOTES","QUIT"]
+	var labels := [go,"存档与挑战","错页册","游戏设置","操作指南","旅程图鉴","退出游戏"]
+	var extra := [expedition.book.location(game.settings.cfg),"旅程存档   /   %d"%(expedition.slot+1),"ARCHIVE","SETTINGS","CONTROLS","FIELD NOTES","QUIT"]
 	var icons := ["play","knot","paper","settings","jump","book","exit"]
 	var list := actions()
 	var pitch := 69 if mobile else 53
@@ -1185,7 +1189,7 @@ func pause_panel() -> void:
 	draw_rect(Rect2(-1600,-900,1600+edge,2700),Color(DARK,0.97))
 	draw_rect(Rect2(left,60,52,6),Ink.GOLD)
 	Ink.text(self,Vector2(left,125),"稍作停留",44,PAPER,true,246)
-	if not game.settings.failed and not expedition.active:
+	if not game.settings.failed and not expedition.active and not game.duet.active:
 		Ink.text(self,Vector2(left+252,121),"进度已保存",17,Ink.MINT,false,186,HORIZONTAL_ALIGNMENT_RIGHT)
 	var location := ("井道" if game.wells.inside else game.title_text())+"   /   "+game.section.landmark
 	if game.chapter.active:
@@ -1193,6 +1197,7 @@ func pause_panel() -> void:
 	Ink.text(self,Vector2(left,171),location,21,Ink.MUTED,false,438)
 	var labels := {"assist":"同行工具","resume":"继续行走","recall":"召回全队","expedition":"挑战路线","settings":"游戏设置","title":"返回标题"}
 	var icons := {"assist":"knot","resume":"play","recall":"recall","frontier":"jump","settings":"settings","title":"exit","expedition":"knot"}
+	if game.duet.active: labels.recall = "重开本折"
 	var list := actions()
 	if "frontier" in list:
 		labels.frontier = "回到最远处  ·  "+game.Chapters.data[game.frontier()].title
@@ -1246,7 +1251,7 @@ func help() -> void:
 	Ink.text(self,Vector2(68-rail_extra,657),"短按低跳，长按高跳。只能切换在场同伴，换人后原同伴仍能承重。可从跳跃滑向能力。",21,Ink.MUTED,false,1144)
 
 func cable_hint() -> String:
-	if game.index!=23 or game.wells.inside or game.section.opened("A"):
+	if game.chapter.active or game.index!=23 or game.wells.inside or game.section.opened("A"):
 		return ""
 	var orange := game.roster.member(5)
 	var white := game.roster.member(4)
@@ -1285,9 +1290,9 @@ func play() -> void:
 				Ink.text(self,pos+Vector2(49,18),game.settings.binding("slot"+str(id)),15,PAPER,false,26)
 			if p == mate:
 				draw_rect(Rect2(pos+Vector2(2,51),Vector2(46,3)),color)
-			if not mate.dying:
+			if not mate.dying and not game.duet.active:
 				register(Rect2(pos,Vector2(70,56)),"slot"+str(id))
-		var tools := ["pause","book","atlas","help"]
+		var tools := ["pause","help"] if game.duet.active else ["pause","book","atlas","help"]
 		for i in tools.size():
 			var pos := v.position+Vector2(v.size.x-54-i*70-(14 if i>0 else 0),56)
 			deck.Keys.utility(self,pos,30,tools[i],0.96,hot==tools[i])
@@ -1301,13 +1306,13 @@ func play() -> void:
 			var skill := controller.binding(self,"skill") if pad else s.binding("skill")
 			var label := "%s   移动     %s   %s     %s   %s"%[move,jump,"翻转" if p.index==2 else "跳跃",skill,"静水" if p.index==2 else LABELS[p.index]]
 			label += "     "+("RT" if pad else s.binding("sprint"))+"   "+("按住慢走" if s.option("pad_run" if pad else "key_run") else "按住疾跑")
-			if game.roster.slots.size()>1:
+			if game.roster.slots.size()>1 and not game.duet.active:
 				label += "     "+controller.binding(self,"prev")+" / "+controller.binding(self,"next")+"   长按轮盘" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   长按轮盘"
 			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),controller.legend(self,label) if pad else label,17,Ink.MUTED,false,v.size.x-80)
 	var text_size: float = game.settings.option("text_scale")
 	var x := v.get_center().x
-	var subtitle := deck.subtitle_area(game.players.size()) if touch() else Rect2(x-400,v.end.y-136,800,100)
-	if game.chapter.active and game.chapter.dialogue.visible(game):
+	var subtitle := deck.subtitle_area(game.players.size()) if touch() else Rect2(x-400,v.end.y-154,800,100)
+	if game.chapter.dialogue.visible(game):
 		story_strip.hide()
 		hint_strip.hide()
 		game.chapter.dialogue.draw(self,subtitle)
@@ -1346,7 +1351,12 @@ func play() -> void:
 		else:
 			learning = false
 		var line := game.section.next_instruction(p.position.x) if cable.is_empty() else cable
-		if p.armed:
+		if p.index==5 and game.abilities.anchor and game.abilities.anchor.kind=="swing":
+			if game.abilities.target(p,true) and not p.is_on_floor():
+				line = "跳跃换环   ·   能力松手"
+			else:
+				line = "向前摆荡，上升时按能力松手。"
+		elif p.armed:
 			line = "黄已待命，换人跳到它头顶"
 		elif p.silence > 0:
 			line = "黄正在恢复  ·  %.1f" % p.silence
@@ -1359,7 +1369,7 @@ func play() -> void:
 		if game.index==32 and not game.wells.inside and game.devices.caught:
 			line = ""
 		if game.chapter.active and game.chapter.stage==9 and game.chapter.progress==3:
-			line = "" if game.section.opened("seat") or game.chapter.finishing else "出口已开。沿折好的纸阶向上走，还能多留一个位置。"
+			line = "" if game.section.opened("seat") else "出口已开。沿折好的纸阶向上走，还能多留一个位置。"
 		if not learning and line and (needed or (learn and game.clock<7.0) or p.armed or p.silence>0 or (game.index==32 and not game.devices.caught) or line!=game.section.hint):
 			hint_strip.present(line,Vector2(x,y),subtitle.size.x,text_size,Ink.MINT,1.0)
 		elif not learning:

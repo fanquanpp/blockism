@@ -7,7 +7,7 @@
 script = ExtResource("root")
 length = 69.0
 cast = PackedInt32Array(5)
-hint = "系住高桩向前荡，在上升时松手。第二根线在高台的右缘。"
+hint = "先碰亮两枚铃印。门后连续按跳跃换环，借惯性飞过长街。"
 landmark = "双摆"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -133,3 +133,52 @@ script = ExtResource("piece")
 kind = "ice"
 width = 2.7
 height = 0.17
+
+[node name="arc_0" type="Node3D" parent="."]
+position = Vector3(15.9, 5.9, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_1" type="Node3D" parent="."]
+position = Vector3(21.1, 6.55, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_2" type="Node3D" parent="."]
+position = Vector3(40.7, 7.3, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_3" type="Node3D" parent="."]
+position = Vector3(50.9, 7.0, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_4" type="Node3D" parent="."]
+position = Vector3(56.0, 6.8, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_5" type="Node3D" parent="."]
+position = Vector3(61.3, 6.2, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_6" type="Node3D" parent="."]
+position = Vector3(66.1, 5.9, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5

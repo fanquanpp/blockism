@@ -1,5 +1,7 @@
 extends RefCounted
-## The original itinerary remains available. Chapter rooms live outside its coordinates.
+## Each story fold is a continuation of one street. Save the street ID, never its rank.
+const STREETS := [0,2,3,9,16,18,23,26,29,32]
+var preview := -1
 const SCRIPT = preload("res://scripts/journey/chapter_one.json")
 const Print = preload("res://scripts/art/story_print.gd")
 const ShapeArt = preload("res://scripts/art/chapter_geometry.gd")
@@ -23,7 +25,6 @@ var mode := ""
 var dialogue := preload("res://scripts/ui/street_dialogue.gd").new()
 var spoken := 0
 var collected := false
-var finishing := false
 var log_view := false
 var page := 0
 var flip := false
@@ -50,29 +51,55 @@ func menu() -> void:
 	stage = clampi(int(game.settings.cfg.get_value("chapter1","stage",0)),0,9)
 	show("menu")
 
-func start() -> void:
+func approach(n: int) -> void:
+	dialogue.clear()
+	preview = STREETS.find(n)
+	if preview<0 or game.returning or game.wells.inside: return
+	stage = preview
+	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
+	dialogue.enqueue(SCRIPT.data[stage].lines[0])
+
+func cross(n: int, resume := false) -> bool:
+	var next := STREETS.find(n)
+	if next<0 or game.expedition.active or game.wells.inside: return false
+	stage = next
+	game.settings.cfg.set_value("chapter1","street",n)
+	var carry := not resume and preview==stage and not game.returning
+	preview = -1
 	game.wells.leave()
-	game.expedition.restore()
-	active = true
 	game.running = true
-	stage = clampi(int(game.settings.cfg.get_value("chapter1","stage",0)),0,9)
-	if game.settings.cfg.get_value("chapter1","finished",false):
-		show("poster")
-	else:
-		begin()
+	active = true
+	game.crossed_seam = false
+	game.returning = false
+	begin(carry)
+	return true
+
+func start() -> void:
+	cross(STREETS[stage],true)
+
+func continue_street() -> void:
+	var n := Main.following(STREETS[stage])
+	var left: Array[String] = dialogue.pending.duplicate()
+	if dialogue.words:
+		left.push_front(dialogue.NAMES[dialogue.speaker]+dialogue.words+"\n"+dialogue.original)
+	game.settings.cfg.erase_section_key("chapter1","street")
+	game.controls.clear()
+	stop()
+	game.enter(n,false)
+	dialogue.pending.assign(left)
+	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
 
 func show(kind: String) -> void:
 	mode = kind
 	game.overlay.open("chapter")
 
-func begin() -> void:
+func begin(carry := false) -> void:
 	game.settings.cfg.set_value("chapter1","stage",stage)
 	game.settings.commit()
-	dialogue.clear()
+	if not carry: dialogue.clear()
 	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
-	spoken = 0
+	spoken = 1 if carry else 0
 	collected = false
-	finishing = false
 	build()
 	say_until([1,3,4,4,5,0,4,0,5,3][stage])
 
@@ -129,60 +156,63 @@ func build() -> void:
 	room.hint = HINTS[stage]
 	if stage==0 and (game.overlay.touch() or game.overlay.pad):
 		room.hint = "起跳后再跳一次，冲过屋脊，碰响旗上的铃。"
-	piece("floor",-2,0,10 if stage in [4,5,6,7] else 24,1.3)
-	if stage in [4,5,6,7]:
-		piece("floor",14,0,8,1.3)
-	piece("floor",-1,7,24,0.5)
-	piece("floor",21,7,1,7)
-	match stage:
-		0:
-			piece("thin",5,1,3)
-			piece("thin",9,2,3)
-			piece("chime",10,2.2,1,1,"A")
-		1:
-			piece("thin",4,1.2,1.6)
-			piece("thin",6.2,2.55,1.6)
-			piece("thin",9,4,4)
-			piece("pad",10,4,2,0.2,"A",0)
-		2:
-			piece("water",4,0,1.5)
-			piece("gravity",7,5.7,2,0.9,"A",2)
-			piece("floor",11,2.5,1,2.5)
-		3:
-			piece("wall",6,6.5,0.4,6.5,"B")
-			piece("ghost",8,0,1,1.3,"B",3)
-			piece("thin",11,1.4,3)
-			piece("chime",12,1.5,1,1,"A")
-		4:
-			piece("trace",8,0,6)
-			piece("thin",6,1.5,1.6)
-			piece("thin",10,2.5,1.8)
-			piece("pad",15,0,2,0.2,"A")
-		5:
-			pads.append(piece("pad",3,0,1.6))
-			piece("lift",8,0,3,0.18,"A")
-			piece("lift",11,0,3,0.18,"A")
-		6:
-			piece("rope",13.8,0,0.4)
-			piece("pad",15,0,2,0.2,"A",4)
-		7:
-			pads.append(piece("pad",3.7,0,1.3))
-			pads.append(piece("pad",6.3,0,1.3))
-			piece("lift",8,0,6,0.2,"A")
-			piece("swing",10.7,4,0.6)
-		8:
-			for j in 3:
-				pads.append(piece("pad",4.0+4*j,0,2,0.2,"layer"+str(j)))
-				piece("lift",4.0+4*j,1.6+j,3,0.18,"layer"+str(j))
-		9:
-			for j in 6:
-				pads.append(piece("pad",4.0+j*2,0,1.45,0.2,"",j))
-			for j in 3:
-				piece("lift",5+j*2,1.25+j*1.12,4.8,0.18,"layer"+str(j))
-			piece("lift",13.8,3.49,3.2,0.2,"seat")
+	if game.duet.active:
+		game.duet.build(self)
+	else:
+		piece("floor",-2,0,10 if stage in [4,5,6,7] else 24,1.3)
+		if stage in [4,5,6,7]:
+			piece("floor",14,0,8,1.3)
+		piece("floor",-1,7,24,0.5)
+		piece("floor",21,7,1,7)
+		match stage:
+			0:
+				piece("thin",5,1,3)
+				piece("thin",9,2,3)
+				piece("chime",10,2.2,1,1,"A")
+			1:
+				piece("thin",4,1.2,1.6)
+				piece("thin",6.2,2.55,1.6)
+				piece("thin",9,4,4)
+				piece("pad",10,4,2,0.2,"A",0)
+			2:
+				piece("water",4,0,1.5)
+				piece("gravity",7,5.7,2,0.9,"A",2)
+				piece("floor",11,2.5,1,2.5)
+			3:
+				piece("wall",6,6.5,0.4,6.5,"B")
+				piece("ghost",8,0,1,1.3,"B",3)
+				piece("thin",11,1.4,3)
+				piece("chime",12,1.5,1,1,"A")
+			4:
+				piece("trace",8,0,6)
+				piece("thin",6,1.5,1.6)
+				piece("thin",10,2.5,1.8)
+				piece("pad",15,0,2,0.2,"A")
+			5:
+				pads.append(piece("pad",3,0,1.6))
+				piece("lift",8,0,3,0.18,"A")
+				piece("lift",11,0,3,0.18,"A")
+			6:
+				piece("rope",13.8,0,0.4)
+				piece("pad",15,0,2,0.2,"A",4)
+			7:
+				pads.append(piece("pad",3.7,0,1.3))
+				pads.append(piece("pad",6.3,0,1.3))
+				piece("lift",8,0,6,0.2,"A")
+				piece("swing",10.7,4,0.6)
+			8:
+				for j in 3:
+					pads.append(piece("pad",4.0+4*j,0,2,0.2,"layer"+str(j)))
+					piece("lift",4.0+4*j,1.6+j,3,0.18,"layer"+str(j))
+			9:
+				for j in 6:
+					pads.append(piece("pad",4.0+j*2,0,1.45,0.2,"",j))
+				for j in 3:
+					piece("lift",5+j*2,1.25+j*1.12,4.8,0.18,"layer"+str(j))
+				piece("lift",13.8,3.49,3.2,0.2,"seat")
 	piece("door",17.5,6.5,0.5,6.5,"A")
 	game.add_child(room)
-	game.index = SCENERY[stage]
+	game.index = SCENERY[game.duet.index+1] if game.duet.active else STREETS[stage]
 	game.reset_room(room)
 	game.roster.assemble(room.cast,room.position,false)
 	# Keep the active shape in front. No parked teammate blocks the first step.
@@ -190,6 +220,7 @@ func build() -> void:
 		var mate := game.players[i]
 		var rank := 5-mate.index if stage==9 else i
 		var x := 1.45+maxi(0,game.players.size()-3)*0.66-rank*0.66
+		if game.duet.active: x = 1.1+i*1.25
 		mate.spawn_pos.x = room.position.x+x
 		mate.recall_to(mate.spawn_pos)
 	game.helpers.reset()
@@ -203,7 +234,6 @@ func build() -> void:
 	else:
 		# Keep movement held across consecutive rooms, including a live touch stick.
 		game.overlay.deck.subtitle_count = -1
-	finishing = false
 
 func snapshot() -> Dictionary:
 	if not active:
@@ -215,9 +245,6 @@ func restore(data: Dictionary) -> void:
 		set(k,data[k].duplicate() if data[k] is Array else data[k])
 
 func step(_dt: float) -> void:
-	if finishing and dialogue.idle():
-		show("poster")
-		return
 	var p := game.roster.leader()
 	var x := p.position.x-room.position.x
 	if stage==5 and not room.opened("A"):
@@ -288,15 +315,12 @@ func step(_dt: float) -> void:
 		collected = true
 		game.settings.cfg.set_value("chapter1","read",maxi(stage+1,int(game.settings.cfg.get_value("chapter1","read",0))))
 		game.settings.save_progress()
-	if not finishing and x>19 and p.is_on_floor() and not p.hidden_body() and p.gravity_dir>0 and room.opened("A"):
+	if x>19 and p.is_on_floor() and not p.hidden_body() and p.gravity_dir>0 and room.opened("A"):
 		if stage==9:
 			game.settings.cfg.set_value("chapter1","seat",room.opened("seat"))
 			game.settings.cfg.set_value("chapter1","finished",true)
-			game.settings.commit()
-			finishing = true
-		else:
-			stage+=1
-			begin()
+			Sfx.play("complete",-6)
+		continue_street()
 
 func read_book() -> void:
 	from_poster = game.overlay.screen=="chapter" and mode=="poster"
@@ -330,10 +354,10 @@ func back(ui) -> void:
 		ui.open("title")
 	elif mode=="puzzle":
 		show("book")
-	elif mode=="book" and not active:
-		menu()
 	elif mode=="book" and from_poster:
 		show("poster")
+	elif mode=="book" and not active:
+		menu()
 	elif mode=="book":
 		mode = "play"
 		ui.open("pause" if from_menu else "play")
@@ -354,11 +378,10 @@ func options(ui) -> Array:
 		return puzzle.options()
 	match mode:
 		"menu":
-			var go := "开始剧情"
-			if game.settings.cfg.has_section("chapter1"):
-				go = "查看纪念页" if game.settings.cfg.get_value("chapter1","finished",false) else "继续剧情"
-			return [go,"错页册","返回"]
-		"poster": return ["返回标题","重读本章","错页册"]
+			if game.settings.cfg.get_value("chapter1","finished",false):
+				return ["错页册","查看纪念页","返回"]
+			return ["错页册","对话记录","返回"]
+		"poster": return ["返回标题","对话记录","错页册"]
 	var actions := ["上一张",("从头回看" if log_view else "翻面"),"下一张","合上","错页册" if log_view else "对话记录","显示对白" if dialogue.muted else "隐藏对白"]
 	if not log_view and game.settings.cfg.get_value("chapter1","read",0)>0:
 		actions.append("重玩折页" if game.settings.cfg.get_value("chapter1","fold%d"%(page%6),false) else "玩折页")
@@ -405,8 +428,14 @@ func choose(ui, i: int) -> void:
 	match mode:
 		"menu":
 			match i:
-				0: start()
-				1: read_book()
+				0: read_book()
+				1:
+					if game.settings.cfg.get_value("chapter1","finished",false):
+						show("poster")
+					else:
+						read_book()
+						log_view = true
+						load_pages()
 				2: back(ui)
 		"puzzle":
 			if i==4 or (puzzle.done and i==0):
@@ -441,13 +470,11 @@ func choose(ui, i: int) -> void:
 		"poster":
 			if i==0:
 				game.to_title()
-			elif i==1:
-				game.settings.cfg.set_value("chapter1","finished",false)
-				stage = 0
-				begin()
 			else:
 				read_book()
 				from_poster = true
+				log_view = i==1
+				load_pages()
 
 var from_poster := false
 
@@ -503,12 +530,12 @@ func draw_room(ink) -> void:
 			ink.draw_arc(ring,unit*0.75,0,TAU,64,Ink.PAPER,1.5,true)
 
 func hud(ui) -> void:
+	if game.duet.active:
+		game.duet.hud(ui)
+		return
 	var hub: Vector2 = ui.bounds.get_center()
 	var msg := room.landmark+"  ·  已收录" if collected else room.landmark
-	if finishing:
-		msg = "查看纪念页" if ui.touch() or ui.pad else "已收录   ·   回车查看纪念页"
-		ui.register(Rect2(hub.x-150,ui.bounds.position.y+14,300,60),"memorial")
-	elif stage==7 and not room.opened("A"):
+	if stage==7 and not room.opened("A"):
 		msg = "复写  %.1f s    /    5 s"%(past.size()/float(Engine.physics_ticks_per_second))
 		if frame>0 and frame<playback.size():
 			Ink.actor(ui,int(last_echo),game.camera.unproject_position(ghost),46,Color(Ink.MINT,0.7))
@@ -517,8 +544,9 @@ func hud(ui) -> void:
 	Ink.center(ui,Vector2(hub.x,ui.bounds.position.y+42),msg,20,Ink.PAPER,true,340)
 
 func lines(ui, s: String, start: Vector2, count: int, size: int, color := Ink.PAPER) -> void:
-	for j in ceili(s.length()/float(count)):
-		ui.draw_string(Ui.BODY,start+Vector2(0,j*(size+15)),s.substr(j*count,count),HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+	var rows := preload("res://scripts/ui/street_dialogue.gd").wrap_lines(Ui.Lang.text(s),count*size,size)
+	for j in rows.size():
+		ui.draw_string(Ui.BODY,start+Vector2(0,j*(size+15)),rows[j],HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
 func draw(ui) -> void:
 	ui.draw_rect(Rect2(-1800,-1000,5000,3000),Ink.NIGHT)
@@ -533,7 +561,7 @@ func draw(ui) -> void:
 	var title: String = "同行工具" if assist else SCRIPT.data[stage].title
 	if assist and game.helpers.report: title = "同行记录"
 	if not assist and mode=="menu":
-		title = "剧情模式"
+		title = "错页册"
 	if not assist and mode=="poster":
 		title = "存在与连接   /   第一章"
 	if not assist and mode=="puzzle":
@@ -553,7 +581,7 @@ func draw(ui) -> void:
 		Print.sheet(ui,Rect2(76,174,1126,346),Print.VERMILION,32)
 		Ink.text(ui,Vector2(130,246),"CHAPTER   01",19,Print.VERMILION,true)
 		Ink.text(ui,Vector2(130,315),"第一章 · 存在与连接",41,Print.BLACK,true,536)
-		Ink.text(ui,Vector2(130,378),"一张陌生的纸，从屋顶的游戏中飘了出来。",21,Print.BLACK,false,521)
+		Ink.text(ui,Vector2(130,378),"沿旅程收集纸页，在这里回看对话和折页。",21,Print.BLACK,false,521)
 		var n := clampi(int(game.settings.cfg.get_value("chapter1","read",0)),0,10)
 		for i in 10:
 			ui.draw_rect(Rect2(130+i*36,448,31,8),Print.VERMILION if i<n else Color("bcb5a5"))
@@ -580,7 +608,7 @@ func draw(ui) -> void:
 			PrintArt.face(ui,[1012,346,1091,346,1032,363],Ink.PAPER)
 		Ink.center(ui,Vector2(640,449),"我们终于知道了这座城市从哪里来。可我们自己，又从哪里来？",27,Ink.PAPER,true,1140)
 		var c := game.settings.cfg
-		Ink.center(ui,Vector2(640,521),"换人 %d 次     黄接住同伴 %d 次     橙搭桥 %d 次"%[c.get_value("together","swap",0),c.get_value("together","catch",0),c.get_value("together","bridge",0)],21,Ink.MINT,false,1090)
+		Ink.center(ui,Vector2(640,521),Ui.Lang.text("换人 %d 次     黄接住同伴 %d 次     橙搭桥 %d 次")%[c.get_value("together","swap",0),c.get_value("together","catch",0),c.get_value("together","bridge",0)],21,Ink.MINT,false,1090)
 	elif mode=="puzzle":
 		puzzle.draw(ui)
 	else:
@@ -601,7 +629,7 @@ func draw(ui) -> void:
 				else:
 					Ink.actor(ui,id,Vector2(611,224),34)
 				Ink.text(ui,Vector2(648,231),s[0],23,Print.BLACK,true)
-				lines(ui,s.substr(2),Vector2(596,286),24,23,Print.BLACK)
+				lines(ui,s.substr(2).trim_prefix("“").trim_suffix("”"),Vector2(596,286),24,23,Print.BLACK)
 			else:
 				lines(ui,s,Vector2(596,286),24,23,Print.BLACK)
 		else:

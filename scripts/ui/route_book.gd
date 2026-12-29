@@ -14,6 +14,7 @@ var code := ""
 var route_input := ""
 var prompt := 0
 var host_text := ""
+var team := false
 var mode := ""
 
 func setup(expedition) -> void:
@@ -73,7 +74,7 @@ func options() -> Array:
 				rows.append("delete"+str(i))
 			return rows
 		"delete": return ["keep","destroy"]
-		"network": return ["host","join"]
+		"network": return ["pair_host","pair_join","pair_local","host","join"]
 		"seed": return ["1","2","3","4","5","6","7","8","9","last","0","erase","run"]
 		"connect": return ["1","2","3","4","5","6","7","8","9",".","0","erase","field","submit"]
 		"waiting": return ["cancel"]
@@ -84,6 +85,7 @@ func back(ui) -> void:
 	match xp.phase:
 		"waiting":
 			xp.link.close()
+			xp.game.duet.link.close()
 			page(ui,"network")
 		"delete":
 			var row := pending
@@ -202,9 +204,20 @@ func trigger(ui,action: String) -> void:
 		"retry":
 			var seed_number: int = xp.course if xp.phase=="result" else int(game.settings.cfg.get_value("relay95","last",xp.daily()))
 			xp.launch(clampi(seed_number,1,99999999))
-		"join": page(ui,"connect")
+		"pair_local":
+			game.duet.start(game,true)
+		"pair_host":
+			team = true
+			host_text = Race.addresses()
+			game.duet.link.open(true,"",randi_range(1000,9999))
+			if game.duet.link.server: page(ui,"waiting")
+			else: xp.message = game.duet.link.error
+		"pair_join","join":
+			team = v=="pair_join"
+			page(ui,"connect")
 		"cancel": back(ui)
 		"host":
+			team = false
 			host_text = Race.addresses()
 			xp.link.open(true,"",randi_range(1000,9999),xp.random_code())
 			if xp.link.peer:
@@ -216,6 +229,11 @@ func trigger(ui,action: String) -> void:
 			if code.length()!=4 or not Race.local(address):
 				Sfx.play("ui_error")
 				xp.message = "请检查地址和四位房间码"
+				return
+			if team:
+				game.duet.link.open(false,address,int(code))
+				if game.duet.link.peer: page(ui,"waiting")
+				else: xp.message = game.duet.link.error
 				return
 			xp.link.open(false,address,int(code),0)
 			if xp.link.peer:
@@ -266,9 +284,11 @@ func draw(ui) -> void:
 		"files": top = "旅程存档"
 		"delete": top = "删除旅程"
 		"draft": top = "挑选回响"
-		"network","connect","waiting": top = "双人竞速"
+		"network": top = "双人同行"
+		"connect","waiting": top = "六折合作" if team else "双人竞速"
 		"result": top = "穿过纸城"
 	var section := "JOURNEYS" if xp.phase=="home" else "RELAY"
+	if xp.phase=="network" or (team and xp.phase in ["waiting","connect"]): section = "DUET"
 	if xp.phase in ["files","delete"]:
 		section = "SAVE   FILES"
 	ui.paper_header(top,section)
@@ -279,7 +299,7 @@ func draw(ui) -> void:
 		"home":
 			var scores := int(cfg.get_value("relay95","count",0))
 			var daily := int(cfg.get_value("relay95","daily",0)) if cfg.get_value("relay95","date","")==str(xp.daily()) else 0
-			var names := ["旅程存档   /   %d"%(xp.slot+1),"随机共鸣","今日同路","输入路线码","局域网双人竞速"]
+			var names := ["旅程存档   /   %d"%(xp.slot+1),"随机共鸣","今日同路","输入路线码","双人同行"]
 			if game.running:
 				names = ["继续行走","结束本次旅程"]
 			for i in controls.size():
@@ -292,6 +312,17 @@ func draw(ui) -> void:
 				Ink.text(ui,Vector2(518,279),"旅程 %d"%(xp.slot+1)+"   /   "+location(cfg),26,Ink.GOLD,true,630)
 				Ink.text(ui,Vector2(518,345),"刻印 %d"%SettingsManager.Save.count(cfg,"marks"),21,WHITE,true,630)
 				Ink.text(ui,Vector2(518,430),"切换不会删除进度。不同旅程分别保留刻印、记录和主线位置。",21,Ink.MUTED,false,640)
+				ui.divider()
+				Ink.text(ui,Vector2(80,658),foot,20,Ink.MUTED,false,1110)
+				return
+			if not game.running and focus==4:
+				Ink.text(ui,Vector2(518,205),"六折合作与双人竞速",34,WHITE,true,620)
+				for i in 6:
+					var at := Vector2(557+i*95,306-absf(2.5-i)*14)
+					if i>0: ui.draw_line(at,Vector2(at.x-95,306-absf(3.5-i)*14),Ink.GOLD,3,true)
+					Ink.actor(ui,i,at,49)
+				Ink.text(ui,Vector2(518,402),"同屏或跨设备合作。也可以选择八折竞速。",21,WHITE,false,628)
+				Ink.text(ui,Vector2(518,451),"连接同一局域网，两台设备使用相同版本。",19,Ink.MUTED,false,628)
 				ui.divider()
 				Ink.text(ui,Vector2(80,658),foot,20,Ink.MUTED,false,1110)
 				return
@@ -344,11 +375,15 @@ func draw(ui) -> void:
 			button(ui,Rect2(900,530,300,60),"保留原有手感",3)
 			foot = "已经穿过 %d 折。选择一枚带走，或按返回保持现状。"%(xp.cursor+1)
 		"network":
-			Ink.text(ui,pt,"连接同一局域网，两台设备使用相同版本。",25)
-			button(ui,Rect2(93,239,515,113),"创建房间",0)
-			button(ui,Rect2(640,239,515,113),"输入地址加入",1)
-			Ink.text(ui,Vector2(92,449),"拾取刻印送对方护页。两人同段互赠，接力总分再减两秒。",22,Ink.MUTED)
-			foot = "双方就绪后自动倒数。竞速中暂停与选择回响仍然计时。仅在可信局域网使用。"
+			Ink.text(ui,pt,"六折合作",28,Ink.GOLD,true,334)
+			Ink.text(ui,Vector2(450,188),"两人各控制一个同伴，一起到达右岸。",21,Ink.MUTED,false,700)
+			for i in 3:
+				button(ui,Rect2(93+360*i,221,340,87),["创建房间","输入地址加入","本地双人"][i],i)
+			Ink.text(ui,Vector2(91,400),"双人竞速",28,Ink.MINT,true,330)
+			Ink.text(ui,Vector2(450,400),"拾取刻印送对方护页。两人同段互赠，接力总分再减两秒。",20,Ink.MUTED,false,700)
+			button(ui,Rect2(93,435,515,87),"创建房间",3)
+			button(ui,Rect2(640,435,515,87),"输入地址加入",4)
+			foot = "连接同一局域网，两台设备使用相同版本。"
 		"seed":
 			Ink.text(ui,Vector2(91,226),"输入八位数字，走一次朋友走过的路。",24)
 			Ink.text(ui,Vector2(91,333),route_input.rpad(8,"_"),57,Ink.GOLD,true)
@@ -373,10 +408,11 @@ func draw(ui) -> void:
 			button(ui,Rect2(944,499,211,71),"加入房间",13)
 			foot = "Tab 切换输入    ·    数字和小数点填写地址    ·    房间码为四位数字"
 		"waiting":
-			Ink.center(ui,Vector2(640,220),"等待另一名玩家" if xp.link.host else "正在连接房主",31,WHITE,true,900)
-			if xp.link.host:
+			var session = game.duet.link if team else xp.link
+			Ink.center(ui,Vector2(640,220),"等待另一名玩家" if session.host else "正在连接房主",31,WHITE,true,900)
+			if session.host:
 				Ink.center(ui,Vector2(640,306),host_text,26,WHITE,false,990)
-				Ink.center(ui,Vector2(640,389),"房间码   "+str(xp.link.pin),38,Ink.GOLD,true,880)
+				Ink.center(ui,Vector2(640,389),"房间码   "+str(session.pin),38,Ink.GOLD,true,880)
 			button(ui,Rect2(475,493,330,78),"离开房间",0)
 		# Results are already committed when the run ends.
 		"result":

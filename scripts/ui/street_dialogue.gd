@@ -23,18 +23,28 @@ func clear() -> void:
 	lane = Rect2()
 
 func enqueue(utterance: String) -> void:
-	# Break at natural punctuation before resorting to a narrow screen wrap.
-	var text := utterance.substr(2).trim_prefix("“").trim_suffix("”")
-	while text.length()>23:
-		var split := 23
-		for j in range(22,7,-1):
-			if text[j] in "。！？；，、":
-				split = j+1
-				break
-		pending.append(utterance[0]+text.left(split))
-		text = text.substr(split)
-	if text:
-		pending.append(utterance[0]+text)
+	var source := utterance.substr(2).trim_prefix("“").trim_suffix("”")
+	var body := Ui.Lang.text(source)
+	for row in wrap_lines(body,38 if Ui.Lang.language==1 else 23,1,true):
+		pending.append(utterance[0]+row+"\n"+source)
+
+static func wrap_lines(body: String, width: int, size: int, by_count := false) -> Array[String]:
+	var rows: Array[String] = []
+	while body:
+		var end := mini(width,body.length()) if by_count else body.length()
+		while not by_count and end>1 and Ui.BODY.get_string_size(body.left(end),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
+			end -= 1
+		if end<body.length():
+			if body[end] in "。，、！？：；」.,!?": end = maxi(1,end-1)
+			for j in range(end-1,int(end*0.36),-1):
+				if body[j] in (" 。！？；，、.!?," if by_count else " "):
+					end = j+1
+					break
+		rows.append(body.left(end).strip_edges())
+		body = body.substr(end).strip_edges()
+	return rows
+
+var original := ""
 
 func advance(factor: float) -> void:
 	age = 0
@@ -44,7 +54,8 @@ func advance(factor: float) -> void:
 		return
 	var entry: String = pending.pop_front()
 	speaker = NAMES.find(entry[0])
-	words = entry.substr(1)
+	original = entry.get_slice("\n",1)
+	words = entry.get_slice("\n",0).substr(1)
 	duration = maxf(2.3,STYLE.reading_time(words,1.0))*factor
 
 func idle() -> bool:
@@ -90,13 +101,12 @@ func draw(ui, band: Rect2) -> void:
 		art_w = minf(art_w,w*0.27)
 	var margin := art_w+26*scale
 	var available := w-margin-26*scale
-	font_size = clampi(mini(font_size,floori(available/ceilf(words.length()/2.0))),14,34)
-	var count := maxi(1,floori(available/font_size))
-	var rows := ceili(words.length()/float(count))
-	if rows==2 and words.length()-count<=4:
-		count = ceili(words.length()/2.0)
-	if rows==2 and words[count] in "。，、！？：；」" and (count-1)*2>=words.length():
-		count-=1
+	font_size = clampi(font_size,14,34)
+	var wrapped := wrap_lines(words,int(available),font_size)
+	while wrapped.size()>2 and font_size>14:
+		font_size -= 1
+		wrapped = wrap_lines(words,int(available),font_size)
+	var rows := wrapped.size()
 	var pitch := font_size+4*scale
 	h = maxf(h,44*scale+rows*pitch)
 	var bottom := minf(band.end.y-6,v.end.y-(25 if ui.touch() else 54)*scale)
@@ -111,7 +121,7 @@ func draw(ui, band: Rect2) -> void:
 	var tint := ink.darkened(0.23) if speaker not in [1,4] else (Color("916007") if speaker==1 else Print.BLACK)
 	Print.sheet(ui,lane,ink,18*scale)
 	var image_rect := Rect2(pos+Vector2(border,(h-art_w/1.6)*0.5),Vector2(art_w,art_w/1.6))
-	Print.plate(ui,image_rect,Print.motif(g.chapter.stage,words),g.chapter.stage)
+	Print.plate(ui,image_rect,Print.motif(g.chapter.stage,original),g.chapter.stage)
 	var crease := pos.x+art_w+border*2
 	for i in 9:
 		var t := Vector2(crease,pos.y+(i+0.45)*h/9)
@@ -124,7 +134,7 @@ func draw(ui, band: Rect2) -> void:
 	else:
 		Ink.actor(ui,speaker,badge,21*scale)
 	Ink.text(ui,Vector2(x+28*scale,base+6*scale),NAMES[speaker],roundi(17*scale),tint,true,54*scale)
-	var guide := Vector2(x+64*scale,base)
+	var guide := Vector2(x+88*scale,base)
 	var span := lane.end.x-22*scale-guide.x
 	ui.draw_line(guide,guide+Vector2(span,0),Color(Print.BLACK,0.22),scale)
 	var frac := 1.0 if SettingsManager.reduced_motion else clampf(age/duration,0,1)
@@ -135,4 +145,4 @@ func draw(ui, band: Rect2) -> void:
 	var yy := pos.y+36*scale+(h-40*scale-rows*pitch)*0.5+font_size
 	for i in rows:
 		var at := Vector2(x,yy+i*pitch)
-		ui.draw_string(Ui.BODY,at.round(),words.substr(i*count,count),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Print.BLACK)
+		ui.draw_string(Ui.BODY,at.round(),wrapped[i],HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Print.BLACK)

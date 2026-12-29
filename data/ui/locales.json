@@ -252,16 +252,16 @@
   "ジャンプは2秒半の間隔で、第3ジャンプからスタートし、それぞれのジャンプが減少する時間は1秒半です。"
  ],
  "双印": [
-  "Two signs.",
-  "二重印"
+  "Twin stamps",
+  "二つの印"
  ],
  "达成目标多减一秒半。同段也取得刻印，再多减一秒。": [
   "The goal is reduced more than one and a half seconds. the same section also gets printed, another decrease of a second.",
   "目標を達成するには1秒半減し、同じ段階も印刷され、1秒以上減ります。"
  ],
  "合页": [
-  "The page",
-  "共ページ"
+  "Hinge",
+  "最後の折り目"
  ],
  "第一次打开每组机关减时半秒。每段至多三组，召回不会刷新。": [
   "The first time opening each group of organs decreases half a second. Each section up to three groups, calls back will not be updated.",
@@ -376,7 +376,7 @@
   "序章"
  ],
  "画错了": [
-  "A Drawing Error",
+  "A Stray Line",
   "描き間違い"
  ],
  "第一幕": [
@@ -416,44 +416,44 @@
   "終幕"
  ],
  "让它记起": [
-  "Make It Remember",
-  "思い出させて"
+  "Remembrance",
+  "思い出して"
  ],
  "尾声": [
   "Epilogue",
   "終章"
  ],
  "自己成为颜色": [
-  "Become Your Color",
-  "自分の色になる"
+  "Become Color",
+  "色になる"
  ],
  "未检测到局域网地址": [
-  "No local network address.",
-  "地元のネットワークアドレスが見つかりません。"
+  "No LAN address detected",
+  "LANアドレスが見つかりません"
  ],
  "无法打开房间，请检查网络和端口": [
-  "Not open the room, check the network and port.",
-  "オープンできない場合は、ネットワークとポートをチェックしてください。"
+  "Cannot host. Check your network and port.",
+  "部屋を作れません。ネットワークとポートを確認してください。"
  ],
  "请填写同一局域网的 IPv4 地址": [
-  "Please fill in the IPv4 address of the same local network.",
-  "同じローカルネットワークのIPv4アドレスを記入してください。"
+  "Enter a local IPv4 address.",
+  "同じネットワークのIPv4アドレスを入力してください。"
  ],
  "对方已离开，仍可独自跑完": [
   "The other one has gone and can run alone.",
   "一方で走り、一人で走ることが出来た。"
  ],
  "连接未成功，请确认地址和房间码": [
-  "Connection failed, please confirm the address and room code.",
-  "接続が失敗した場合は、住所と部屋コードを確認してください。"
+  "Check the host IP and room code.",
+  "アドレスと部屋番号を確認してください。"
  ],
  "连接超时，请重新建房或加入": [
   "Connect overtime, please rebuild the house or join",
   "接続時間が過ぎると、再建または加入してください。"
  ],
  "两台设备需要使用相同的游戏版本": [
-  "Both devices need to use the same game version.",
-  "2つのデバイスが同じゲーム版を使用する必要があります。"
+  "Both devices need the same version.",
+  "同じバージョンで接続してください。"
  ],
  "落日掉进河里。黑从纸的下沿漫了上来。": [
   "The sun fell into the river. Black ink crept up from the edge of the paper.",
@@ -2012,7 +2012,7 @@
   "強化を選ぶ"
  ],
  "双人竞速": [
-  "Two-player race",
+  "Race",
   "対戦"
  ],
  "穿过纸城": [
@@ -2136,20 +2136,20 @@
   "引き出しを選択するか、または現状を維持するために返信を押します。"
  ],
  "连接同一局域网，两台设备使用相同版本。": [
-  "Connecting the same local network, both devices use the same version.",
-  "同じローカルネットワークに接続すると、両方のデバイスが同じバージョンを使用します。"
+  "Use the same game version on the same local network.",
+  "同じネットワークで同じバージョンを使用してください。"
  ],
  "创建房间": [
-  "Create a room.",
+  "Host room",
   "部屋を作る"
  ],
  "输入地址加入": [
-  "Admission to the address",
-  "入力アドレス加入"
+  "Join by IP",
+  "アドレスで参加"
  ],
  "拾取刻印送对方护页。两人同段互赠，接力总分再减两秒。": [
-  "Take the stamp and print each other’s support page.The two people give each other in the same section, the total touch rate is reduced by another two seconds.",
-  "両方とも互いに寄付し、接続の合計点を2秒減らす。"
+  "Collect a seal to shield your partner. Trade seals in one leg to save 2 s.",
+  "刻印で相手を守る。同じ区間で贈り合うと合計からさらに2秒短縮。"
  ],
  "双方就绪后自动倒数。竞速中暂停与选择回响仍然计时。仅在可信局域网使用。": [
   "The two sides are ready to automatically count back. suspending in the race and selecting response still count time. only used in reliable local network.",
@@ -2181,11 +2181,11 @@
  ],
  "房主地址": [
   "Host IP",
-  "ホストIP"
+  "ホストのIP"
  ],
  "房间码": [
   "Room code",
-  "ルーム番号"
+  "部屋番号"
  ],
  "切换输入": [
   "Next field",
@@ -2193,7 +2193,7 @@
  ],
  "加入房间": [
   "Join",
-  "参加"
+  "参加する"
  ],
  "Tab 切换输入": [
   "Tab Next field",
@@ -2208,16 +2208,16 @@
   "4桁の番号"
  ],
  "等待另一名玩家": [
-  "Waiting for player",
-  "対戦相手を待っています"
+  "Waiting for a partner",
+  "相手を待っています"
  ],
  "正在连接房主": [
-  "Connecting",
-  "接続中"
+  "Connecting to host",
+  "ホストに接続中"
  ],
  "离开房间": [
   "Leave room",
-  "退出"
+  "退出する"
  ],
  "路线": [
   "Route",
@@ -2761,7 +2761,7 @@
  ],
  "印刷厂屋顶": [
   "Printworks Roof",
-  "印刷所の屋上"
+  "印刷所の屋根"
  ],
  "向右移动，跳过缺口。空中再按一次跳跃可以跳得更远。": [
   "Move right and jump across the gap. Jump again in midair for more distance.",
@@ -2788,7 +2788,7 @@
   "黄の上で弾み、空中でもう一度跳んで赤い板を踏もう。"
  ],
  "倒悬的站台": [
-  "Inverted Station",
+  "Inverted Stop",
   "逆さの駅"
  ],
  "蓝按跳跃翻到顶面，向右触碰圆环，再翻回地面。": [
@@ -2820,8 +2820,8 @@
   "二人門"
  ],
  "琴房": [
-  "The Chinatown.",
-  "ギャンルーム"
+  "Piano Room",
+  "ピアノ室"
  ],
  "按数字顺序落上三枚琴砖。错过一音时，回来重新踩响。": [
   "Three bricks fall in the number order. when missing one sound, go back and rise again.",
@@ -2836,8 +2836,8 @@
   "黄はプラットフォームの左側に1秒間、その頭に赤を置き換え、強力な弾を引き起こします。"
  ],
  "风琴井": [
-  "The Vangzhou",
-  "風琴井"
+  "Organ Shaft",
+  "オルガン井戸"
  ],
  "黄压住井底的踏板，红从它头顶起跳，点亮上层。金线缩尽时桥面消失。": [
   "Yellow presses the bottom of the basin, red jumps from its top and light the upper layer. The golden line is shrinking when the bridge disappears.",
@@ -2848,80 +2848,80 @@
   "ベースキー"
  ],
  "合奏厅": [
-  "The Concert Hall",
-  "コンサートホール"
+  "Concert Hall",
+  "演奏室"
  ],
  "蓝开顶闸，黄停在高台左侧，红从黄的头顶起跳。": [
   "The blue opened the top, yellow standing on the left side of the high, and red jumping from the yellow head.",
   "ブルーが開き、黄色が上台の左側に立って、赤は黄色の頭から飛び降りる。"
  ],
  "背光巷": [
-  "The back street.",
-  "背光通り"
+  "Backlit Lane",
+  "逆光の路地"
  ],
  "按能力隐没，穿过斜纹墙。走出墙体后再按一次，踩下踏板。": [
   "By the ability to hide, pass through the sliding wall. after going out of the wall again press once, climb down the board.",
   "能力に応じて隠れ、曲線の壁を通過し、壁から出た後再び押して、ステップボードを踏み下げる。"
  ],
  "灰雨街": [
-  "Grey rain street.",
-  "灰雨街"
+  "Gray Rain",
+  "灰色の雨"
  ],
  "穿过灰幕会自动隐没。离开后压住两块踏板，换人时位置会保留。": [
   "Through the grain will automatically hide. after leaving press two stairs, when changing people position will be retained.",
   "灰を渡ることは自動的に隠れ、離れた後、2つのステップ板を押し付け、人交換時に位置が保管されます。"
  ],
  "检收廊": [
-  "The inspection hall.",
-  "検査室"
+  "Inspection",
+  "検査廊"
  ],
  "红色圆环填满前离开巡查灯。紫隐没后可以安全通过。": [
   "The red ring is filled before leaving the screening lamp.The purple can be passed safely after it has gone.",
   "赤い円輪が満たされる前にチェックライトを離れ、紫外線が消えた後は安全に通過できます。"
  ],
  "落纸台": [
-  "The paperboard.",
-  "落紙台"
+  "Paper Tray",
+  "紙受け台"
  ],
  "走上薄板后隐没，落到下一层前恢复实体。": [
   "Phase through the thin platform. Turn solid before you land.",
   "薄い足場に乗ってから姿を消し、下の段に着く前に元に戻ろう。"
  ],
  "墨河": [
-  "The river",
-  "メルマガ"
+  "Ink River",
+  "墨の川"
  ],
  "紫隐没看清桥面，恢复实体后沿桥走。把右岸的踏板留给红。": [
   "Phase with Purple to see the bridge. Turn solid to cross it. Leave the far switch for Red.",
   "紫で姿を消して橋を確認し、元に戻って渡ろう。右岸のスイッチは赤に任せよう。"
  ],
  "倒置街口": [
-  "Turn the street.",
-  "通りを逆転。"
+  "Upside Down",
+  "逆さの角"
  ],
  "蓝到顶面开启前闸。换紫越过第二面薄墙，从背面打开门。": [
   "Blue to the top open the front door. switching UV over the second side of the thin wall, opening the door from the back.",
   "ブルーは上に開く前門を変更し、紫は二側の薄い壁を通過し、後ろからドアを開きます。"
  ],
  "城沿哨所": [
-  "The city of the shelter",
-  "街沿岸"
+  "Outpost",
+  "見張り所"
  ],
  "让紫避开两束光，再让红去点亮上方的同色纸片。": [
   "Let the purple avoid two lights, then let red light the same color paper sheet above.",
   "紫は二つの光を避け、その後赤が上に同じ色の紙板を照らすようにします。"
  ],
  "未落的笔": [
-  "Unfalled pen.",
-  "落ちないペン"
+  "Poised Pen",
+  "宙に浮く筆"
  ],
  "靠近断线使用描边，四秒内让白踏上桥面。": [
   "Close to the cutting line using the drawing side, let the white step on the bridge in four seconds.",
   "切断線に近づいて、四秒で白が橋の上を踏み入れるようにする。"
  ],
  "纸背": [
-  "The paper back",
-  "紙の背中"
+  "The Reverse",
+  "紙の裏"
  ],
  "白踏实长桥，换紫穿过薄墙，恢复实体压板。": [
   "The white step is a long bridge, switching the purple through the thin wall and restore the physical pressure board.",
@@ -2952,47 +2952,47 @@
   "まず、清梁の位置を見る。忘れ幕に入り、まだ見える上に飛び降りて跳ねる。"
  ],
  "缺页室": [
-  "Lack of page.",
-  "欠けているページ"
+  "Lost Pages",
+  "欠けたページ"
  ],
  "白在岸边描出缺页，红踏亮高处的纸片。": [
   "White on the shore displays a lack of page, red-shining high-level paper.",
   "白は海岸に欠けているページを描き、赤は高く輝いている紙板。"
  ],
  "静水渠": [
-  "The quiet water channel.",
-  "静水チャンネル"
+  "Still Canal",
+  "静かな水路"
  ],
  "蓝站在水波上使用能力，带白一起倒转，再去触碰顶面圆环。": [
   "The blue stands on the water wave using the ability to turn with white, and then touch the top circle.",
   "ブルーは、水波の上で使用する能力を使用し、白と一緒に回転し、その後上部の円輪に触れる。"
  ],
  "空井": [
-  "The Voyage",
-  "空井"
+  "Empty Shaft",
+  "空の井戸"
  ],
  "红停在第一块踏板上，黄独自踩亮第二块，放下回程梯。": [
   "The red stops on the first stepboard, yellow alone climbs the second step and put down the back staircase.",
   "赤は最初のステップに立ち、黄は一人で2番目のステップを点灯し、階段を下げる。"
  ],
  "缆桥": [
-  "The Cable Bridge",
-  "ケーブル橋"
+  "Rope Bridge",
+  "つり橋"
  ],
  "橙走到岸边按能力系线，留在岸上。换白走过线桥，踩下踏板。": [
   "Use Orange’s ability at the bank and stay there. Switch to White to cross the thread and press the switch.",
   "岸でオレンジの能力を使って糸を張り、その場に残そう。白に替えて糸の橋を渡り、スイッチを踏もう。"
  ],
  "跨河支架": [
-  "cross the river.",
-  "川を渡る。"
+  "River Truss",
+  "川の支柱"
  ],
  "橙在岸边系线，白走过线桥描出下一段，红踩板接应。": [
   "Anchor Orange’s thread on the bank. Cross with White and trace the next span. Press the switch with Red.",
   "岸でオレンジが糸を張る。白で橋を渡って次の道を描き、赤でスイッチを踏もう。"
  ],
  "吊索塔": [
-  "The hanging tower",
+  "Cable Tower",
   "吊り塔"
  ],
  "在岸边系住高桩，向前荡过最低点，上升时再按能力松手。": [
@@ -3000,15 +3000,15 @@
   "沿岸に高く立って、最小点を前方に振り回し、上昇時に再び能力に応じて手を解き放つ。"
  ],
  "牵引站": [
-  "The tracking station.",
-  "引っ張り駅"
+  "Winch House",
+  "巻き上げ場"
  ],
  "橙连接牵引扣，把悬台拉到缺口中央，换红去对岸。": [
   "The orange connectivity pulls, pulls the suspension to the center of the gap and shifts red to the opposite side.",
   "オレンジの接続が押し付けられ、吊りを穴の中心に引き出し、赤を逆岸に変える。"
  ],
  "燃烧的纸": [
-  "burning paper.",
+  "Burning Paper",
   "燃える紙"
  ],
  "红在缺口上方冲刺，点燃虚线。换橙跳上火线，再去踩橙色纸片。": [
@@ -3028,16 +3028,16 @@
   "接続ドア"
  ],
  "回音穹顶": [
-  "Back to the top.",
-  "音の頂上"
+  "Echo Dome",
+  "響く天井"
  ],
  "从黄头顶起跳，三秒内再次借力可以跳得更高。向前奏响琴砖。": [
   "From the top of the yellow head, in three seconds again can be pushed to jump higher.",
   "黄頭の頂点から飛び降り、3秒で再び強力に跳ね上げることができる。"
  ],
  "三色中枢": [
-  "The three-colored center",
-  "3色センター"
+  "Three Colors",
+  "三色の中枢"
  ],
  "红和黄同时压住对应的板，蓝翻到顶面，打开最后一道闸。": [
   "Red and yellow simultaneously press the corresponding board, blue turn to the top, opening the last gate.",
@@ -3048,16 +3048,16 @@
   "赤借黄起飛び、最初の門を開け、紫を外壳に切り替え、橋面が消える前に地上に落ちる。"
  ],
  "褪色的河": [
-  "The lost river.",
-  "消えた川"
+  "Faded River",
+  "色あせた川"
  ],
  "白补桥，橙系线，蓝沿顶面去触碰最后的圆环。": [
   "The white bridge, orange line, blue along the top to touch the last circle.",
   "白補充橋、オレンジ系線、ブルー沿いの頂点で最後の円輪に触れる。"
  ],
  "光的落点": [
-  "The Point of Light.",
-  "光の落点"
+  "Lightfall",
+  "光の行方"
  ],
  "沿金线跳上纸台，把三点光接在黄的头顶。错过时，光会再次落下。": [
   "Through the golden line jump to the paperboard, put three points of light on the yellow head. when missed, the light will fall again.",
@@ -3084,8 +3084,8 @@
   "引き上げる"
  ],
  "纸外": [
-  "out of paper.",
-  "紙外"
+  "Beyond Paper",
+  "紙の外"
  ],
  "按顺序踏响六枚琴砖，让他们一起走到纸边。": [
   "Throw six bricks in order and let them go together to the side of the paper.",
@@ -3120,40 +3120,40 @@
   "花屋"
  ],
  "晒纸台": [
-  "The paperboard.",
-  "紙台を"
+  "Drying Rack",
+  "紙干し台"
  ],
  "从梁的边沿起跳。在空中再跳一次，就能跨过宽缝。": [
   "From the sides of the linen, you can jump again in the air, and you can cross the width.",
   "線の横から飛び降りて、空中に再び飛び降りて、幅を渡ることができる。"
  ],
  "天窗厂房": [
-  "Window Factory",
-  "天窓工場"
+  "Skylight Mill",
+  "天窓の工場"
  ],
  "踩亮天窗下的踏板，右侧的纸梯就会展开。": [
   "Walking the footplaces under the lighting window, the paper stairs on the right side will open.",
   "明るい窓の下に足を踏み、右側の紙階段が開きます。"
  ],
  "切边机": [
-  "Cutting Machine",
-  "切断機"
+  "Trimmer",
+  "裁断機"
  ],
  "靠着竖墙按住跳跃和前进。到达墙顶后再腾空。": [
   "By the roof wall, push to jump and move forward. after arrival to the wall, it will be empty again.",
   "壁を押して跳び、前進し、壁の頂点に到着した後再び空き。"
  ],
  "送风管": [
-  "sending the wind.",
-  "風管送"
+  "Air Duct",
+  "送風管"
  ],
  "朝断口起跳，空中再跳一次。横过宽沟时按能力冲刺。": [
   "At the end of the mouth, jump up and jump again in the air. when passing through the wide gap, push by capacity.",
   "断口に向かって飛び立ち、空中に再び飛び立つ。広穴を渡るときに能力によって衝撃する。"
  ],
  "校纸秤": [
-  "School paper balance.",
-  "学校紙のバランス"
+  "Paper Scale",
+  "紙のはかり"
  ],
  "两人一起站上秤盘。先让红踩上红纸片，再让黄去接另一端。": [
   "The two stand together on the balance plate. first let the red step on the red paper, then let the yellow take the other end.",
@@ -3164,8 +3164,8 @@
   "二人の仲間が一緒にバレエに立つように。"
  ],
  "骑缝印刷所": [
-  "Riding in printing.",
-  "騎手印刷所"
+  "Seal Press",
+  "割印の印刷所"
  ],
  "让红站到黄头上，换黄走过压印处。到高台前再换红起跳。": [
   "Let the red stand to the yellow head, change the yellow pass through the pressing point. before the high stage again change the red start jump.",
@@ -3176,8 +3176,8 @@
   "赤は上に、黄は下に。変黄と赤は印刷台を渡る。"
  ],
  "临时栈道": [
-  "The temporary staircase.",
-  "暫定ストレッチ"
+  "Boardwalk",
+  "仮の桟道"
  ],
  "黄留在踏板上供能。红越过临时桥，从上面放下回程梯。": [
   "Yellow remains on the staircase for energy. Red crosses the temporary bridge and put down the back stairs from above.",
@@ -3188,72 +3188,72 @@
   "黄をスイッチに乗せたまま、赤で黄の頭から跳ぼう。"
  ],
  "倒影廊": [
-  "Back to the cinema.",
-  "逆の劇場"
+  "Mirror Hall",
+  "鏡の廊下"
  ],
  "让蓝在顶面与地面之间往返。金色圆环和蓝色踏板要分别触碰。": [
   "Let the blue turn between the top and the ground. The golden circle and the blue footprint must be touched separately.",
   "ブルーは上部と地面の間で回転させます。ゴールデンサークルと青いステップはそれぞれ触れる必要があります。"
  ],
  "高架信道": [
-  "The High Trust.",
-  "高い信号"
+  "Sky Mail",
+  "空の郵路"
  ],
  "蓝接通屋顶两只铃。让红沿下层走到缺口，向上跳出井口。": [
   "Blue connects the roof with two bells. let red go along the lower layer to the gap, jumping up from the basin.",
   "ブルーは屋根を2つの鐘で接続します.赤が下層に沿って穴へと進み、井戸から上に飛び降りるようにしてください。"
  ],
  "斜邮路": [
-  "The postroute.",
-  "曲がる郵便路"
+  "Sloping Route",
+  "坂の郵路"
  ],
  "踩进金门，顺着出口的双箭头继续跑。第二扇门要先点亮悬铃。": [
   "Walk into the golden door and continue to run along the two flies of the output.The second door should first light the hanging bell.",
   "ゴールデンドアに入り、出口の両矢に沿って走り続ける。第2門はまず吊鳴を点灯する。"
  ],
  "留守人": [
-  "The people stay.",
-  "留まる人"
+  "Caretaker",
+  "留守番"
  ],
  "黄留在供电板上。让红经过门，落地后顺着三道铃音往前。": [
   "The yellow remains on the supply panel. let red pass through the door, falling behind the ground according to the three-way bell forward.",
   "黄は電源板に残り、赤がドアを通り抜け、地面の後ろに三道の鐘音を向けて前進させます。"
  ],
  "影子海关": [
-  "Shadow Customs",
-  "影の関税"
+  "Shadow Gate",
+  "影の関所"
  ],
  "隐没能穿过门却不会触发传送。穿过红光，记得在金门前现身。": [
   "The darkness can not pass through the door but does not trigger transmission. through red light, remember appearing in front of the golden door.",
   "隠れ家はドアを渡ることができず、伝達を引き起こさない。赤光を通して、金門の前で現れることを覚えておく。"
  ],
  "倒挂的票根": [
-  "The hanging roots.",
-  "吊るされたチケット"
+  "Inverted Stub",
+  "逆さの半券"
  ],
  "蓝去顶面送电。红从下层跃进金门，落在远处上层。": [
   "The blue goes to the top of the power. red jumped from the bottom to the golden door, falling away in the upper floor.",
   "赤は下層からゴールデンドアに飛び降り、遠くの上層に落ちる。"
  ],
  "消失的墨迹": [
-  "The disappearing signs.",
-  "消えた印"
+  "Fading Ink",
+  "消えるインク"
  ],
  "用描边搭桥，踩实后开启金门。出口在第二面纸上。": [
   "With the painting side on the bridge, step straight after opening the golden door. output on the second side of paper.",
   "橋を描き、正面に踏み出してからゴールデンドアを開け、2番目の紙の出口。"
  ],
  "系缆口": [
-  "The Cable.",
-  "ケーブル口"
+  "Mooring",
+  "船着き場"
  ],
  "让橙在第一岸架桥。红过桥后点亮踏板，进入门，在远处冲过风轨。": [
   "Build a bridge from the first bank with Orange. Cross with Red, press the switch, enter the door and dash along the wind rail.",
   "最初の岸でオレンジが橋を架ける。赤で渡ってスイッチを踏み、扉の先で風のレールをダッシュしよう。"
  ],
  "磨边作坊": [
-  "The Molework.",
-  "ミルシェ・ワークショップ"
+  "Edge Mill",
+  "研磨工房"
  ],
  "白在断口前描边，再亲自踩稳。下一道线可能在头顶或脚下。": [
   "White paint the side before a break, and then personally steep.The next line may be at the top of the head or under the feet.",
@@ -3268,8 +3268,8 @@
   "沿岸を描き、横向きに飛び降りる。"
  ],
  "高窗风井": [
-  "The high window.",
-  "高窓風井"
+  "Air Shaft",
+  "風の縦穴"
  ],
  "白把笔画变成阶梯。最高的一枚铃在身后，踩上风箱送自己上去。": [
   "White turn the paint into a staircase.The highest bell is behind him, climbing on the windbox and sending himself up.",
@@ -3280,8 +3280,8 @@
   "風箱を押し上げて、最後の鐘を左に取る。"
  ],
  "隔窗照相馆": [
-  "The window camera.",
-  "窓の写真室"
+  "Photo Studio",
+  "窓辺の写真館"
  ],
  "让紫隐没在方框里。换白隔着玻璃给它描边，然后一起走出去。": [
   "Let the purple not be in the frame. change white with glass to draw it on the side and then go out together.",
@@ -3292,8 +3292,8 @@
   "紫色は壁を通り抜けず、箱の中に残ります。白はガラスに近づいて左側から紫色の側に描きます。"
  ],
  "叠印信箱": [
-  "Overprinted mailbox.",
-  "印刷ボックス"
+  "Overprint",
+  "重ね刷り"
  ],
  "白先踩稳长桥，红从上方送回一声铃。剩下的一枚在纸背下方。": [
   "White first stepped on a stable long bridge, and red sends back a bell from above; the remaining one is under the paper.",
@@ -3308,8 +3308,8 @@
   "白は紙のそばを歩き、最後の鐘は白だけを見る。"
  ],
  "屋顶暗室": [
-  "The roof dark room.",
-  "屋根の暗い部屋"
+  "Roof Darkroom",
+  "屋上の暗室"
  ],
  "把紫留在楼下的留白框，白在上层描边。屋顶可以避开灯光。": [
   "Leave the purple on the bottom of the white box, and white on the upper floor. The roof can avoid lighting.",
@@ -3320,8 +3320,8 @@
   "白が屋根の上に立つようにしてください.紫は下から箱に入れず、白の側を変えましょう。"
  ],
  "翻板印台": [
-  "Toughened Laminate",
-  "印刷板"
+  "Flip Press",
+  "反転台"
  ],
  "蓝倒挂在圆环，白压住下方踏板。紫走过纸桥，去找暗处的铃。": [
   "Blue hangs on a circular ring, white presses the bottom of the board. Purple passes through the paper bridge and goes to find the dark place of the bell.",
@@ -3340,8 +3340,8 @@
   "後ろに、三つの紫色の鐘を触る。"
  ],
  "白雾天街": [
-  "The Cloud Street.",
-  "白霧天街"
+  "Fog Walk",
+  "霧の道"
  ],
  "薄雾里，空线和实线交替出现。跳之前先看清下一段是否需要描边。": [
   "In the dark, an empty line and a real line exchanges appear. before jumping first see if the next section needs to be drawn off.",
@@ -3352,8 +3352,8 @@
   "虚線の背景に沿って、最初の断口を見つけ、白は固定紙面に向かう。"
  ],
  "浮尘吊桥": [
-  "The dust hanging bridge",
-  "灰吊橋"
+  "Dust Bridge",
+  "ほこりの吊り橋"
  ],
  "黄站在骑乘印上，白借力抵达高位开关。紫要从下方穿过雾桥。": [
   "The yellow stands on the riding on the stamp, and white forces reach the high-level switch. Purple must pass through the bull bridge from below.",
@@ -3368,7 +3368,7 @@
   "白は高位電源に残り、紫は下から通り過ぎる。"
  ],
  "校准台": [
-  "The Calculator",
+  "Calibration",
   "調整台"
  ],
  "红和白一起压秤。红去触碰高处的铃，白沿着降下来的台面前进。": [
@@ -3384,8 +3384,8 @@
   "赤が鳴り響きを飛び越え、移動ステージは白い足の向こうに降りる。"
  ],
  "穿线车间": [
-  "through the workshop.",
-  "ラインワークショップ"
+  "Thread Mill",
+  "糸通し工場"
  ],
  "紫从第一排针孔穿过去，白在背面把断线接上。找到第二个框，两人再会合。": [
   "Purple passes through the first line of ink hole, white on the back link the broken line. find the second box, the two again meet.",
@@ -3400,8 +3400,8 @@
   "紫は橋を渡って再び隠れ、壁の後ろの箱に入り、白は壁の前で横に残る。"
  ],
  "反照船坞": [
-  "Looking back to the ship.",
-  "船の反射"
+  "Mirror Dock",
+  "鏡の波止場"
  ],
  "蓝站在静水旁带白倒转。先让蓝开顶闸，再让白沿天花板去敲自己的铃。": [
   "The blue stands on the side of the quiet water with the white turning. first let the blue open the bridge, then let the white along the roof to knock on its bell.",
@@ -3416,8 +3416,8 @@
   "白は上に鐘を鳴らし、青は再び能力に応じて、白とともに地面に戻る。"
  ],
  "寄往井底的印局": [
-  "Send to the basement.",
-  "井底への印刷"
+  "Deep Press",
+  "井戸の印刷所"
  ],
  "紫保持隐没，白从框外描边。红沿天桥去取印，把信送到井口。": [
   "Purple keeps hidden, white from the outside of the box. red along the sky bridge to print and send the letter to the shore.",
@@ -3444,32 +3444,32 @@
   "バレエは、同時に3人の人々を迎える。"
  ],
  "悬铃岸": [
-  "The bell coast.",
-  "鐘の岸"
+  "Bell Bank",
+  "鈴の岸"
  ],
  "红触到两枚悬铃后，气流会托起栈道。黄去下层接应。": [
   "After the red touches two lights, the air flow will put up the stackway.",
   "赤が2つの吊り鐘に触れた後、空気の流れはストレッチを引き上げます。"
  ],
  "回车琴": [
-  "Back to the car.",
-  "車の帰り"
+  "Return Key",
+  "戻りの鍵盤"
  ],
  "找到第一枚琴砖。第二枚在低处，第三枚在左上方。": [
   "Find the first brick; the second is at the bottom, and the third at the top left.",
   "最初のチューブを見つける。第2は下にあり、第三は左上にあります。"
  ],
  "排管井": [
-  "The Gave",
-  "排水井"
+  "Pipe Shaft",
+  "管の井戸"
  ],
  "踩上风箱，顺着升力触碰高处的铃。低处的琴砖也要踩响。": [
   "Step up the windbox, and touch the high-end bell by lifting.The low-end ginger brick will also be kicked.",
   "風箱を踏み上げて、上の鐘を触る力に従って、下のギンブリッジも踏み出す。"
  ],
  "隔岸琴台": [
-  "The side of the chant.",
-  "横岸ギャンブル"
+  "Far Keys",
+  "対岸の鍵盤"
  ],
  "黄把左岸踩稳，红踩到右上方。两端相连，琴砖才会露出来。": [
   "Keep Yellow on the left switch. Reach the upper right one with Red to reveal the piano keys.",
@@ -3480,16 +3480,16 @@
   "黄は左岸で待っているが、赤は頭の頂点から押し付けている。"
  ],
  "鸽笼塔": [
-  "The Dwarf Tower",
-  "クジラの塔"
+  "Dovecote",
+  "鳩の塔"
  ],
  "黄在第一扇窗下蓄力，红借强弹触铃。另一枚铃在第二座塔脚。": [
   "The yellow is powered under the first window, and the red is loud to touch the bell.The other bell is on the second tower foot.",
   "黄は最初の窓の下で、赤は強力な弾丸を打つが、もう一つの鐘は2番目の塔の足に。"
  ],
  "套色间": [
-  "The Colour",
-  "色の間"
+  "Color Press",
+  "色刷り室"
  ],
  "黄站在红头顶完成套印。随后让黄落地蓄力，托起红。": [
   "The yellow stands on the red head to complete the seal. then let the yellow fall and put it up red.",
@@ -3500,32 +3500,32 @@
   "赤は箱の中に残り、黄色は後ろから頭の上に飛び込む。"
  ],
  "低音栈桥": [
-  "The Low Sound Bridge.",
-  "低音の橋"
+  "Bass Pier",
+  "低音の桟橋"
  ],
  "黄守低键，红借力踩高键。上层桥在金线消失时断开，底下还有一条路。": [
   "The yellow keeps the low key, the red is pushing the high key.The upper bridge disappears when the gold line disappears, and below there is another road.",
   "黄守低キー、赤借力が高いキーを踏み出す。上層橋は金線が消えると断ち切られ、下には道がある。"
  ],
  "风门总闸": [
-  "The wind door.",
-  "風門総門"
+  "Wind Gate",
+  "風の門"
  ],
  "蓝翻到对岸，在供电踏板上等。红穿过临时桥，跟着金线跳。": [
   "Blue turn to the opposite side, on the power supply board and wait. Red crosses the temporary bridge, following the golden line jumping.",
   "ブルーは対岸に振り回され、電力供給板の上に等しい。赤は一時的な橋を渡り、ゴールドラインに従って飛び降りる。"
  ],
  "双排音栓": [
-  "Double sounding.",
-  "二重音声"
+  "Twin Stops",
+  "二列の音栓"
  ],
  "蓝翻上去压住顶面，红守住底键。先听高音，再把低声部接完。": [
   "Blue turn up to press the top, red keeps the bottom key. first listen to high sound, then finish the low sound section.",
   "ブルーは上に振り上げて頂面を押し、赤は下のキーを守る。まず高音を聞き、次に低音部を結びつける。"
  ],
  "搬运长廊": [
-  "Transportation of the corner.",
-  "運送長廊"
+  "Freight Hall",
+  "運搬廊"
  ],
  "让蓝去供能踏板。红站到黄头上，黄带着它通过桥上的骑乘印。": [
   "The red stands to the yellow head, and the yellow takes it through the bridge.",
@@ -3536,24 +3536,24 @@
   "赤駅を黄頭の頂上に置き、黄色の平和を変え印刷台を通る。"
  ],
  "无名乐池": [
-  "The Unknown Pool.",
-  "無名の池"
+  "Orchestra",
+  "名もなき楽団"
  ],
  "三色各触一铃。黄在塔下蓄力，红追上高处的声音。": [
   "Three colors each touch a bell. yellow is powered under the tower, red follows the sound of high places.",
   "黄色は塔の下に、赤は高所の音を追いかける。"
  ],
  "第七根弦": [
-  "The seventh string.",
-  "第7の線"
+  "Seventh String",
+  "七本目の弦"
  ],
  "黄守住低音，红借力压住高音。两道台阶会接到断桥。": [
   "Yellow keeps the low sound, red power presses the high sound.The two stairs will receive a broken bridge.",
   "黄は低音を守り、赤の借力が高音を抑圧する。二階段がブリッジに到達する。"
  ],
  "积水的信箱": [
-  "The water box.",
-  "水の郵便箱"
+  "Wet Mailbox",
+  "濡れたポスト"
  ],
  "蓝在水边带白倒转。白沿顶面过河后，让蓝放下它。": [
   "Blue on the side of the water with white turning. after white on the top of the river, let blue put it down.",
@@ -3564,8 +3564,8 @@
   "白が紙を描くようにしてください.まず最初の手紙を踏み出し、次に上の2番目の手紙に飛び込む。"
  ],
  "雾港": [
-  "The Cloud Port",
-  "霧港"
+  "Fog Harbor",
+  "霧の港"
  ],
  "橙在第一道岸边拉起缆绳。紫走过缆绳后隐没，从仓库里打开滑轨。": [
   "Orange pulls the cable on the first side of the coast. Purple passes the cable behind hiding, open the sliding track from the warehouse.",
@@ -3584,8 +3584,8 @@
   "白は最初の段落を補完し、オレンジは線を通過します。赤は線から上に到達し、全船を下げます。"
  ],
  "两道落闸": [
-  "Two roofs.",
-  "二つの穴"
+  "Twin Gates",
+  "二つの水門"
  ],
  "让橙留在岸边。白走上系线，黄随后跳过白，在上层与白同时压板。": [
   "Let the orange stay on the shore. white goes up to the line, yellow then jump over the white, at the top layer with the white simultaneously pressing board.",
@@ -3600,24 +3600,24 @@
   "紫暗は四方框に入るのを止めず、白は枠外で横を描く。橋を下ろした後、白に続ける絵を残す。"
  ],
  "双摆": [
-  "The double",
-  "ダブル・シート"
+  "Twin Swings",
+  "二つの振り子"
  ],
  "系住高桩向前荡，在上升时松手。第二根线在高台的右缘。": [
   "Swing from the high post and release as you rise. Attach the next thread at the right edge of the platform.",
   "高い杭に糸を結んで前に振り、上昇中に離そう。次の糸は高台の右端で結べる。"
  ],
  "回港的船": [
-  "The ship back to port.",
-  "港へ戻る船。"
+  "Homebound",
+  "帰り船"
  ],
  "橙荡到对岸，站在绳端为红放下接力桥。让红从桥沿跃过橙。": [
   "The orange flows to the opposite side, standing on the roof end of the red and put down the bridge. let the red jump along the orange bridge.",
   "オレンジは反岸に振り回され、ロープの端に立って赤を下げる接続橋を置き、赤が橋からオレンジを通して飛び降りさせます。"
  ],
  "泄洪口": [
-  "The Flood",
-  "洪水"
+  "Spillway",
+  "放水口"
  ],
  "橙牵引缺口中的车台。黄与红一起站稳秤台，再让红登上黄的头顶。": [
   "The orange traces the station in the gap. yellow and red stand together on the balance sheet, then let the red climb to the top of the yellow head.",
@@ -3628,7 +3628,7 @@
   "赤で黄の頭から跳んで、はかりの真上のスイッチに触れよう。"
  ],
  "夜班列车": [
-  "The night train.",
+  "Night Train",
   "夜行列車"
  ],
  "橙拉回车台。紫上岸后隐没穿过巡查，在第二道灯后现身。": [
@@ -3640,24 +3640,24 @@
   "紫は駅上に隠れ、下層に落ちて再現する。"
  ],
  "灯芯": [
-  "The light center.",
-  "ライトセンター"
+  "Lamp Wick",
+  "灯心"
  ],
  "红冲刺点火。橙踩稳火线去牵引下一座渡台，松线后再抓高桩。": [
   "Dash with Red to ignite the path. Use Orange to pull in the next ferry, release the thread and grab the high post.",
   "赤のダッシュで火をつける。オレンジで火の道に乗って次の渡し台を引き寄せ、糸を離して高い杭につかまろう。"
  ],
  "逆风口": [
-  "The reverse wind.",
-  "逆風口"
+  "Headwind",
+  "向かい風"
  ],
  "风箱回气后可再踩。跟着悬铃起跳，失手可从侧面的薄纸台爬回上层。": [
   "The windbox can go back after the air. follow the hanging clock, failure can go back to the upper layer from the thin paperboard on the side.",
   "風箱が振り回された後、再び踏み出すことができます。吊鳴を追って起き飛ばし、失敗者は側面の薄い紙板から上層に登ることができます。"
  ],
  "旧票房": [
-  "The Old Ticket Room.",
-  "古いチケット室"
+  "Box Office",
+  "旧切符売場"
  ],
  "斜纹墙要隐没穿过。回到实体，纸片和踏板才接得住你。": [
   "Phase through striped walls. Turn solid to land on paper or press a switch.",
@@ -3668,8 +3668,8 @@
   "紫で薄い壁を抜けたら、もう一度能力ボタンを押してスイッチに乗ろう。"
  ],
  "连廊雨棚": [
-  "The Rain Room.",
-  "廊下雨室"
+  "Canopy",
+  "ひさし"
  ],
  "紫穿过雨幕点亮高处，红站上底座。两块板同时发亮才会架桥。": [
   "Purple through the rainwall bright up, red station on the bottom of the seat. two plates simultaneously brighten until they build a bridge.",
@@ -3684,8 +3684,8 @@
   "赤は下の赤い標識に立っています。"
  ],
  "倒写报房": [
-  "Write the newspaper.",
-  "新聞を書き直す。"
+  "Mirror Press",
+  "逆書きの印刷所"
  ],
  "按琴砖的号码走。末端有一枚藏在上层，回头才能踩到。": [
   "Follow the numbers on the keys. Near the end, double back for a hidden key on the upper level.",
@@ -3696,16 +3696,16 @@
   "3番目は後ろで、左に2階を飛び降り、右に4番目の音を鳴らす。"
  ],
  "盲窗长街": [
-  "The blind window.",
-  "盲目の窓の長い通り"
+  "Blind Windows",
+  "窓のない街"
  ],
  "两束红光之间有一处落脚点。穿过光柱后，先恢复实体再跳。": [
   "Land between the two red beams. After passing through the light, turn solid before jumping.",
   "赤い光の間に足場がある。光を抜けたら元に戻ってから跳ぼう。"
  ],
  "反转暗房": [
-  "Reverse the dark room.",
-  "暗い部屋の逆転"
+  "Darkroom",
+  "暗室"
  ],
  "蓝沿顶面关灯。紫在光柱里隐没，点亮虚线里的暗记。": [
   "Blue along the top of the light. Purple is hidden in the column of light, brightly illuminating the dark memories in the empty line.",
@@ -3720,8 +3720,8 @@
   "紫が完全に隠れ、再び壁の中の空心印を通る。"
  ],
  "分信转盘": [
-  "Translation of messages.",
-  "メッセージ転送"
+  "Mail Sorter",
+  "仕分け台"
  ],
  "留意脚下的空白。隐没时会穿过纸片，落到梁上再现身。": [
   "Attention to the emptiness under your feet. when hiding it will pass through a paper plate, falling on the leather again appear.",
@@ -3736,8 +3736,8 @@
   "暗号の上に隠れ、下層に落ちて再び回復。"
  ],
  "过磅亭": [
-  "by Poon.",
-  "ポンテンを渡る"
+  "Weighbridge",
+  "計量所"
  ],
  "黄停在骑乘印上，紫落在它头顶。两位同伴叠好以后再往高处走。": [
   "The yellow stops on the riding, and the purple falls on its head.The two companions are overlap well afterwards to go up again.",
@@ -3748,8 +3748,8 @@
   "黄色が章面に立って、紫を黄色の頭に飛び込む。"
  ],
  "透写桥": [
-  "Writing a bridge.",
-  "橋を書く"
+  "Tracing Bridge",
+  "透かし橋"
  ],
  "紫走进观测孔，保持隐没。红沿显现的隐桥前进，寻找自己的纸片。": [
   "Purple goes into the observation hole and keeps it hidden. red along the appearance of the hidden bridge advances, looking for its own paperboard.",
@@ -3760,8 +3760,8 @@
   "観測窓で紫の姿を消そう。そのまま赤に替えて橋を確認しよう。"
  ],
  "失电变电所": [
-  "Electrical Disappearance",
-  "電力欠陥転換所"
+  "Blackout",
+  "停電の変電所"
  ],
  "紫守住地面电源。蓝从两道天桥之间落下，翻到下一段屋顶。": [
   "Blue falls from between the two sky bridges and turns to the next roof.",
@@ -3772,8 +3772,8 @@
   "紫を電源に置き、ブルーは接続された線沿いに右岸へと向かう。"
  ],
  "双面公寓": [
-  "Double apartment.",
-  "ダブルアパート"
+  "Two Faces",
+  "表裏の家"
  ],
  "蓝碰房梁上的铃，紫在下面补齐两声。穿墙后要现身才能敲响。": [
   "The blue touched the bell on the liner, and the purple filled two sounds below. after passing through the wall to appear to sound.",
@@ -3784,8 +3784,8 @@
   "ブルーは二つの青い鐘を通り抜け、同じドアと下に二つの紫色の鐘がある。"
  ],
  "夜班邮秤": [
-  "The Night Post.",
-  "夜行ポスト"
+  "Mail Scale",
+  "郵便はかり"
  ],
  "黄和红在秤台上留出位置，蓝从上方落下。三人齐了再让黄往前走。": [
   "Yellow and red left their position on the balance sheet, blue falls from above.",
@@ -3796,8 +3796,8 @@
   "左に三つ、右に黄色を置き、左に赤を置き、青は屋根の空から下がる。"
  ],
  "夜岗天井": [
-  "The night roof.",
-  "夜の天井"
+  "Night Court",
+  "夜の中庭"
  ],
  "紫替红穿过灯阵。红点亮高台，越过天井，从风箱上借力。": [
   "Red lighting high, over the roof, and from the windbox.",
@@ -3812,8 +3812,8 @@
   "風箱に飛び降りてから、右に空の鐘を触れ、右側から戻ることができなくなります。"
  ],
  "回流总闸": [
-  "Return to Total",
-  "回流総門"
+  "Return Gate",
+  "逆流の門"
  ],
  "黄给桥供电。紫去对岸找暗记，红从架起的回程梯上走。": [
   "Power the bridge with Yellow. Find the mark with Violet and take the return lift with Red.",
@@ -3828,8 +3828,8 @@
   "赤い紙の階段を登り、赤い紙に飛び込む。"
  ],
  "双人邮戳": [
-  "The double post.",
-  "二人郵便"
+  "Twin Stamp",
+  "二人の消印"
  ],
  "黄停在邮戳里，让红站上来，再起跳碰亮高处的信铃。": [
   "The yellow stops in the mailing point, let the red station come up, and again jump to touch the highlight of the message.",
@@ -3840,8 +3840,8 @@
   "二つの鐘が鳴り、橋の向こう側のドアが開きます。"
  ],
  "星轨尺": [
-  "The Star Track",
-  "星軌道"
+  "Star Ruler",
+  "星の定規"
  ],
  "蓝贴着顶面压住开关，红停在下方。蓝穿过缺口后，在下一个顶棚再次翻身。": [
   "The blue is attached to the top to push the switch, and the red stands down. After the blue passes through the gap, it turns back in the next roof again.",
@@ -3860,15 +3860,15 @@
   "右側の薄板が隠れ、ギャンブルボックスに落ちて現れる。"
  ],
  "空中吊秤": [
-  "The air balance.",
-  "空気のバランス"
+  "Sky Scale",
+  "空のはかり"
  ],
  "蓝去顶面等候。黄与红同时压住地上的宽秤，红再借黄到达上层。": [
   "The blue goes to the top waiting. yellow and red simultaneously push the length balance on the earth, and red again with yellow reaches the upper layer.",
   "赤と黄は同時に地上の幅のバランスを押し、赤は再び黄を借りて上層に到達する。"
  ],
  "煤屑和星星": [
-  "Coal and Stars.",
+  "Coal & Stars",
   "石炭と星"
  ],
  "红在裂缝上方点火。橙踩稳火线后压住继电台。白沿接力桥补上最后一段。": [
@@ -3880,8 +3880,8 @@
   "白は最後の段落を描き、再び上部の鐘に触れる。"
  ],
  "放线轮": [
-  "The wheel.",
-  "線輪"
+  "Spool",
+  "糸巻き"
  ],
  "橙牵回浮桥，白去远岸把断面描实。再让橙松开旧扣子，到高桩下系线。": [
   "Pull the bridge back with Orange. Trace the missing path on the far bank with White. Release Orange’s thread and attach it below the high post.",
@@ -3892,16 +3892,16 @@
   "オレンジは足の下の階に2段で飛び降りて、明るいオレンジを踏み入れる。"
  ],
  "无字歌谣": [
-  "No words of song.",
-  "無言の歌"
+  "Wordless Song",
+  "言葉のない歌"
  ],
  "黄站稳蓄力，红落在它头顶。弹到高处以后，沿琴砖逐级落下。": [
   "Charge Yellow while standing still. Land Red on Yellow’s head, bounce up and descend one key at a time.",
   "黄を止めて力をため、赤で頭に乗ろう。高く跳ねたら鍵盤を一段ずつ降りよう。"
  ],
  "过曝的相片": [
-  "Exhibited photos.",
-  "暴露された写真"
+  "Overexposed",
+  "白飛びした写真"
  ],
  "紫穿过墙隐没站在方框里，白从墙外描边。等灯熄灭，白再向前。": [
   "Purple through the wall is not standing in the frame, white from the outside of the wall drawn on the side. when the light disappears, white again forward.",
@@ -3912,16 +3912,16 @@
   "白が最後の底層を踏み出し、白線に沿って忘れ幕を通る。"
  ],
  "黑匣子": [
-  "The black box.",
-  "黒箱"
+  "Black Box",
+  "黒い箱"
  ],
  "蓝触碰顶面的开关，紫先隐没穿墙，再恢复实体点亮门后的踏板。最后换红。": [
   "The blue touches the top switch, the purple first is not through the wall, then restore the entity lighting the door behind the footboard.",
   "ブルーは上部のスイッチに触れ、紫先は壁を通り抜けず、その後、物体がドアを照らした後のステップボードを取り戻す。"
  ],
  "背面的星图": [
-  "Star maps on the back.",
-  "背面の星図"
+  "Hidden Stars",
+  "裏の星図"
  ],
  "在薄纸上隐没下落，穿过空心墨点后现身。沿下层的踏板走。": [
   "On the thin paper, it is not hidden down and appears after passing through the empty heart point.",
@@ -3941,7 +3941,7 @@
  ],
  "比我高一点": [
   "A Little Taller",
-  "少しだけ高い"
+  "少しだけ高く"
  ],
  "上面还空着一个位置。": [
   "There was room for one more up there.",
@@ -3956,8 +3956,8 @@
   "先に天井を踏んだ。"
  ],
  "这里曾经有一条路": [
-  "A Path Was Here",
-  "ここに道があった"
+  "A Road Was Here",
+  "かつての道"
  ],
  "这条线，是它刚才走过的地方。": [
   "The line marked where it had just walked.",
@@ -4104,8 +4104,8 @@
   "今度は先に登った。"
  ],
  "缺一条边": [
-  "A Missing Side",
-  "欠けた一辺"
+  "One Edge Short",
+  "足りない辺"
  ],
  "它把缺口朝向了他们。": [
   "It turned its open side toward them.",
@@ -4184,8 +4184,8 @@
   "二歩進んだ。句点だって前へ進める。"
  ],
  "向光那面": [
-  "Toward the Light",
-  "光のほうへ"
+  "Sunward",
+  "光の方へ"
  ],
  "高处有一小片纸比别处亮。": [
   "There is a small piece of paper above that elsewhere.",
@@ -4196,8 +4196,8 @@
   "窓が開いてしまい、落ちた塵はゆっくりと順番に続く。"
  ],
  "锯齿": [
-  "The Teeth.",
-  "ダイヤモンド"
+  "Sawteeth",
+  "のこぎりの歯"
  ],
  "刀口每过一次，屋顶就矮一截。": [
   "Every time the knife goes through, the roof is shrinking.",
@@ -4208,8 +4208,8 @@
   "紅葉を切断して、それぞれの切断が利用できることを発見する。"
  ],
  "把风借来": [
-  "Loan the wind.",
-  "風を借りる。"
+  "Borrow Wind",
+  "風を借りる"
  ],
  "有人把一张旧纸条塞进了风口。": [
   "Someone put an old paper in the wind.",
@@ -4220,8 +4220,8 @@
   "紙の上には赤い線しかありませんが、左側から右側まで絵を描いています。"
  ],
  "多出来的重量": [
-  "More weight out.",
-  "増加した重量"
+  "Extra Weight",
+  "余分な重さ"
  ],
  "秤盘等了很久，指针总是差一点。": [
   "The balances were long waiting, and the indicator was always slightly less.",
@@ -4232,8 +4232,8 @@
   "黄は半分の位置を残し、指標がついにマークラインに到達した。"
  ],
  "叠在一起": [
-  "Close together.",
-  "一緒に覆う。"
+  "Stack Up",
+  "重ね合わせ"
  ],
  "纸上的空格只够写一个名字。": [
   "The space on paper is enough to write a name.",
@@ -4244,8 +4244,8 @@
   "彼らは二つの名前を結びつけ、印が落ちており、誰も覆われていない。"
  ],
  "先别松手": [
-  "Do not throw hands first.",
-  "まず手を引かないで。"
+  "Hold On",
+  "まだ離さないで"
  ],
  "黄刚一抬脚，桥就缩了回去。": [
   "The Yellow just lifted his feet, and the bridge cut back.",
@@ -4256,8 +4256,8 @@
   "赤は反対側に別のスイッチを踏み出し、今回は黄色が行ける。"
  ],
  "明暗相间": [
-  "The darkness.",
-  "暗闇の間"
+  "Light & Dark",
+  "光と闇"
  ],
  "对岸有一串脚印，倒挂在水面上。": [
   "On the other side there is a set of footprints, hanging on the water.",
@@ -4268,7 +4268,7 @@
   "窓を渡るたびに、ブルーは頭の上から自分自身が通り過ぎているのを見ることができる。"
  ],
  "鸟的高度": [
-  "The bird height.",
+  "Bird’s Eye",
   "鳥の高さ"
  ],
  "蓝在天上找路，红在地上追着它的影子。": [
@@ -4280,8 +4280,8 @@
   "地上の言葉が振り返って見るべきだ、それは川の向こうに書かれた招待状だ。"
  ],
  "检票口": [
-  "The checkpoint.",
-  "検査口"
+  "Ticket Gate",
+  "改札口"
  ],
  "第二道墙把它的影子放了过去。": [
   "The second wall puts its shadow away.",
@@ -4292,8 +4292,8 @@
   "検査門には4つの小さな穴しか残っていませんが、第4の穴は月を見ることができます。"
  ],
  "共用雨伞": [
-  "Sharing the parasol.",
-  "傘の共有"
+  "One Umbrella",
+  "相合い傘"
  ],
  "那片雨声里，藏着两双脚步。": [
   "In the rain, there were two steps hidden.",
@@ -4304,8 +4304,8 @@
   "雨屋の下に2つの平行線が描かれていたが、出発時には1本の矢しか使わなかった。"
  ],
  "回电": [
-  "Return of electricity",
-  "電力回収"
+  "Reply",
+  "返事"
  ],
  "电报码里有一格没有声音。": [
   "There is no sound in the telegraph code.",
@@ -4316,8 +4316,8 @@
   "3番目の声は左側から来た。報道官が紙を折り、受信者の1列が空いている。"
  ],
  "盲点": [
-  "The blind point.",
-  "盲点"
+  "Blind Spot",
+  "死角"
  ],
  "灯扫过屋脊，漏掉了它脚下的一小块。": [
   "The light shed the roof and lost a small piece under its feet.",
@@ -4328,8 +4328,8 @@
   "紫は灯の後ろに自分の背景を見たが、紙の後ろに照明が書かれていて、今夜誰も通り過ぎない。"
  ],
  "底片": [
-  "The bottom",
-  "底部"
+  "Negative",
+  "ネガ"
  ],
  "一盏灯照着天，一盏灯在找地上的人。": [
   "A light shines the sky, a light is looking for the people on earth.",
@@ -4340,8 +4340,8 @@
   "ガラスには2枚の写真があり、1枚は空が欠け、2枚目は街が欠けている。"
  ],
  "错层": [
-  "The wrong layer",
-  "間違った層"
+  "Split Level",
+  "段違い"
  ],
  "寄错的信，一封封从脚下掉下来。": [
   "Wrong letter, a cover fell from the foot.",
@@ -4352,8 +4352,8 @@
   "曲がりは上層の名を引き取った。紫は手を第二層に伸ばした。"
  ],
  "骑缝章": [
-  "The Riding Chapter",
-  "騎手章"
+  "Joint Seal",
+  "割印"
  ],
  "两张票叠起来，印章才完整。": [
   "Two tickets are overlaped and the sign is complete.",
@@ -4364,8 +4364,8 @@
   "一半は下に残り、もう一半は明るい黄色の側で壁を渡った。"
  ],
  "描图纸": [
-  "Drawing paintings.",
-  "絵を描く"
+  "Tracing Paper",
+  "写し紙"
  ],
  "纸背的路在紫闭上眼时亮了。": [
   "The road on the back of paper bright when the eyes are shut.",
@@ -4376,8 +4376,8 @@
   "赤は紫が見える空白に沿って前進し、赤が止まると紫だけが目を開ける。"
  ],
  "停电检修": [
-  "Electrical Repair",
-  "停電修理"
+  "Power Cut",
+  "停電点検"
  ],
  "城南的桥一座接一座地熄灭了。": [
   "The southern city bridge was destroyed one by another.",
@@ -4388,8 +4388,8 @@
   "修正文書は誰も守らないと書かれています.紫はそのリストから立ち上がりました。"
  ],
  "门牌": [
-  "The card.",
-  "ドアカード"
+  "House Number",
+  "番地"
  ],
  "同一个门牌号，上下各写了一遍。": [
   "The same port number, down each once again.",
@@ -4412,8 +4412,8 @@
   "数値は常に3点を照らしていますが、どうして4番目のポケットが付いているのでしょうか?"
  ],
  "换班": [
-  "Change of work.",
-  "転職"
+  "Shift Change",
+  "交代"
  ],
  "守灯人交班了，灯却一直亮着。": [
   "The lights were closed, but the lights were always lighting.",
@@ -4532,7 +4532,7 @@
   "屋根の上で、彼はようやくその絵がどれほど薄いかを見ることができました。"
  ],
  "水位线": [
-  "The water line",
+  "Waterline",
   "水位線"
  ],
  "河水退下去，石堰上留了三条线。": [
@@ -4544,8 +4544,8 @@
   "最下位の1つは、まさに彼らが横に立っている高さです。"
  ],
  "弯下腰听": [
-  "Going down listening.",
-  "曲がって聴く"
+  "Lean Closer",
+  "耳を澄ます"
  ],
  "水声里藏着两枚铃。一枚近，一枚远。": [
   "There are two clocks in the water, one near and one far.",
@@ -4556,8 +4556,8 @@
   "黄は耳を橋の上に置き、赤い足跡が聞こえた。"
  ],
  "倒着读": [
-  "to read.",
-  "倒して読む"
+  "Read Backward",
+  "逆さに読む"
  ],
  "有一个音，落在了上一行。": [
   "There was a sound that fell in the front line.",
@@ -4568,8 +4568,8 @@
   "紙が折れ、曲線の両側の単語は、同じ言葉で読む。"
  ],
  "风的气口": [
-  "The Wind of the Wind.",
-  "風の空気"
+  "Air Vent",
+  "風の出口"
  ],
  "风被关在管里，等一双脚把它放出来。": [
   "The wind is closed in the tube, until a pair of legs release it out.",
@@ -4580,8 +4580,8 @@
   "音が空いているときには、自分の声もある。"
  ],
  "两个人的拍子": [
-  "Shooting of two people.",
-  "2人のショット"
+  "Shared Beat",
+  "二人の拍子"
  ],
  "对岸晚了一拍。黄听了一会儿，也慢了一拍。": [
   "The other side was late.Yellow heard a moment, also slowed the shot.",
@@ -4592,7 +4592,7 @@
   "彼らは初めて、共通の声を聞いた。"
  ],
  "一封信的高度": [
-  "The height of a letter.",
+  "Letter Flight",
   "手紙の高さ"
  ],
  "信上没有写地址，只画着一扇很高的窗。": [
@@ -4604,8 +4604,8 @@
   "地面に黄色で、窓の上で赤い。彼らはすべて手紙の端に触れました。"
  ],
  "把位置换过来": [
-  "Change the location.",
-  "場所を変えろ。"
+  "Trade Places",
+  "場所を替えて"
  ],
  "试印的第一张，两个颜色正好颠倒。": [
   "The first piece of the test printed, two colors are just reversing.",
@@ -4616,8 +4616,8 @@
   "赤は黄色を見つめ、また自分自身を見つめ、彼らはこの写真を残すことを決めた。"
  ],
  "慢半拍": [
-  "Half slowly.",
-  "ゆっくり撮影"
+  "Half a Beat",
+  "半拍遅れ"
  ],
  "每到第四拍，桥身就向下沉一次。": [
   "Every fourth shot, the bridge drowns down once.",
@@ -4628,8 +4628,8 @@
   "最もゆっくりとしたショットは、まだ立ち止まらない人に残された。"
  ],
  "管风琴之腹": [
-  "The stomach of the wing.",
-  "風歌の腹"
+  "Inside the Organ",
+  "オルガンの中"
  ],
  "屋顶藏着一副比整座城还大的肺。": [
   "The roof covers a larger lungs than the whole city.",
@@ -4640,8 +4640,8 @@
   "ブルーが下り、赤が続いて起き上がる。彼らは息の音を「節拍」と呼ぶ。"
  ],
  "隔了一层纸": [
-  "A layer of paper.",
-  "一層紙を分ける。"
+  "One Sheet Apart",
+  "紙一枚の距離"
  ],
  "下面的声音向上走，上面的声音向下走。": [
   "The sound below goes up, the voice above goes down.",
@@ -4652,8 +4652,8 @@
   "ブルーはかつて足の下だけを見ていたが、今はどの側に手を振るべきか知っている。"
  ],
  "把桥背过去": [
-  "Go through the bridge.",
-  "橋を後ろに渡す。"
+  "Carry the Bridge",
+  "橋を運ぶ"
  ],
  "桥面上画着两双脚。红数了数，它们有三个人。": [
   "The bridge painted two pairs of legs; the red number, they have three people.",
@@ -4664,8 +4664,8 @@
   "海岸に残っているカップルは、橋の足だった。"
  ],
  "第四个座位": [
-  "The fourth seat.",
-  "第4座席"
+  "Fourth Seat",
+  "四番目の席"
  ],
  "谢幕时，最后一排还有一张空椅子。": [
   "At the end, there was an empty chair.",
@@ -4676,8 +4676,8 @@
   "椅子の背面には狭い紫痕があり、光が消えるときにしか見えない。"
  ],
  "蘸水": [
-  "The water",
-  "⁇ 水"
+  "Dip in Water",
+  "水に浸す"
  ],
  "白在第一滴水里，看见一座倒过来的城。": [
   "White in the first drop of water, saw a downward city.",
@@ -4688,8 +4688,8 @@
   "鉛筆が水に落ちて、一つの橋が両岸を結びつける。"
  ],
  "玻璃风铃": [
-  "The glass bell.",
-  "ガラスの鐘"
+  "Glass Chimes",
+  "ガラスの風鈴"
  ],
  "有人在屋檐下挂起三片薄薄的玻璃。": [
   "Someone hanged three thin glass pieces under the roof.",
@@ -4700,8 +4700,8 @@
   "3番目のガラスには穴があり、風はここから吹き込んで、少しの鉛筆の匂いがする。"
  ],
  "隔窗": [
-  "the window.",
-  "別窓"
+  "Through Glass",
+  "窓越し"
  ],
  "玻璃挡住了身体，却没有挡住那一笔。": [
   "The glass blocked the body but did not stop it.",
@@ -4712,8 +4712,8 @@
   "紫は顔をガラスに貼り付け、白はそれに照らして描き、最後の部分はまさに窓箱を通った。"
  ],
  "两行小字": [
-  "Two lines of words.",
-  "二つの小文字"
+  "Fine Print",
+  "小さな二行"
  ],
  "白落在第一行，红把第二行读了出来。": [
   "The white falls in the first line, and the red leads out the second.",
@@ -4724,8 +4724,8 @@
   "二つの文字が結びついて、ただ一つのアドレスを書くだけで十分です。その後、彼らはそれが返信の場所であることを知りました。"
  ],
  "显影液": [
-  "The Shadow",
-  "影の流れ"
+  "Developer",
+  "現像液"
  ],
  "白描出一把钥匙，紫把自己折了进去。": [
   "White drafted a key, and Purple broke himself into it.",
@@ -4736,8 +4736,8 @@
   "窓から見て、鍵の歯が上へ向かって、後ろから数歩後退して、それが町の中の家であるのを見るまで。"
  ],
  "双联单": [
-  "The double list.",
-  "二重連合"
+  "Two Copies",
+  "二枚つづり"
  ],
  "蓝按住单据的角，免得它再被风吹走。": [
   "The blue holds the corner of the evidence so that it is no longer blowed by the wind.",
@@ -4760,8 +4760,8 @@
   "紫は最初の暗い部屋を思い出したが、その写真の小さな影は、この狭い道を満たすことができた。"
  ],
  "风声在下面": [
-  "The wind is below.",
-  "風の音は下に"
+  "Wind Below",
+  "足元の風"
  ],
  "黄托住白。雾里多出了一条小小的地平线。": [
   "A small horizon is left in the cloud.",
@@ -4772,8 +4772,8 @@
   "紫は橋の下から二つの笑い声を聞いたが、紙が風の中でもその音を出すことも知らなかった。"
  ],
  "砝码": [
-  "The code",
-  "コード"
+  "Weight",
+  "分銅"
  ],
  "两个人站上天平，旧账本上多出一行字。": [
   "Two people stood on the sky, and a line of letters came out on the old book.",
@@ -4784,8 +4784,8 @@
   "書籍は紙の重さ、墨の重さを記録し、最後の行は思い出した重さ。"
  ],
  "装订孔": [
-  "Installed hole.",
-  "穴の設置"
+  "Binding Hole",
+  "とじ穴"
  ],
  "针穿过缺掉的那一页，带出了一根白线。": [
   "The ink passed through the missing page, bringing out a white line.",
@@ -4796,8 +4796,8 @@
   "紫は指を針の穴に押し付け、本全体がこの線だけで結びついている。"
  ],
  "渡船": [
-  "The ship.",
-  "渡船"
+  "Ferry",
+  "渡し船"
  ],
  "蓝把整条水渠翻了过来。船底原来还有一位乘客。": [
   "The blue broke the whole water channel around, and there was another passenger on the bottom of the ship.",
@@ -4808,8 +4808,8 @@
   "白は倒れた船に座り、水面の下には直線の道があり、その道は最後の門を回った。"
  ],
  "写给井底": [
-  "Written to the bottom.",
-  "井底に書かれている。"
+  "To the Depths",
+  "井戸の底へ"
  ],
  "写到最后一行，白把笔交给了红。": [
   "The last line was written, and the white gave the pen to the red.",
@@ -5248,8 +5248,8 @@
   "記録に戻る"
  ],
  "本地双人": [
-  "Local co-op",
-  "二人プレイ"
+  "Same screen",
+  "同じ画面"
  ],
  "关闭双人": [
   "Play solo",
@@ -5277,7 +5277,7 @@
  ],
  "查看纪念页": [
   "View keepsake",
-  "記念ページ"
+  "記念のページ"
  ],
  "对话记录": [
   "Dialogue log",
@@ -5308,8 +5308,8 @@
   "閉じる"
  ],
  "已收录": [
-  "Filed",
-  "記録済み"
+  "Archived",
+  "収録済み"
  ],
  "重读本章": [
   "Replay",
@@ -5376,16 +5376,16 @@
   "ページへ"
  ],
  "重新折叠": [
-  "Reset",
+  "Refold",
   "折り直す"
  ],
  "下一折": [
   "Next fold",
-  "次の折り"
+  "次の折り目"
  ],
  "上一折": [
-  "Prior fold",
-  "前の折り"
+  "Previous fold",
+  "前の折り目"
  ],
  "再玩一次": [
   "Replay",
@@ -5400,7 +5400,7 @@
   "もう少し待つ"
  ],
  "交给红": [
-  "Pass to red",
+  "Pass to Red",
   "赤に渡す"
  ],
  "起跳": [
@@ -5412,8 +5412,8 @@
   "現れる"
  ],
  "松线": [
-  "Release",
-  "離す"
+  "Let go",
+  "糸を離す"
  ],
  "同行记录": [
   "Team record",
@@ -5482,5 +5482,697 @@
  "开启双人后，在另一只手柄上按 Start 加入。": [
   "Enable co-op, then press Start on a second controller.",
   "二人プレイを選び、もう一つのパッドで Start を押します。"
+ ],
+ "屋顶游戏": [
+  "Rooftop Games",
+  "屋根の上の遊び"
+ ],
+ "屋顶的旗子归谁？看我的。出来吧！": [
+  "Who gets the rooftop flag? Watch this. Come on out!",
+  "屋根の旗は誰のもの？見てて。出ておいで！"
+ ],
+ "诶？这不是我的纸。": [
+  "Huh? This paper isn’t mine.",
+  "あれ？私の紙じゃない。"
+ ],
+ "把东西埋进去，它就会变？什么游戏？": [
+  "Bury something and it changes? What kind of game is that?",
+  "埋めると変わるの？何の遊び？"
+ ],
+ "A1   有个孩子把一颗很小的种子埋在泥土里。她找来一杯水，蹲在窗边等。": [
+  "A1   A child buried a tiny seed in the soil. She fetched a cup of water and crouched by the window to wait.",
+  "A1   ある子が土に小さな種を埋めた。水を一杯くんで、窓辺にしゃがんで待った。"
+ ],
+ "U1   不完整的未知印痕。": [
+  "U1   An incomplete mark of unknown origin.",
+  "U1   正体不明の欠けた印。"
+ ],
+ "两个人的游戏": [
+  "A Game for Two",
+  "ふたりの遊び"
+ ],
+ "你也有一张？我还以为是我的方块撞出来的。": [
+  "You got one too? I thought my block knocked it loose.",
+  "そっちにも？私のブロックがぶつかって出たのかと思った。"
+ ],
+ "你的是第二页。要不要找完它？": [
+  "You have page two. Want to find the rest?",
+  "それは二枚目だね。続きを探す？"
+ ],
+ "好啊！不过先从这边过去，别把我落在下面。": [
+  "Sure! But let’s go this way first. Don’t leave me down here.",
+  "うん！まずこっちから渡ろう。下に置いていかないでね。"
+ ],
+ "A2   第二天，泥土还是原来的样子。她又浇了一点水，没有把种子挖出来。": [
+  "A2   The next day the soil looked just the same. She added a little water and left the seed undisturbed.",
+  "A2   次の日も土は変わらなかった。少し水を足して、種は掘り返さなかった。"
+ ],
+ "倒着读的纸": [
+  "Reading Upside Down",
+  "逆さに読む紙"
+ ],
+ "你们把正反面当成一边了。": [
+  "You’re treating both sides as one.",
+  "表と裏を同じ面だと思ってるね。"
+ ],
+ "这谁看得出来？": [
+  "How can anyone tell?",
+  "そんなの見分けられる？"
+ ],
+ "我倒着看就行。它还有一个反面。": [
+  "I can read it upside down. There’s another side.",
+  "逆さに読めばいい。もう一つ裏があるよ。"
+ ],
+ "所以那朵花是真的长出来的？不是折出来的？": [
+  "So that flower really grew? Nobody folded it?",
+  "じゃあ、あの花は本当に咲いたの？折った花じゃなくて？"
+ ],
+ "A3   许久以后，两片叶子从泥里探了出来。风碰到它们，便有一种纸叶从不发出的声音。": [
+  "A3   Much later, two leaves peeked through the soil. In the wind they made a sound no paper leaf had ever made.",
+  "A3   ずっと後、土から二枚の葉が顔を出した。風が触れると、紙の葉からは聞いたことのない音がした。"
+ ],
+ "A4   她记得花开时的颜色，却没有把那一天画在纸上。因为那不是一朵照着图样复写的花。": [
+  "A4   She remembered the color of the bloom but never drew that day. This flower had grown without a pattern to copy.",
+  "A4   花の色は覚えていたけれど、その日の絵は描かなかった。お手本を写して咲いた花ではなかったから。"
+ ],
+ "B1   有人站在海边等一艘还没有归来的船。": [
+  "B1   Someone stood by the sea, waiting for a ship that had yet to return.",
+  "B1   海辺で誰かが、まだ帰らない船を待っていた。"
+ ],
+ "陌生的寓言册": [
+  "An Unfamiliar Fable",
+  "知らない寓話集"
+ ],
+ "我的这张有水痕。你们的纸也会自己出现吗？": [
+  "Mine has water stains. Do your pages just appear too?",
+  "私のには水の跡がある。みんなの紙も勝手に現れるの？"
+ ],
+ "会。能让我看看边缘吗？": [
+  "Yes. Can I see the edge?",
+  "うん。端を見てもいい？"
+ ],
+ "可以。不过不要把我的页撕开。": [
+  "Okay. Just don’t tear my page.",
+  "いいよ。私のページを破らないでね。"
+ ],
+ "放心，先一起找个能把纸照透的地方。": [
+  "We’ll be careful. Let’s find a place to hold it up to the light.",
+  "大丈夫。まずは一緒に、紙を光に透かせる場所を探そう。"
+ ],
+ "B2   潮水来时，脚印渐渐平了。退潮以后，沙地上留下细细的水痕。": [
+  "B2   The rising tide smoothed away the footprints. As it ebbed, delicate lines of water remained in the sand.",
+  "B2   満ち潮で足跡は少しずつ消えた。潮が引くと砂に細い水の跡が残った。"
+ ],
+ "B3   她走到水里，海风吹来一阵陌生的咸味。远处的船正在驶向地平线。": [
+  "B3   She stepped into the water. The sea breeze carried a strange salty scent. Far away a ship sailed toward the horizon.",
+  "B3   水に入ると、海風が知らない塩の香りを運んできた。遠くで船が水平線へ向かっていた。"
+ ],
+ "旧水印与运单": [
+  "Watermark and Waybill",
+  "古い透かしと送り状"
+ ],
+ "这是原纸上留下的图案，不是后印刷上去的文字。": [
+  "That pattern is part of the original sheet. It was there before printing.",
+  "これは原紙に残った模様だよ。後から印刷した文字じゃない。"
+ ],
+ "P-01。你能查到它是哪家工厂的吗？": [
+  "P-01. Can you trace it to a mill?",
+  "P-01。どの工場か分かる？"
+ ],
+ "可以。它来自第一造纸厂的旧网。至于这里另一个印痕，我没有在档案里见过。": [
+  "Yes. It’s from the old screen at Mill One. But this other mark is new to me. I’ve never seen it in the archives.",
+  "うん。第一製紙工場の古い網だね。でも、もう一つの印は記録で見たことがない。"
+ ],
+ "那条线路在哪？": [
+  "Where’s that route?",
+  "その道はどこ？"
+ ],
+ "邮局应该还保留旧运单。我们先去查，不是随便往纸外走。": [
+  "The post office should still have the old waybills. Let’s check before we wander off the paper.",
+  "郵便局に古い送り状が残ってるはず。紙の外へ飛び出す前に調べよう。"
+ ],
+ "B4   故事说，海的那一边也有人等候。她不知道海有多大，只知道它没有可以被折回来的纸边。": [
+  "B4   The story said someone waited on the far shore too. She knew little of the sea’s size, only that there was no paper edge to fold back.",
+  "B4   物語では海の向こうにも待つ人がいた。海の広さは分からない。ただ、折り返せる紙の端がないことは分かった。"
+ ],
+ "C1   P-01 工序档案，确认水印出自第一造纸厂旧成形设备。": [
+  "C1   P-01 records trace the watermark to the old forming equipment at Mill One.",
+  "C1   P-01の工程記録から、透かしは第一製紙工場の古い成形設備のものと判明。"
+ ],
+ "U2   两则故事的场景和视角不能确定归属。": [
+  "U2   The scenes and viewpoints in both stories remain unattributed.",
+  "U2   二つの物語の風景と視点が誰のものかは不明。"
+ ],
+ "没有边缘的方向": [
+  "Beyond the Edge",
+  "端のない方角"
+ ],
+ "我们是不是走了一圈？": [
+  "Did we just walk in a circle?",
+  "一周しちゃった？"
+ ],
+ "同一个门牌。不是记错方向，是前面的空间折回来了。": [
+  "Same door number. We went the right way. The space ahead folded back.",
+  "同じ番地だ。道は合ってる。先の空間が折り返したんだ。"
+ ],
+ "图上这段是停用线路，纸层没有定形。": [
+  "The map marks this route as closed. The paper layers haven’t set.",
+  "地図では廃線だね。紙の層がまだ固まっていない。"
+ ],
+ "那就找另一个入口。我们是来找故事的，又不是非得撞开这扇门。": [
+  "Let’s find another entrance. We came for the story. We can leave this door alone.",
+  "別の入口を探そうよ。物語を探しに来たんだし、この扉を無理に開けなくてもいい。"
+ ],
+ "C2   旧运纸线运输记录，确认工厂在上游工区。": [
+  "C2   Old shipping records place the mill in the industrial district upstream.",
+  "C2   古い紙の輸送記録から、工場は上流の工業地区にあると判明。"
+ ],
+ "雾港的另一张票": [
+  "A Ticket from Fog Harbor",
+  "霧の港のもう一枚の切符"
+ ],
+ "喂！你们手里是不是也有这样的纸？": [
+  "Hey! Are you carrying paper like this too?",
+  "ねえ！みんなもこんな紙を持ってるの？"
+ ],
+ "有。能借我看看票根吗？": [
+  "Yes. May I see your ticket stub?",
+  "うん。その半券を見てもいい？"
+ ],
+ "当然，等我把这边线系稳。": [
+  "Sure. Let me secure this line first.",
+  "もちろん。こっちの糸を結ぶまで待ってね。"
+ ],
+ "那个章的另一半……原来在你那边。": [
+  "So you had the other half of that stamp…",
+  "あの印の残り半分…そっちにあったんだ。"
+ ],
+ "C3   橙的旧票根与运单骑缝章匹配，确认原纸入口编号。": [
+  "C3   Orange’s ticket matches the seal across the waybill, confirming the entry number for the raw paper.",
+  "C3   橙の半券と送り状の割印が一致し、原紙の入口番号が分かった。"
+ ],
+ "空白的纸域": [
+  "Blank Paper",
+  "白紙の領域"
+ ],
+ "刚才那里没有字。": [
+  "There was no writing there a moment ago.",
+  "さっきはそこに文字がなかった。"
+ ],
+ "你没看到吧？": [
+  "Maybe you missed it?",
+  "見落としたんじゃない？"
+ ],
+ "我不确定。先把这两次看到的样子都记下来。": [
+  "Maybe. I’ll record both versions for now.",
+  "分からない。二度見た様子を両方記録しておくよ。"
+ ],
+ "有可能是隐墨显影，也可能不是。先不下结论。": [
+  "It could be invisible ink showing through. Too soon to say.",
+  "隠しインクが浮かんだのかも。まだ決めつけないでおこう。"
+ ],
+ "U3   后来出现的页角短句（「这一页还有另一边。」）。": [
+  "U3   A line appeared later in the corner. “This page has another side.”",
+  "U3   後から隅に現れた一文。「このページにはもう一つの面がある。」"
+ ],
+ "第一张纸的痕迹": [
+  "The First Sheet",
+  "最初の紙の跡"
+ ],
+ "你也是沿着这个水印来的？": [
+  "Did you follow that watermark too?",
+  "あなたもこの透かしをたどってきたの？"
+ ],
+ "对啊！我从雾港那边找来的。": [
+  "Yes! All the way from Fog Harbor.",
+  "そう！霧の港から探してきたよ。"
+ ],
+ "这里的纸……还没有写过任何字。": [
+  "This paper… nobody’s written on it yet.",
+  "ここの紙…まだ何も書かれていない。"
+ ],
+ "大家都是来看这个地方的？": [
+  "Did everyone come to see this place?",
+  "みんなここを見に来たの？"
+ ],
+ "至少我们现在查到的是同一个出处。": [
+  "At least our clues all point to the same source.",
+  "少なくとも、手がかりは同じ場所を指してるね。"
+ ],
+ "原纸台   纤维沉积，凝成纸张，层层叠成了街道。纸城比工厂更早吗？": [
+  "Paper bed   Fibers settled into sheets. Layers of paper became streets. Is Paper City older than the mill?",
+  "原紙台   繊維が積もって紙になり、紙が重なって街路になった。紙の街は工場より古いのだろうか。"
+ ],
+ "灰与纸城的秘密": [
+  "Gray and the Secret of Paper City",
+  "灰と紙の街の秘密"
+ ],
+ "你们是从外面的运纸线过来的？": [
+  "Did you come in along the outer paper route?",
+  "外の紙の輸送路から来たの？"
+ ],
+ "我们一直在找这些纸。你知道它们从哪儿来吗？": [
+  "We’ve been looking for these pages. Do you know where they came from?",
+  "ずっとこの紙を探してたんだ。どこから来たか知ってる？"
+ ],
+ "这枚水印属于这里。你们先看看这个。": [
+  "This watermark belongs here. Look at this first.",
+  "この透かしはここのもの。まずこれを見て。"
+ ],
+ "最初没有纸城，只是一片向哪儿走也没有区别的空白。有些灵魂来到这里，无处可归。她们留下的思念、期待、悲伤和彼此的接触，渐渐有了可以承载它们的形状。": [
+  "At first there was no city. Just blank space, the same in every direction. Souls came here with nowhere to go. Slowly their longing, hope, sorrow and moments of contact took a form that could hold them.",
+  "初めは街もなく、どこへ進んでも同じ白い空間だった。帰る場所のない魂がここへ来た。思い、期待、悲しみ、互いの触れ合いが、やがてそれらを受け止める形を得たの。"
+ ],
+ "就是这些纸？": [
+  "These sheets?",
+  "この紙が？"
+ ],
+ "对。更多的纸叠起来，成为道路、房屋、城市。造纸厂是后来的人为了认识这些材料建立的，不是它创造了纸城。": [
+  "Yes. Sheets piled into roads, houses, a city. The mill came later. People built it to study the material the city was made of.",
+  "そう。紙が重なって道や家になり、街になった。工場はずっと後に、この素材を知るために建てられたの。街が先よ。"
+ ],
+ "灵魂？那这里的人……以前生活在哪里？": [
+  "Souls? Where did everyone here live before?",
+  "魂？ここのみんなは…前はどこに住んでたの？"
+ ],
+ "另一个世界。你们曾经在那里生活，那段人生已经结束了。": [
+  "Another world. You lived there once. That life has ended.",
+  "別の世界よ。あなたたちはそこで暮らしていた。その人生はもう終わったの。"
+ ],
+ "所以……我们已经离世了？": [
+  "So… we died?",
+  "じゃあ…私たちはもう死んだの？"
+ ],
+ "是。纸城收留没有归处的灵魂，不是审判你们的地方。": [
+  "Yes. This city shelters souls who have nowhere to go. No one judges you here.",
+  "そう。紙の街は帰る場所のない魂を迎える。ここであなたたちが裁かれることはないわ。"
+ ],
+ "越过还没定形的纸层，道路就会折回。更远的地方，连可以落脚的纸都还没有。": [
+  "Cross an unsettled layer and the road folds back. Farther on, there’s no paper to stand on yet.",
+  "固まっていない紙の層を越えると道が折り返す。もっと先には、足を置く紙さえまだないの。"
+ ],
+ "为什么我什么也记不得？": [
+  "Why can’t I remember anything?",
+  "どうして何も思い出せないの？"
+ ],
+ "以前的记忆分散到纸城的深层，只留下你们依然拥有的性格和心绪。记忆没有消失，但一张故事纸页，并不是一个人的完整过去。": [
+  "Old memories scattered deep into the city. Your temperaments and feelings stayed with you. The memories are still there, but a single story page can’t hold an entire life.",
+  "昔の記憶は街の奥深くに散り、性格と気持ちが残った。記憶は消えていない。でも一枚の物語に誰かの過去がすべて収まるわけではないの。"
+ ],
+ "所以这几张纸……是我们的吗？": [
+  "So… are these pages ours?",
+  "じゃあ、この紙は…私たちの？"
+ ],
+ "可能属于不同的人。凭它们不能认出谁的以前。": [
+  "They may belong to different people. We can’t tell whose lives they describe.",
+  "別々の人のものかもしれない。これだけでは誰の過去か分からない。"
+ ],
+ "……这个印记我不认识。正常的原纸不会这样主动带出故事。至少，我以前见过的不是这样。": [
+  "…This mark is unfamiliar. Raw paper doesn’t usually bring out stories on its own. At least, I’ve never seen it happen.",
+  "…この印は知らない。普通の原紙が自分から物語を出すなんて、少なくとも私は見たことがない。"
+ ],
+ "那我们还有更多的页要找吗？": [
+  "Do we have more pages to find?",
+  "まだ探すページがあるの？"
+ ],
+ "先等等。你刚刚说的……我们得好好想想。": [
+  "Wait a moment. We need time to think about what you just told us.",
+  "ちょっと待って。今の話…ちゃんと考えたい。"
+ ],
+ "如果你们想继续弄明白，可以从这里开始。不过接下来的故事，不一定是同一个人的。": [
+  "If you want to learn more, start here. The next story may belong to someone else.",
+  "もっと知りたいなら、ここから始めて。次の物語は別の人のものかもしれないよ。"
+ ],
+ "未印页   灰认出了工厂的水印和邮路的骑缝章。她也不认识那道不完整的印痕。": [
+  "Unprinted   Gray recognized the watermark and postal seal. Even she couldn’t identify the incomplete mark.",
+  "未印刷   灰は工場の透かしと郵便の割印を見分けた。欠けた印は灰にも分からなかった。"
+ ],
+ "双人同行": [
+  "Play together",
+  "ふたりで遊ぶ"
+ ],
+ "六折合作": [
+  "Six folds",
+  "六つの折り目"
+ ],
+ "两人各控制一个同伴，一起到达右岸。": [
+  "Control one shape each. Reach the right bank together.",
+  "一人一つの形を動かし、二人で右岸へ。"
+ ],
+ "倒影": [
+  "Reflection",
+  "映り込み"
+ ],
+ "穿页": [
+  "Through the page",
+  "紙を抜けて"
+ ],
+ "高低台": [
+  "High and low",
+  "高台と低地"
+ ],
+ "上下两面": [
+  "Two sides",
+  "上下の面"
+ ],
+ "一起到达右岸": [
+  "Meet on the right",
+  "二人で右岸へ"
+ ],
+ "六折完成": [
+  "Six folds complete",
+  "六面クリア"
+ ],
+ "等待同伴": [
+  "Waiting for partner",
+  "仲間を待っています"
+ ],
+ "同伴已离开，已转为本地双人": [
+  "Partner left. Same-screen play is on.",
+  "相手が退出しました。同じ画面で続けます。"
+ ],
+ "同时踩住两枚同色印记，等桥展开。": [
+  "Hold both matching stamps to unfold the bridge.",
+  "二人で自分の色の印に乗り、橋を開こう。"
+ ],
+ "蓝翻到顶面，红在地面回应。": [
+  "Flip Blue up. Hold Red on the ground.",
+  "青は天井へ、赤は地面の印へ。"
+ ],
+ "紫穿过薄墙点亮暗记，再与红对齐。": [
+  "Phase Violet through the wall to let Red through.",
+  "紫が壁を抜けて印を灯し、赤を通そう。"
+ ],
+ "黄登上高台，白在低处接应。": [
+  "Yellow takes the high ledge. White stays low.",
+  "黄は高台へ、白は下の印へ。"
+ ],
+ "紫打开薄墙，蓝从上方对齐。": [
+  "Violet opens the wall. Blue lines up above.",
+  "紫が壁を開き、青は真上へ。"
+ ],
+ "白先描出断路。两人站稳，等最后一折展开。": [
+  "Trace the gap with White. Hold both stamps.",
+  "白で道を描き、二人で印に乗ろう。"
+ ],
+ "《不会复写的花》": [
+  "The Flower That Grew Only Once",
+  "『写せない花』"
+ ],
+ "《没有边缘的海》": [
+  "The Edgeless Sea",
+  "『端のない海』"
+ ],
+ "未印页": [
+  "Unprinted page",
+  "未印刷のページ"
+ ],
+ "透光记录": [
+  "Light study",
+  "透かしの記録"
+ ],
+ "来源不明": [
+  "Unknown origin",
+  "出所不明"
+ ],
+ "纸纹沿折痕相接。": [
+  "Fibers meet along the crease.",
+  "折り目で紙の繊維がつながる。"
+ ],
+ "P-01  ·  旧运纸线": [
+  "P-01  ·  Old paper route",
+  "P-01  ·  旧輸送路"
+ ],
+ "停在红旗旁，等两阵风把纸送过来。": [
+  "Wait by the red flag for two gusts to bring the paper.",
+  "赤い旗のそばで二度風が吹くのを待とう。"
+ ],
+ "在断口把弹力交给红，再让它接住你。": [
+  "Give Red a bounce at the gap. Let Red catch you.",
+  "切れ目で赤に弾む力を渡し、受け止めてもらおう。"
+ ],
+ "借上页绕过水面，在另一岸翻回来。": [
+  "Cross above the water. Flip back at the far bank.",
+  "上の面で海を渡り、向こう岸で戻ろう。"
+ ],
+ "隐没穿过两道折缝。在门前显现。": [
+  "Phase through both folds. Reappear at the door.",
+  "姿を消して二つの折り目を抜け、扉の前で姿を現そう。"
+ ],
+ "把两端的缺口补齐。中间那张纸留白。": [
+  "Fill the two outer gaps. Leave the middle blank.",
+  "両端の穴を埋め、真ん中は白紙のままに。"
+ ],
+ "从岸边系线，摆到另一岸，再松开。": [
+  "Tie the line, swing across and let go.",
+  "岸で糸を結び、向こう岸へ振ってから離そう。"
+ ],
+ "等一等，风也会把路送来。": [
+  "Wait, and the wind brings a path.",
+  "待てば風が道を運んでくれる。"
+ ],
+ "这一次，轮到我接住你。": [
+  "My turn to catch you.",
+  "今度は私が受け止める番。"
+ ],
+ "换一面看，海也有岸。": [
+  "From this side I can see the shore.",
+  "裏から見ると岸が見える。"
+ ],
+ "现在，你看得见我。": [
+  "Now you can see me.",
+  "もう私が見えるね。"
+ ],
+ "这张纸，还能再写点什么。": [
+  "There’s room for another line.",
+  "まだ何か書けそうだね。"
+ ],
+ "线松开了，岸还在。": [
+  "The line is loose. The shore is still here.",
+  "糸を離しても岸はここにある。"
+ ],
+ "去旗子旁听风。": [
+  "Listen by the flag.",
+  "旗の横で風を聞こう。"
+ ],
+ "先到左岸的折角。": [
+  "Start at the left fold.",
+  "まず左岸の角へ。"
+ ],
+ "折缝太窄，往前走一步。": [
+  "Too narrow. Step forward.",
+  "狭すぎる。もう一歩前へ。"
+ ],
+ "下方是一片海。": [
+  "There’s a sea below.",
+  "下は海だ。"
+ ],
+ "在缺口前一格描边。": [
+  "Trace one step before the gap.",
+  "穴の一歩手前で描こう。"
+ ],
+ "到船靠岸的地方再动绳结。": [
+  "Adjust the knot at the dock.",
+  "船着き場で結び目を動かそう。"
+ ],
+ "第一章": [
+  "Chapter 1",
+  "第一章"
+ ],
+ "我们终于知道了这座城市从哪里来。可我们自己，又从哪里来？": [
+  "Now we know where this city came from. Where did we come from?",
+  "この街の始まりは分かった。私たちは、どこから来たのだろう？"
+ ],
+ "换人 %d 次     黄接住同伴 %d 次     橙搭桥 %d 次": [
+  "Switches  %d     Yellow’s catches  %d     Orange’s bridges  %d",
+  "交代  %d 回     黄が受け止めた回数  %d     橙の橋  %d 本"
+ ],
+ "接住我": [
+  "Catch me",
+  "受け止めて"
+ ],
+ "天与地": [
+  "Sky and earth",
+  "天と地"
+ ],
+ "看得见的门": [
+  "In plain sight",
+  "見える扉"
+ ],
+ "留一格白": [
+  "A blank space",
+  "一つの余白"
+ ],
+ "松开线": [
+  "Let go",
+  "糸を離す"
+ ],
+ "从头回看": [
+  "Read from start",
+  "最初から読む"
+ ],
+ "灰": [
+  "Gray",
+  "灰"
+ ],
+ "复写": [
+  "Replay",
+  "複写"
+ ],
+ "连接已断开": [
+  "Connection lost",
+  "接続が切れました"
+ ],
+ "重开本折": [
+  "Restart room",
+  "この面をやり直す"
+ ],
+ "空格起跳，再按一次二段跳。冲刺穿过屋脊，碰响旗上的铃。": [
+  "Press Space twice, then dash across the ridge to ring the bell.",
+  "スペースを二度押し、屋根をダッシュして鈴を鳴らそう。"
+ ],
+ "让黄在高台前蓄力，换红踩上去。也可以沿左边的纸阶走。": [
+  "Charge Yellow and land Red on top, or climb the paper steps.",
+  "黄をためて赤で踏もう。左の紙の階段も使える。"
+ ],
+ "蓝在顶板下翻转，碰亮反面的蓝印，再翻回地面。": [
+  "Flip Blue onto the ceiling mark, then flip back down.",
+  "青で天井の印に触れ、もう一度反転して戻ろう。"
+ ],
+ "紫隐没穿过薄墙，经过菱形暗记。恢复实体，再登高取信。": [
+  "Phase through the wall and diamond. Reappear and climb for the letter.",
+  "紫で壁とひし形を抜け、姿を戻して手紙を取ろう。"
+ ],
+ "白在岸边描出虚线。也可借上方纸阶跳过缺口，再压下水印。": [
+  "Trace a bridge or jump the upper steps. Stand on the watermark.",
+  "白で道を描くか上の階段を使い、透かしを踏もう。"
+ ],
+ "先走过旧门牌。折回后踩亮检收板，两个纸层就会重合。": [
+  "Pass the sign. When the road folds, step on the inspection plate.",
+  "番地を通り過ぎ、道が折り返したら検査板を踏もう。"
+ ],
+ "橙在岸边向右系线，让白过桥，踩亮票根。白也可以固定绳桥。": [
+  "Tie Orange’s line to the right. Cross with White and stamp the ticket.",
+  "橙で右へ糸を張り、白で渡って半券を踏もう。"
+ ],
+ "在左侧踏板停留两秒后换人，让复写的轨迹与右侧踏板同时亮起。": [
+  "Wait 2 s on the left plate. Switch and reach the right as your echo returns.",
+  "左の板で2秒待って交代。残像に合わせて右の板へ。"
+ ],
+ "依次在色纤维、压纸台、街区剖层停留，观察纸页怎样叠成城市。": [
+  "Visit the fibers, the press and the street in order.",
+  "繊維、プレス台、街の断面の順に立ち止まろう。"
+ ],
+ "让三对不同的几何体站在各自的色印上。每一对都会点亮一层原纸。": [
+  "Match three pairs to their stamps. Each pair adds a layer.",
+  "三組をそれぞれの色の印に乗せ、紙を一層ずつ重ねよう。"
+ ],
+ "起跳后再跳一次，冲过屋脊，碰响旗上的铃。": [
+  "Double jump and dash over the ridge to ring the bell.",
+  "二段ジャンプとダッシュで屋根を越え、鈴を鳴らそう。"
+ ],
+ "同一座门牌。检收记录写着「结构未稳定」。": [
+  "The same address. The inspection log says the structure is unstable.",
+  "同じ番地だ。検査記録に「構造が不安定」とある。"
+ ],
+ "纸层沿折痕合拢了。门牌背面有一道圆环印。": [
+  "The layers meet. A ring marks the back of the sign.",
+  "紙の層が重なった。番地の裏に輪の印がある。"
+ ],
+ "这一页还有另一边。": [
+  "This page has another side.",
+  "このページにはもう一つの面がある。"
+ ],
+ "不同颜色的细纤维沉积下来。": [
+  "Colored fibers settle in layers.",
+  "色の違う繊維が積もっていく。"
+ ],
+ "工序模型把薄薄的纤维压成纸。": [
+  "The press turns delicate fibers into paper.",
+  "薄い繊維が押し固められて紙になる。"
+ ],
+ "街道的剖面里，也是层层叠叠的纸。": [
+  "The street is made of layers of paper too.",
+  "街の断面も何層もの紙でできている。"
+ ],
+ "细丝在透光台上聚拢。": [
+  "Threads gather on the light table.",
+  "細い糸が透かし台に集まる。"
+ ],
+ "纤维交织，纸面有了厚度。": [
+  "The fibers interlace. The paper grows thicker.",
+  "繊維が絡み合い、紙が厚みを増す。"
+ ],
+ "六种颜色汇进同一张原纸。": [
+  "Six colors meet in one sheet.",
+  "六色が一枚の原紙に集まる。"
+ ],
+ "这里还可以站一位。": [
+  "Room for one more.",
+  "もう一人、ここに立てる。"
+ ],
+ "屋顶   先碰碰旗子上的铃，看看风送来了什么。": [
+  "Rooftop   Ring the bell and see what the wind brings.",
+  "屋上   旗の鈴を鳴らし、風の届け物を見よう。"
+ ],
+ "能力系线，向前荡。空中按跳跃换到下一环，再按能力松手。": [
+  "Hook, swing forward, jump to the next ring and use Ability to release.",
+  "能力で糸を張り、空中でジャンプして次の輪へ。能力で離そう。"
+ ],
+ "先碰亮两枚铃印。门后连续按跳跃换环，借惯性飞过长街。": [
+  "Ring both bells. Past the gate, jump between rings to fly down the street.",
+  "二つの鈴を鳴らし、門の先でジャンプを重ねて輪を渡ろう。"
+ ],
+ "跳跃换环   ·   能力松手": [
+  "Jump to transfer   ·   Ability to release",
+  "ジャンプで次の輪へ   ·   能力で離す"
+ ],
+ "向前摆荡，上升时按能力松手。": [
+  "Swing forward. Release with Ability on the upswing.",
+  "前へ振り、上昇中に能力で離そう。"
+ ],
+ "沿旅程收集纸页，在这里回看对话和折页。": [
+  "Collect pages on your journey. Replay them here.",
+  "旅で集めた紙の会話や折り目を振り返ろう。"
+ ],
+ "已记录全队": [
+  "Team saved",
+  "全員を記録した"
+ ],
+ "等待同伴归队后记录": [
+  "Wait for everyone to return.",
+  "全員が戻るまで待とう。"
+ ],
+ "第二名同伴到场后开启双人": [
+  "Co-op starts when a partner arrives.",
+  "仲間が加わると二人で遊べます。"
+ ],
+ "出口已开。沿折好的纸阶向上走，还能多留一个位置。": [
+  "The exit is open. Climb the paper steps to make room for one more.",
+  "出口が開いた。紙の階段を登れば、もう一人分の場所ができる。"
+ ],
+ "已撤销上一步": [
+  "Last action undone",
+  "一つ前に戻った"
+ ],
+ "已回到记录点": [
+  "Checkpoint restored",
+  "記録地点に戻った"
+ ],
+ "超载弹射": [
+  "Overdrive",
+  "加速ジャンプ"
+ ],
+ "六折合作与双人竞速": [
+  "Co-op and racing",
+  "協力と対戦"
+ ],
+ "同屏或跨设备合作。也可以选择八折竞速。": [
+  "Share a screen or join over LAN. Race through eight stages, too.",
+  "同じ画面やLANで協力。八面のレースにも挑戦できます。"
+ ],
+ "章节": [
+  "Chapter",
+  "章"
  ]
 }

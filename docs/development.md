@@ -112,10 +112,10 @@ godot --headless --script tests/lan_check.gd -- guest 47483
 - 在独立导出目录关闭 package/signed，执行 prepare_android.py 后再对齐和签名。用 aapt dump xmltree 检查 AndroidManifest.xml 的 application 与 activity-alias，两个 icon 应指向同一 mipmap。若模板格式变化，应先检查新模板。用 tools/check_launcher.py 检查成品图层。
 - 用 adb install -r 覆盖，核对 firstInstallTime、versionName、原有存档及实际桌面图标。若应用信息图标正确但小米桌面仍显示旧图，可重启手机刷新。请保留桌面布局和游戏数据。
 
-## v0.99.14 发布与复验
+## v0.99.15 发布与复验
 
-- [双语首页](../README.md) · [中文指南](../README.zh-CN.md) · [English guide](../README.en.md) · [发行包](https://github.com/fanquanpp/blockism/releases/tag/v0.99.14)
-- 仅发布 Device 签名的 Blockism-0.99.14-Android-arm64.apk。验证签名、版本和 16 KiB 对齐后再覆盖测试。将 APK、MSI 和便携 ZIP 的 SHA-256 写入 SHA256SUMS.txt。
+- [双语首页](../README.md) · [中文指南](../README.zh-CN.md) · [English guide](../README.en.md) · [发行包](https://github.com/fanquanpp/blockism/releases/tag/v0.99.15)
+- 仅发布 Device 签名的 Blockism-0.99.15-Android-arm64.apk。验证签名、版本和 16 KiB 对齐后再覆盖测试。将 APK、MSI 和便携 ZIP 的 SHA-256 写入 SHA256SUMS.txt。
 - Windows 便携版包含嵌入资源的 Blockism.exe 和 LICENSE。用 WiX 4 编译 tools/windows.wxs 生成当前用户安装包。编译参数 Version、Bin、Icon 分别对应发行版本、程序目录和图标文件。用 Windows Installer 管理解包，核对解包程序与便携版程序的 SHA-256。
 - tests/gamepad_check.gd 使用模拟手柄事件检查按键互换、保存、断开、菜单和地图。tests/layout_check.gd 覆盖菜单缩放与触控命中。实体手柄手感、Windows 完整安装卸载、从 v0.70.0 实际存档升级仍需实机验证。
 
@@ -146,3 +146,9 @@ godot --headless --script tests/lan_check.gd -- guest 47483
 ## 设计资料
 
 计时与重试参考 [Celeste 更新记录](https://www.celestegame.com/changelog.html)。固定日程与局内选择参考 [Dead Cells 每日挑战](https://deadcells.com/daily/ranking) 和 [版本记录](https://deadcells.com/patchnotes/3)。焦点和输入评审采用 [Xbox 导航指南](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/112) 与 [输入指南](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107/)。移动端着色器设计查阅了 [Godot GPU 优化](https://docs.godotengine.org/en/stable/tutorials/performance/gpu_optimization.html) 和 [屏幕纹理回读文档](https://docs.godotengine.org/en/stable/tutorials/shaders/screen-reading_shaders.html)。局域网传输参考 [Godot 多人网络文档](https://docs.godotengine.org/en/stable/tutorials/networking/high_level_multiplayer.html)。
+
+### 旅程、连摆与双机复验
+
+- 在 Godot 4.8 下运行 `--headless --fixed-fps 60 --script tests/traverse.gd`，包含原街区和沿途十处剧情折页。末尾追加 `-- 26 63` 可只走吊索塔与双摆。`tests/swing_check.gd` 专测空中换环和落地。
+- `tests/team_check.gd` 无参数检查本地六房。同一台机器启动两个实例分别追加 `-- host` 和 `-- guest`，使用真实帧率。`-- host phone` 只监听回环地址，USB 测试时执行 `adb reverse tcp:36430 tcp:36430`，手机输入 127.0.0.1 和 5832。结束执行 `adb reverse --remove tcp:36430`。发行版游戏内创建房间会随机生成房间码。
+- 图形模式运行 `--resolution 1280x720 --fixed-fps 60 --script tests/page_audit.gd`，按版本输出三语截图到 build 下的 audit 目录。查阅 CLIP、MIX 和运行时错误，动画另跑 opening_check、transition_check、presentation_check 和 wheel_check。

@@ -152,6 +152,7 @@ func _planar_velocity() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	if Main.I and Main.I.duet.guest: return
 	position.z = PLANE_Z
 	velocity.z = 0.0
 	var dt := delta
@@ -211,6 +212,9 @@ func _physics_process(delta: float) -> void:
 	elif move_input.x == 0.0 or absf(vel.x) < 40.0 or not on_ground:
 		_skidding = false
 
+	if jump_pressed and index==5 and Main.I.abilities.transfer_to_next(self):
+		jump_pressed = false
+		_jump_buffer = 0
 	if jump_pressed:
 		if def.can_jump:
 			_jump_buffer = 0.12
@@ -294,6 +298,10 @@ func _physics_process(delta: float) -> void:
 			vel.y = -rider_of.velocity.y * Geometries.UNIT_PX
 
 	rush_time = maxf(0,rush_time-dt)
+	if dash>0 and dash<0.075 and move_input.x*rush_direction< -0.35:
+		# Countersteer to land on a narrow ledge without refunding the dash.
+		dash = 0
+		vel.x *= 0.16
 	if dash > 0:
 		rush_time = 0.17
 		dash = maxf(0, dash - dt)
@@ -305,6 +313,10 @@ func _physics_process(delta: float) -> void:
 	var before := position
 	velocity = Vector3(vel.x, -vel.y, 0.0) / Geometries.UNIT_PX
 	move_and_slide()
+	if dash>0 and is_on_wall() and get_wall_normal().x*rush_direction< -0.6:
+		dash = 0
+		rush_time = 0
+		velocity.x = 0
 	motion_phase = fposmod(motion_phase+absf(position.x-before.x)*0.61,1.0)
 	vel = _planar_velocity()
 	if not is_on_floor() and was_floor and vel.y * gravity_dir > 0:

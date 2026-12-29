@@ -7,7 +7,7 @@
 script = ExtResource("root")
 length = 26.0
 cast = PackedInt32Array(5)
-hint = "在岸边系住高桩，向前荡过最低点，上升时再按能力松手。"
+hint = "能力系线，向前荡。空中按跳跃换到下一环，再按能力松手。"
 upper_limit = 14.0
 landmark = "吊索塔"
 
@@ -80,3 +80,17 @@ script = ExtResource("piece")
 kind = "thin"
 width = 2.3
 height = 0.15
+
+[node name="arc_0" type="Node3D" parent="."]
+position = Vector3(15.3, 5.6, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_1" type="Node3D" parent="."]
+position = Vector3(20.7, 6.5, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5

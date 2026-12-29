@@ -181,12 +181,14 @@ func subtitle_area(count: int) -> Rect2:
 	return subtitle_cache
 
 func hit(at: Vector2, count: int, edit := false) -> String:
+	if not edit and Main.I.duet.active: count = 0
 	for i in (count if count>1 else 0):
 		if at.distance_to(team_pos(i,count)) <= radii.team*1.12:
 			return "team" if edit else "slot"+str(i)
 	var nearest := ""
 	var best := 1.20
 	for key in ["jump","skill","sprint","pause","book","atlas","help","recall","stick"]:
+		if not edit and Main.I.duet.active and (key in ["book","atlas"] or (key=="recall" and Main.I.duet.guest)): continue
 		if key=="sprint" and not edit and (not show_sprint or prefs.option("touch_sprint")):
 			continue
 		var score: float = at.distance_to(positions[key])/radii[key]
@@ -316,6 +318,7 @@ func draw(g, edit: bool) -> void:
 	var p: Player = null if edit else g.game.roster.leader()
 	show_sprint = edit or (p and p.def.can_sprint and not prefs.option("touch_sprint"))
 	for key in ["jump","skill","recall","pause","book","sprint","atlas","help"]:
+		if not edit and g.game.duet.active and (key in ["book","atlas"] or (key=="recall" and g.game.duet.guest)): continue
 		if key=="sprint" and not show_sprint:
 			continue
 		at = positions[key]
@@ -379,7 +382,7 @@ func draw(g, edit: bool) -> void:
 			var pip := at+Vector2((i-(charges-1)*0.5)*stride,r*0.51)
 			Keys.plate(g,pip,r,[0,-0.067,0.068,0,0,0.067,-0.068,0],Color(meter,alpha if left>i else alpha*0.22))
 	var count: int = Geometries.PATHS.size() if edit else g.game.roster.slots.size()
-	if count < 2:
+	if count < 2 or (not edit and g.game.duet.active):
 		return
 	for i in count:
 		var geo := Geometries.get_def(i if edit else g.game.roster.slots[i])

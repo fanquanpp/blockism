@@ -17,6 +17,7 @@ func leader() -> Player:
 	return players[active_slot] if not players.is_empty() else null
 
 func switch_to(slot: int) -> void:
+	if Main.I.duet.active: return
 	if slot not in slots or players.is_empty():
 		return
 	var old := leader()

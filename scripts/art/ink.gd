@@ -19,6 +19,8 @@ static func stamp(g: CanvasItem, id: String, at: Vector2, size: float, tint := P
 static func actor(g: CanvasItem, id: int, at: Vector2, size: float, tint := Color.WHITE) -> void:
 	stamp(g,Geometries.get_def(id).slug + "_print",at,size,tint)
 
+static var audit_text := Callable()
+
 static func text(g: CanvasItem, at: Vector2, value: String, size := 20, color := PAPER, bold := false, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	value = Ui.Lang.text(value)
 	var font := Ui.HEAD if bold else Ui.BODY
@@ -26,6 +28,7 @@ static func text(g: CanvasItem, at: Vector2, value: String, size := 20, color :=
 		var w := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 		if w > width:
 			size = maxi(13, floori(size * width / w))
+	if audit_text.is_valid(): audit_text.call(value,font,size,width)
 	g.draw_string(font,at.round(),value,align,width,size,color)
 
 static func center(g: CanvasItem, at: Vector2, value: String, size := 20, color := PAPER, bold := false, width := 220.0) -> void:

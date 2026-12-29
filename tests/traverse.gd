@@ -11,6 +11,18 @@ var verbose := OS.get_environment("CITY_TRACE")=="1"
 var actor: Player:
 	get: return g.roster.leader()
 
+const PATHS := [
+	"m4 j6.2 j10.5 gate",
+	"0 d4.9 d7 d10.6 gate",
+	"flip m13 flip gate",
+	"m4 a m9 a j12.5 gate",
+	"m7 a m15.8 gate",
+	"m6.9 forward m3.8 m15 gate",
+	"m7.1 a 4 m5 j8.6 m16 gate",
+	"m4.4 4 m3 j6.9 m15 gate",
+	"j5 m9 m13 gate",
+	"5 m14.7 4 m12.7 3 m10.7 2 flip m8.7 flip 1 m6.7 0 m4.7 5 gate"
+]
 const ROUTES := [
 	"0 m7 j10.5 m12 j15 m17.7 j21.4 d27 end",
 	"0 m5.3 d8 m9.6 j13 m15.3 j17.9 m18.7 d23 end",
@@ -74,7 +86,7 @@ const ROUTES := [
 	"4 m6.6 a m8.3 5 m6.7 j10.3 m17.7 a 0 m6.6 j10.4 m15.8 j19.1 m28.6 d30 m32.7 d38.6 m40.5 d44.6 m46.45 d51 d54.6 m56.45 d61 m62.4 d66 m67.35 d72.1 end",
 	"5 m6.7 a 4 m5 j8.4 m17.2 1 m4.9 j8.3 m15.1 j18.7 d21.5 m23.5 d28 m29.4 d32.7 m33.8 d37.6 m40.4 d45 m47.4 d52 m53.4 d58 m59.4 d63.8 end",
 	"3 j3.8 m8.2 a m11.85 4 m9.1 a m9.55 j13.4 m30.4 d34.3 m35.4 a j39 m42.2 d45.6 m47.4 d52.8 m55.4 d59.8 m62.4 a j66.3 m69.1 d72.6 end",
-	"5 m7.2 a swing m17.35 d21 m22.4 d27 m32.2 a swing m42.25 d46.6 m48.4 d53 m54.25 d59.5 m60.4 d65.3 end",
+	"5 m7.2 a early_swing m17.35 m15.9 m17.35 d21 m22.4 d27 m32.2 a early_swing m42.25 m41 m42.25 d46.6 m48.4 d53 m54.25 d59.5 m60.4 d65.3 end",
 	"5 m7.2 a swing m16.2 0 m14 j18.1 d20.8 m22 d26.4 m27.4 d31 m34.3 d39 m40.4 d44.5 m46.4 d50.6 m52.45 d58.3 end",
 	"5 m6 a wait135 1 j3.5 m4.4 j7.5 d11.8 m13.4 d17.7 m23 0 m4.4 j7.5 d11.8 m13.4 d17.7 m21.2 j23 d24.5 m25.7 d30.1 m31.7 d33 m34 d37.5 m39.4 d44 m46.4 d50 m53.4 d58.3 d63.2 m66.4 d71 m72.45 d76.8 end",
 	"5 m5 a wait108 3 m3.3 j6.45 d11.1 m12.5 d17.1 m19 a m26.9 a m30.4 d34.9 m36.1 d40 m46 a wait36 a m46 m51.4 d55.7 m57.4 d62 m63.4 d67.2 end",
@@ -89,9 +101,9 @@ const ROUTES := [
 	"0 m8 1 m6 j8 d12 m18 h 0 m16 j18 m19.5 m21.5 j24.5 m25.3 j29 m30.8 j34.8 m35.5 j37.6 d42.4 m44.3 j48 m50.95 d55.3 m58.4 d63.5 m65.1 d69.8 end",
 	"1 m8.95 0 m7 j8.95 d10.95 m12.7 d14.6 m15 sync d18.45 d23.15 d28.1 d32.2 m36.2 m38.6 d43.7 m45.6 d49.7 m51.7 d56.2 m60 sync d63.7 d68.45 d73.3 end",
 	"2 flip m28 flip m30.4 0 m8.4 j11.1 m12.7 j16.55 m18.2 j22 m24.1 d28.6 j32.5 m35.5 sync d39 d44 d49 m52.5 d56.1 m59.3 m61.75 j65.3 m66.4 j69.5 m70.7 j72.1 d77 end",
-	"2 flip m10 0 m7.8 2 m20 0 m28 m29.5 d33.9 m35.5 d41.8 m45.55 d50.7 m53 d57 m60.15 j63.8 m65.6 d69.8 d71.3 m72.4 j75.7 m76.8 j80.35 m81.4 j84.3 end",
+	"2 flip m10 0 m7.8 2 m20 0 m28 m29.5 d33.9 m35.5 d41.8 m45.55 d50.7 m53 d57 m59.6 j63.8 m65.6 d69.8 d71.3 m72.4 j75.7 m76.8 j80.35 m81.4 j84.3 end",
 	"2 flip m7.2 flip m9.7 1 j3.6 m7.9 d12.5 m14 0 m7.3 d12.1 j14 1 m32 0 d33.9 m35.4 j39 m41.2 j45 m46.4 j50.3 m50.6 d56 m57.7 d63 m64.7 d70 m72.8 d78 m80.5 d85.1 end",
-	"2 flip m11 1 j3.5 m8.1 0 m6.3 d10.4 m13.2 d15.5 m16.9 j19.9 1 m17.8 j21.5 m35 h 0 m33 j35 m36.25 m38 j41.6 m42.8 j45.6 m47 j49.3 m51.2 d56.2 m58.9 d64.2 m67.6 sync d71 d76.3 d82 m84.3 d89.4 end",
+	"2 flip m11 1 j3.5 m8.1 0 m6.3 d10.4 m13.2 d15.5 m16.9 j19.9 1 m17.8 j21.5 m35 h 0 m33 j35 m36.25 m38 j41.6 m42.8 j45.6 m47 j49.3 m51.2 d56.2 m58.9 d64.2 m67.18 m64.2 m67.18 sync d71 d76.3 d82 m84.3 d89.4 end",
 	"4 m6.7 a m17.55 a d21.1 m27.6 d31 m34.5 a j37.7 m44.5 j48.4 m50.5 a d54 m60.55 d64.5 m66.6 j70.1 end",
 	"4 m7.6 a d10.5 m11.8 a d15.45 m25 m29.5 j33.8 m35.65 j39 m44 m40.25 m45 j48.35 m52.55 d56.6 m69.4 m70.5 j74 end",
 	"3 m7 a m10.1 4 m7.35 a m15.65 a m27.6 d31.65 m33.5 d37.7 d40 m44.6 j48.45 m51.55 j55.5 m57.5 j60 m64.8 end",
@@ -140,6 +152,7 @@ func run() -> void:
 	for arg in args:
 		var n := arg.to_int()-1
 		if not continuous or g.index != n or failed:
+			if g.overlay.screen=="ending": g.overlay.open("play")
 			g.controls.clear()
 			g.enter(n,false)
 			if continuous:
@@ -155,6 +168,28 @@ func run() -> void:
 			if failed:
 				print("FAIL ",n+1," at ",token," x=",snappedf(actor.position.x-start,0.01)," y=",snappedf(actor.position.y,0.01)," id=",actor.index," circuits=",g.section.circuits)
 				break
+		if not failed and g.chapter.active:
+			g.controls.clear()
+			start = g.section.position.x
+			await frames(18)
+			for key in PATHS[g.chapter.stage].split(" "):
+				if key=="gate":
+					g.controls.axis=1
+					for t in 300:
+						await frames(1)
+						if failed or not g.chapter.active: break
+					g.controls.axis=0
+					failed = failed or g.chapter.active
+				elif key=="forward":
+					g.controls.axis=1
+					for t in 60:
+						await frames(1)
+						if g.chapter.folded: break
+					g.controls.axis=0
+				else: await step(key)
+				if failed:
+					print("FAIL fold ",n," ",key)
+					break
 		if not failed and (g.index==Main.following(n) or (n==33 and g.overlay.screen=="ending")):
 			print("PASS ",n+1," frame ",tick)
 		else:
@@ -220,10 +255,10 @@ func step(token: String) -> void:
 		g.controls.axis=1
 		for t in 600:
 			await frames(1)
-			if g.index!=expected or g.overlay.screen in ["ending","expedition"] or failed:
+			if g.chapter.active or g.index!=expected or g.overlay.screen in ["ending","expedition"] or failed:
 				break
 		g.controls.axis=0
-		if g.index==expected and g.overlay.screen not in ["ending","expedition"]:
+		if not g.chapter.active and g.index==expected and g.overlay.screen not in ["ending","expedition"]:
 			failed = true
 	else:
 		var dest := token.substr(1).to_float()

@@ -51,6 +51,7 @@ func controller(p: Player) -> PlayerInput:
 	return second if p==partner else game.controls
 
 func input(e: InputEvent) -> bool:
+	if game.duet.active and not game.duet.local: return false
 	if partner and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		var ui = game.overlay
 		if pad2<0 and e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START and e.device!=ui.controller.owner:
@@ -120,7 +121,7 @@ func remember(manual := false) -> void:
 	var a := game.abilities
 	var snap := { "room":game.arrival, "time":game.clock, "circuits":game.section.circuits.duplicate(),
 		"lead":game.roster.active_slot, "partner":partner, "bodies":{}, "parts":{}, "trails":[],
-		"devices":capture(game.devices,DEVICE), "skills":capture(a,["owner","anchor","radius","chorus","still_water","fading","shadow_dash","violet_path"]),
+		"devices":capture(game.devices,DEVICE), "skills":capture(a,["owner","anchor","radius","glide","chorus","still_water","fading","shadow_dash","violet_path"]),
 		"line":a.line!=null, "extra":game.chapter.snapshot() }
 	for p in game.players:
 		if p.dying:
@@ -231,7 +232,7 @@ func target() -> CityPiece:
 func draw(ui) -> void:
 	var cam := game.camera
 	if partner:
-		Ink.center(ui,cam.unproject_position(partner.position)-Vector2(0,45),"P2",19,Ink.GOLD,true)
+		Ink.center(ui,cam.unproject_position(partner.position)-Vector2(0,45),"P1" if game.duet.guest else "P2",19,Ink.GOLD,true)
 	if pulse>0 and not SettingsManager.reduced_motion:
 		var a := game.roster.member(pair.x)
 		var b := game.roster.member(pair.y)

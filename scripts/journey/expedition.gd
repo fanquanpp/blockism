@@ -547,6 +547,8 @@ func finish() -> void:
 func _process(dt: float) -> void:
 	if not game:
 		return
+	if game.duet.active or game.duet.link.peer or game.duet.link.server:
+		game.duet.poll(game,dt/maxf(Engine.time_scale,0.01))
 	if link.peer:
 		link.poll(dt)
 		if link.started:

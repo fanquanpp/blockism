@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.14** · Godot 4.8 · Windows x64 / Android ARM64
+[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.15** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[Discover Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**
 
@@ -14,9 +14,11 @@ A group of misdrawn geometric companions follows the paths they leave for one an
 
 ![A rooftop in the paper city](docs/images/roof.jpg)
 
-## New in 0.99.14
+## New in 0.99.15
 
-Play the seven shapes like an instrument on the cover. Each skyline follows the local clock. Select a fixed day or night in accessibility settings. Story Mode contains ten scenes and six interactive paper puzzles. Story text is in Chinese.
+Play the seven shapes like an instrument on the cover. Each skyline follows the local clock. Select a fixed day or night in accessibility settings. Ten story folds now connect streets in the main journey. Continue from the start of an unfinished fold. Open Loose Pages on the cover to revisit the dialogue, play six memory puzzles and view the keepsake. Chapter One is available in Chinese, English and Japanese.
+
+In Cable Tower and Twin Swings, attach Orange to a high ring with Ability. Swing forward, jump in midair to catch the next ring, and use Ability again on the upswing to release. Red can brake by reversing direction during the second half of a dash. Temporary dash trails support teammates. White can fix a rope bridge in place for ten seconds.
 
 Hold Q/E or LB/RB to choose a companion. Open Team tools with F2 to view statistics, undo a move or enable local co-op. Press Start on the second controller to join. The default P2 keys are J/L, I, K, U and O. Remap them under Keyboard → P2.
 
@@ -97,7 +99,9 @@ Saves & Challenges provides random runs, a daily route and route-code entry. Dai
 
 ### Local multiplayer
 
-- Run the same game version on two devices on a trusted LAN. Open Saves & Challenges → LAN Race.
+- Run the same game version on two devices on a trusted LAN. Open Saves & Challenges → Play together.
+- In Six folds, use one screen or join the host by private IPv4 and four-digit room code over TCP 36430. Each player controls one shape. Hold both stamps together, then cross the bridge as a pair. The host runs the simulation and can restart a room. If the guest leaves, the host continues locally with a second controller or keyboard.
+- For a race, select Race on the same page.
 - The host creates a room; the guest enters the host's private IPv4 address and four-digit room code. The game uses UDP 36429.
 - Both players share the route and countdown but control separate teams and solve their own puzzles; the other player appears as a translucent shadow.
 - Picking up a seal sends the other player a guard that reveals hidden bridges and cancels one fall penalty. Offering a guard to one another on the same leg reduces relay time by another two seconds.

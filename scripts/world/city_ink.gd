@@ -212,6 +212,13 @@ func _draw() -> void:
 	if not game.expedition.active and not game.chapter.active:
 		game.well_art.doors(self)
 	var active := game.roster.leader()
+	if active.index==0 and not active.dying and not active.is_on_floor() and game.settings.option("notes"):
+		var center := screen(active.position)
+		var facing := Vector2(active.facing,0)
+		var color := Color(Ink.GOLD if active.wind else PAPER,0.9 if active.dash_ready or active.wind else 0.29)
+		for j in (2 if active.wind and active.dash_ready else 1):
+			var tip := center+facing*(scale_px*0.36+9+j*8)
+			draw_polyline(PackedVector2Array([tip-facing*5+Vector2(0,-5),tip,tip-facing*5+Vector2(0,5)]),color,2,true)
 	if game.devices.footholds.has(active):
 		var saved: Vector3 = game.devices.footholds[active]
 		var pin := screen(saved-Vector3(0,active.def.height_units()*0.5,0))+Vector2(0,17)
@@ -243,6 +250,12 @@ func _draw() -> void:
 				Ink.dash(self,a,b,Color(Ink.GOLD,0.64),2)
 			draw_circle(b,4,Ink.GOLD)
 		else:
+			if game.abilities.anchor.kind=="swing":
+				var normal := (a-b).normalized().orthogonal()
+				draw_line(a+normal*3,b+normal*3,Color("4c2421"),4,true)
+				for i in range(1,8):
+					var tick := a.lerp(b,i*0.125)
+					draw_line(tick-normal*4,tick+normal*4,Ink.GOLD,1.7,true)
 			draw_line(a,b,Color("ff9038"),4 if a.distance_to(b)<(game.abilities.reach()-0.4)*scale_px else 2,true)
 		draw_circle(a,5,Ink.GOLD)
 	if game.settings.option("echo"):
@@ -473,11 +486,16 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				lock.y -= 33
 				draw_line(mid,lock,c,2.5,true)
 			var linked := game.abilities.anchor==item
-			var can_link := item.kind!="gravity" and game.roster.leader().index==5 and not game.abilities.owner and game.abilities.nearest(game.roster.leader(),["rope","swing","knot"],game.abilities.reach())==item
+			var can_link := item.kind!="gravity" and game.roster.leader().index==5 and (not game.abilities.owner or (game.abilities.anchor.kind=="swing" and not game.abilities.owner.is_on_floor())) and game.abilities.target(game.roster.leader(),game.abilities.owner!=null)==item
 			signage(lock,item.kind,c)
 			if linked or item.lit or item.occupants:
 				draw_arc(lock,25,0,TAU,36,Ink.MINT,2,true)
 			if can_link:
+				if item.kind=="swing":
+					var tint := Ink.GOLD if not game.abilities.owner else Ink.MINT
+					var gap := 0.0 if quiet else sin(game.clock*4)*1.8
+					draw_arc(lock,30+gap,-2.6,-0.55,24,tint,3,true)
+					draw_arc(lock,30+gap,0.56,2.59,24,tint,3,true)
 				for side in [-1,1]:
 					var pin := lock+Vector2(side*26,0)
 					draw_polyline(PackedVector2Array([pin+Vector2(side*6,-6),pin,pin+Vector2(side*6,6)]),PAPER,2,true)

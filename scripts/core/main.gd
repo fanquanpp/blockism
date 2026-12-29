@@ -24,6 +24,7 @@ var wells := preload("res://scripts/world/wells.gd").new()
 var follow := preload("res://scripts/core/follow_camera.gd").new()
 var expedition := preload("res://scripts/journey/expedition.gd").new()
 var sound := preload("res://scripts/fx/paper_sound.gd").new()
+var duet := preload("res://scripts/journey/duet.gd").new()
 var helpers := preload("res://scripts/core/companions.gd").new()
 var chapter := preload("res://scripts/journey/first_chapter.gd").new()
 var controls := PlayerInput.new()
@@ -88,6 +89,7 @@ func _ready() -> void:
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 func _exit_tree() -> void:
+	duet.link.close()
 	overlay.wheel.cancel()
 	settings.drain()
 	if I == self:
@@ -112,6 +114,8 @@ func play() -> void:
 		settings.cfg.set_value("wells","legacy",107 if settings.finished() else int(Chapters.data[settings.checkpoint()].rank))
 	var guest: bool = settings.cfg.get_value("wells","guest",false)==true
 	var back: bool = settings.cfg.get_value("resume","back",false)==true
+	var street := int(settings.cfg.get_value("chapter1","street",-1))
+	if street==settings.checkpoint() and chapter.cross(street,true): return
 	enter(settings.checkpoint(),false,back,guest,true)
 	wells.restore()
 	if not wells.inside:
@@ -119,6 +123,8 @@ func play() -> void:
 	Sfx.play("start", -6)
 
 func to_title() -> void:
+	duet.close(self)
+	chapter.dialogue.clear()
 	if overlay.screen=="play":
 		autosave.tick(self,0,true)
 	settings.drain()
@@ -176,9 +182,11 @@ func enter(n: int, seamless: bool, backwards := false, via_well := false, restor
 		camera.position = Vector3(section.position.x + 5.6,2.15,16)
 		camera.reset_physics_interpolation()
 	if expedition.active:
+		chapter.dialogue.clear()
 		music.set_motif("relay")
 		paper.refresh()
 		return
+	chapter.approach(n)
 	if not restoring and settings.cfg.has_section_key("wells","at"):
 		settings.cfg.erase_section_key("wells","at")
 	if wells.guest>=0:
@@ -203,6 +211,9 @@ func enter(n: int, seamless: bool, backwards := false, via_well := false, restor
 	paper.refresh()
 
 func recall() -> void:
+	if duet.active:
+		if not duet.guest: duet.enter(self,duet.index)
+		return
 	overlay.wheel.cancel()
 	if expedition.active:
 		expedition.recalls += 1
@@ -259,6 +270,7 @@ func _physics_process(dt: float) -> void:
 	clock += dt
 	city_time += dt
 	captions.tick(dt)
+	if duet.guest: return
 	for mate in players:
 		mate.run.tick(dt)
 		if not mate.dying:
@@ -286,7 +298,8 @@ func _physics_process(dt: float) -> void:
 		helpers.remember(true)
 	still = still+dt if absf(p.velocity.x)<0.05 and p.is_on_floor() else 0.0
 	if chapter.active:
-		chapter.step(dt)
+		if duet.active: duet.step(self,dt)
+		else: chapter.step(dt)
 		return
 	if wells.update(p):
 		return
@@ -319,7 +332,7 @@ func _physics_process(dt: float) -> void:
 			autosave.begin(self)
 			settings.advance(Chapters.data.size())
 			overlay.open("ending")
-		else:
+		elif not chapter.cross(index):
 			enter(following(index),true)
 
 func _process(dt: float) -> void:
