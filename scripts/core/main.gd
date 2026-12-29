@@ -2,6 +2,13 @@ class_name Main
 extends Node3D
 
 const Chapters = preload("res://scripts/journey/chapters.json")
+# Append only. Save IDs refer to this registry, not the order of scene children.
+const STREET_IDS = preload("res://data/streets.json")
+var streets: Array[CitySection] = []
+
+func street(id: int) -> CitySection:
+	return streets[id]
+
 const SCORE := ["prologue","act1","act2","act3","act4","act5","act6"]
 static var order: Array[int] = []
 
@@ -13,7 +20,8 @@ static func itinerary() -> Array[int]:
 	return order
 
 static func following(n: int) -> int:
-	return itinerary()[int(Chapters.data[n].rank)+1] if n!=33 else -1
+	var rank := int(Chapters.data[n].rank)+1
+	return itinerary()[rank] if rank<itinerary().size() else -1
 
 func era() -> int:
 	return int(Chapters.data[index].get("after",index+1))-1
@@ -42,7 +50,9 @@ var city_time := 0.0
 var still := 0.0
 const Track = preload("res://scripts/ui/caption_track.gd")
 var captions := Track.new()
-var arrival := 0
+var session := preload("res://scripts/core/session_controller.gd").new()
+var arrival: int:
+	get: return session.epoch
 var echo_life: float:
 	get:
 		var life := 0.0
@@ -64,6 +74,13 @@ func _enter_tree() -> void:
 	Ui.init_font()
 
 func _ready() -> void:
+	for key in STREET_IDS.data:
+		var room := city.get_node_or_null(NodePath(key)) as CitySection
+		if not room or room in streets:
+			push_error("Unknown or duplicate street: "+str(key))
+			get_tree().quit(1)
+			return
+		streets.append(room)
 	get_window().title = "方块主义   /   BLOCKISM"
 	get_tree().auto_accept_quit = false
 	get_tree().quit_on_go_back = false
@@ -99,7 +116,7 @@ func title_text() -> String:
 	return Chapters.data[index].title
 
 func story_line(id: int) -> String:
-	var room: CitySection = city.get_child(id)
+	var room: CitySection = street(id)
 	return room.narration if not room.narration.strip_edges().is_empty() else Chapters.data[id].caption
 
 func toast(text: String) -> void:
@@ -128,6 +145,7 @@ func to_title() -> void:
 	if overlay.screen=="play":
 		autosave.tick(self,0,true)
 	settings.drain()
+	session.invalidate(self)
 	running = false
 	helpers.coop = false
 	helpers.reset()
@@ -152,24 +170,12 @@ func frontier() -> int:
 	return index
 
 func reset_room(room: CitySection) -> void:
-	overlay.wheel.cancel()
-	arrival += 1
-	captions.clear()
-	captions.factor = settings.option("reading")
-	overlay.encounter.clear()
-	crossed_seam = false
-	returning = false
-	abilities.reset()
-	devices.reset()
-	clock = 0
-	section = room
-	section.reset()
-	section.mistakes = 0
-	still = 0
+	session.reset_room(self,room)
 
 func enter(n: int, seamless: bool, backwards := false, via_well := false, restoring := false) -> void:
+	if session.changing or n<0 or n>=streets.size() or n>=Chapters.data.size(): return
 	wells.leave()
-	reset_room(city.get_child(n))
+	reset_room(street(n))
 	index = n
 	crossed_seam = seamless and not expedition.active
 	returning = backwards and not expedition.active
@@ -239,7 +245,7 @@ func recall() -> void:
 		settings.save_progress()
 	controls.clear()
 	Sfx.play("recall")
-	arrival += 1
+	session.invalidate(self)
 	helpers.reset()
 	overlay.encounter.clear()
 	toast("同伴已归队")

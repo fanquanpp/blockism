@@ -49,6 +49,15 @@ func soundstage(dt: float, dialogue: bool, wheel: bool, enabled: bool) -> void:
 		depth = move_toward(depth,goal,dt*(2.6 if goal<depth else 0.9))
 		_mix()
 
+var previewing := false
+
+func audition(enabled: bool) -> void:
+	previewing = enabled
+	_mix()
+
+func preview_gain() -> float:
+	return linear_to_db(maxf(0.00001,db_to_linear(BASE_DB)*_volume_scale))
+
 var _out_gain := 0.0
 var _in_gain := 0.0
 var _start_gain := 0.0
@@ -180,6 +189,6 @@ func _process(delta: float) -> void:
 
 
 func _mix() -> void:
-	var master := db_to_linear(BASE_DB) * _volume_scale * depth
+	var master := 0.0 if previewing else db_to_linear(BASE_DB) * _volume_scale * depth
 	_player.volume_linear = master * _in_gain
 	_outgoing.volume_linear = master * _out_gain * maxf(0.0, cos(_elapsed / _length * PI * 0.5))

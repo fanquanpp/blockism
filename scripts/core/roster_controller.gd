@@ -16,6 +16,14 @@ func member(id: int) -> Player:
 func leader() -> Player:
 	return players[active_slot] if not players.is_empty() else null
 
+# Only the roster writes the controlled slot, including silent restores.
+func assign_leader(id: int) -> bool:
+	var target := member(id)
+	if not target: return false
+	active_slot = players.find(target)
+	for p in players: p.is_active = p==target
+	return true
+
 func switch_to(slot: int) -> void:
 	if Main.I.duet.active: return
 	if slot not in slots or players.is_empty():
@@ -32,8 +40,7 @@ func switch_to(slot: int) -> void:
 		Main.I.expedition.used[next.index] = true
 	old.release_control()
 	Main.I.controls.handoff(true)
-	next.is_active = true
-	active_slot = players.find(next)
+	assign_leader(next.index)
 	# Preserve simultaneous jump or ability presses for the incoming body.
 	for action in ["slot0","slot1","slot2","slot3","slot4","slot5","next","prev","flip"]:
 		Main.I.controls.taps.erase(action)
@@ -52,6 +59,11 @@ func rotate(step: int) -> void:
 			return
 
 func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool, exit_x := 0.0) -> void:
+	if ids.is_empty(): return
+	var seen := 0
+	for id in ids:
+		if id<0 or id>=Geometries.PATHS.size() or (seen & (1<<id))!=0: return
+		seen |= 1<<id
 	slots = ids.duplicate()
 	slots.sort()
 	var front := leader() if carry_lead else null
@@ -86,8 +98,7 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool, exit_x := 
 		p.recall_to(spot)
 		p.velocity.x = speed
 		players.append(p)
-	for p in players:
-		p.is_active = p == leader()
+	assign_leader(ids[active_slot])
 
 func clear_team() -> void:
 	for p in players:

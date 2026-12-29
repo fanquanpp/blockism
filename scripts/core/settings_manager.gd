@@ -28,6 +28,7 @@ const KEY_PAGES := [
 	["prev","next","slot0","slot1","slot2","slot3","slot4","slot5"],
 	["alt_left","alt_right","alt_jump","alt_up","alt_next","hint_bridge","hint_echo","toggle_fullscreen"],
 	["undo","solo","record","restore","assist","advice","help","atlas"],
+	["quick_tools","use_port","soundtrack"],
 	["p2_left","p2_right","p2_jump","p2_skill","p2_next","p2_sprint"]
 ]
 const KEY_DEFAULTS := {
@@ -37,7 +38,8 @@ const KEY_DEFAULTS := {
 	"alt_left":KEY_LEFT,"alt_right":KEY_RIGHT,"alt_jump":KEY_W,"alt_up":KEY_UP,"alt_next":KEY_TAB,
 	"hint_bridge":KEY_H,"hint_echo":KEY_G,"toggle_fullscreen":KEY_F11,
 	"undo":KEY_Z,"solo":KEY_X,"record":KEY_F5,"restore":KEY_F9,"assist":KEY_F2,"advice":KEY_C,"help":KEY_F1,"atlas":KEY_M,
-	"p2_left":KEY_J,"p2_right":KEY_L,"p2_jump":KEY_I,"p2_skill":KEY_K,"p2_next":KEY_U,"p2_sprint":KEY_O
+	"p2_left":KEY_J,"p2_right":KEY_L,"p2_jump":KEY_I,"p2_skill":KEY_K,"p2_next":KEY_U,"p2_sprint":KEY_O,
+	"quick_tools":KEY_F3,"use_port":KEY_S,"soundtrack":KEY_F4
 }
 const ALIASES := {"alt_left":"left","alt_right":"right","alt_jump":"jump","alt_up":"jump","alt_next":"next"}
 var unfocused := false
@@ -213,8 +215,14 @@ func apply(key := "") -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree and key in ["","quality"]:
 		var quality: int = option("quality")
-		tree.root.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
-		tree.root.scaling_3d_scale = 0.8 if quality==0 else 1.0
+		var mobile := OS.has_feature("mobile")
+		var window := tree.root
+		if mobile:
+			# Bound both canvas and 3D fill cost on high-density phones.
+			# Logical coordinates stay at 720 high in all three presets.
+			window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if quality<2 else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+		window.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][maxi(0,quality-int(mobile))]
+		window.scaling_3d_scale = 0.8 if quality==0 else 1.0
 	if not OS.has_feature("pc"):
 		return
 	if key in ["","vsync"]:

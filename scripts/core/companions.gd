@@ -146,7 +146,7 @@ func remember(manual := false) -> void:
 		return
 	var a := game.abilities
 	var snap := { "room":game.arrival, "time":game.clock, "circuits":game.section.circuits.duplicate(),
-		"lead":game.roster.active_slot, "partner":partner, "bodies":{}, "parts":{}, "trails":[],
+		"lead":game.roster.leader().index, "partner":partner.index if partner else -1, "bodies":{}, "parts":{}, "trails":[],
 		"devices":capture(game.devices,DEVICE), "skills":capture(a,["owner","anchor","radius","glide","chorus","still_water","fading","shadow_dash","violet_path"]),
 		"line":a.line!=null, "extra":game.chapter.snapshot() }
 	for p in game.players:
@@ -162,9 +162,18 @@ func remember(manual := false) -> void:
 	else:
 		undo = snap
 
+func valid_snapshot(snap: Dictionary) -> bool:
+	if snap.get("room",-1)!=game.arrival or not game.roster.member(snap.lead): return false
+	if snap.bodies.size()!=game.players.size() or snap.parts.size()!=game.section.pieces.size(): return false
+	for p in game.players:
+		if not snap.bodies.has(p): return false
+	for part in game.section.pieces:
+		if not snap.parts.has(part): return false
+	return true
+
 func restore(manual := false) -> void:
 	var snap := checkpoint if manual else undo
-	if not available() or snap.get("room",-1)!=game.arrival:
+	if not available() or not valid_snapshot(snap):
 		game.toast("本段还没有记录")
 		return
 	var a := game.abilities
@@ -172,14 +181,13 @@ func restore(manual := false) -> void:
 	note("restore" if manual else "undo")
 	game.clock = snap.time
 	game.section.circuits = snap.circuits.duplicate()
-	game.roster.active_slot = snap.lead
-	partner = snap.partner if coop else null
+	game.roster.assign_leader(snap.lead)
+	partner = game.roster.member(snap.partner) if coop else null
 	if coop and not partner:
 		cycle()
 	for p in game.players:
 		p.recall_to(snap.bodies[p].position)
 		apply(p,snap.bodies[p])
-		p.is_active = p==game.roster.leader()
 		p.reset_physics_interpolation()
 	for part in game.section.pieces:
 		apply(part,snap.parts[part][0])

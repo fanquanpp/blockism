@@ -85,7 +85,7 @@ func setup(owner_game: Main) -> void:
 		var n = pref.get_value("paper","last",0)
 		if n is int and n in [1,2]:
 			use_slot(n,false)
-	for s in game.city.get_children():
+	for s in game.streets:
 		original.append(s.position)
 
 func slot_file(i: int) -> String:
@@ -270,10 +270,10 @@ func launch(number: int, race := false) -> void:
 	if not race:
 		ghost.load_best(game.settings.path,course,course==daily())
 	var x := 0.0
-	for s in game.city.get_children():
-		s.position.x = -5000.0-original[s.get_index()].x
+	for i in game.streets.size():
+		game.street(i).position.x = -5000.0-original[i].x
 	for id in route:
-		var strip: CitySection = game.city.get_child(id)
+		var strip: CitySection = game.street(id)
 		strip.position.x = x
 		strip.reset()
 		x+=strip.length
@@ -291,8 +291,8 @@ func restore() -> void:
 	if active:
 		queue_redraw()
 		for i in original.size():
-			game.city.get_child(i).position = original[i]
-			game.city.get_child(i).reset()
+			game.street(i).position = original[i]
+			game.street(i).reset()
 		game.paper.current_act = -1
 		active = false
 	link.close()
@@ -468,7 +468,7 @@ func advance() -> void:
 		var pool := [1,6,8,9,10,11]
 		var extra := []
 		for n in route.slice(cursor+1):
-			var future: CitySection = game.city.get_child(n)
+			var future: CitySection = game.street(n)
 			for id in future.cast:
 				match id:
 					0:

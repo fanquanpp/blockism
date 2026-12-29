@@ -23,6 +23,27 @@ var game: Main
 var hub := -1
 var rooms := {}
 var port := -1
+var intent := -1
+var intent_owner := -1
+var intent_until := -1.0
+
+func cancel_request() -> void:
+	intent = -1
+	intent_owner = -1
+	intent_until = -1
+	port = -1
+
+func point(stop: int) -> Vector2:
+	return window_at if stop==WINDOW else landing(district(),stop)
+
+func request(stop := -1) -> void:
+	if not game.session.can_use_port(game) or game.overlay.screen!="play": return
+	var actor := game.roster.leader()
+	if not actor or actor.dying: return
+	intent = port if stop<0 else stop
+	intent_owner = actor.index
+	intent_until = game.city_time+0.24
+
 var window := []
 var window_at := Vector2.ZERO
 var guest := -1
@@ -77,7 +98,7 @@ func floor_id(n: int, level: int) -> int:
 	return Main.itinerary()[n*6+level]
 
 func floor_name(n: int, level: int) -> String:
-	var room: CitySection = game.city.get_child(floor_id(n,level))
+	var room: CitySection = game.street(floor_id(n,level))
 	return room.landmark
 
 func reached(rank: int) -> bool:
@@ -225,7 +246,7 @@ func leave() -> void:
 	window = []
 	guest = -1
 	hub = -1
-	port = -1
+	cancel_request()
 
 func restore() -> void:
 	var place = game.settings.cfg.get_value("wells","at",false)
@@ -233,6 +254,7 @@ func restore() -> void:
 		arrive(place.x,place.y)
 
 func arrive(n: int, stop: int) -> void:
+	if n<0 or n>=NAMES.size() or stop<0 or stop>PREV or game.session.changing: return
 	var room: CitySection = rooms[n] if rooms.has(n) else build(n)
 	var route := link(n)
 	var role: int = route[2]
@@ -278,6 +300,7 @@ func arrive(n: int, stop: int) -> void:
 func update(p: Player) -> bool:
 	port = -1
 	var use := game.controls.take("passage")
+	if intent_owner!=p.index or game.city_time>intent_until: intent_owner = -1
 	if game.expedition.active:
 		return false
 	if inside:
@@ -289,18 +312,18 @@ func update(p: Player) -> bool:
 		return false
 	var delta := p.position-game.section.position
 	var foot := Vector2(delta.x,delta.y-p.def.height_units()/2)
-	if inside:
-		for i in 9:
-			if (i==NEXT and hub==17) or (i==PREV and hub==0):
-				continue
-			var d := foot-landing(hub,i)
-			if absf(d.x)<1.0 and absf(d.y)<0.09:
-				port = i
-				break
-	elif not window.is_empty() and absf(foot.x-window_at.x)<0.87 and absf(foot.y-window_at.y)<0.09:
-		port = WINDOW
-	elif absf(foot.x-STREET_X)<1.0 and absf(foot.y)<0.09:
-		port = STREET
+	# Select the nearest landing at this height. A captured touch can never
+	# turn into a different exit when two enlarged entry areas overlap.
+	var nearest := 1.65 if inside else 1.52
+	for i in range(0 if inside else STREET,9 if inside else (WINDOW if window.is_empty() else WINDOW+1)):
+		if (i==NEXT and hub==NAMES.size()-1) or (i==PREV and hub==0): continue
+		var d := foot-point(i)
+		if absf(d.y)<=0.18 and absf(d.x)<nearest:
+			nearest = absf(d.x)
+			port = i
+	if intent_owner>=0 and port>=0 and (intent<0 or intent==port):
+		use = true
+		intent_owner = -1
 	if not use or port<0:
 		return false
 	if port==WINDOW:
@@ -333,7 +356,7 @@ func update(p: Player) -> bool:
 func block_reason(n: int, stop: int) -> String:
 	if stop==WINDOW:
 		if game.index!=window[0]:
-			var source: CitySection = game.city.get_child(window[0])
+			var source: CitySection = game.street(window[0])
 			return "从"+source.landmark+"上方打开"
 		var who := Geometries.get_def(window[3]).name
 		if not met(window[3]):
@@ -355,7 +378,7 @@ func block_reason(n: int, stop: int) -> String:
 
 func label(n: int, stop: int) -> String:
 	if stop==WINDOW:
-		var target: CitySection = game.city.get_child(other_end(window,game.index))
+		var target: CitySection = game.street(other_end(window,game.index))
 		return "天窗  ·  "+target.landmark
 	if stop==STREET:
 		return "下井  ·  "+NAMES[n]+"  ·  "+str(int(Main.Chapters.data[game.index].rank)%6+1)+" 层"

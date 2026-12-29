@@ -48,9 +48,7 @@ func enter(g: Main, n: int) -> void:
 	g.overlay.pair_deck.clear()
 	if link.host and not local: link.epoch = (link.epoch+1)&0xffff
 	g.chapter.build()
-	g.roster.active_slot = 1 if guest else 0
-	for p in g.players:
-		p.is_active = p==g.roster.leader()
+	g.roster.assign_leader(g.players[1 if guest else 0].index)
 	g.helpers.partner = g.players[0 if guest else 1]
 	g.follow.reset()
 

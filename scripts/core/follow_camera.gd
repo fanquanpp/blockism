@@ -29,8 +29,8 @@ func limits(g: Main, half: float) -> Vector2:
 		var edge := minf(half-0.75,g.section.length/2)
 		return Vector2(g.section.position.x+edge,g.section.position.x+g.section.length-edge)
 	var route: Array = g.expedition.route if g.expedition.active else Main.itinerary()
-	var first: CitySection = g.city.get_child(route.front())
-	var last: CitySection = g.city.get_child(route.back())
+	var first: CitySection = g.street(route.front())
+	var last: CitySection = g.street(route.back())
 	# Leave a bleed for the printed entrance and exit on ultra-wide screens.
 	var inset := maxf(3.5,half-3.4)
 	var lo := first.position.x+inset

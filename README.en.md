@@ -74,6 +74,8 @@ Install export templates matching your editor version. For Windows and Android e
 
 ## Controls
 
+During exploration, press F3 or tap the folded page at the top right for quick tools. On a controller, press Start, then Y. F4 opens the music library. Browse nine tracks, tap the timeline to seek and leave to restore the previous score. Near a shaft, tap its gate or press S to enter. All three keyboard shortcuts can be rebound.
+
 | Action | Keyboard default | Gamepad default | Landscape touch |
 | --- | --- | --- | --- |
 | Move | A/D or Left/Right | Left stick or D-pad | Horizontal stick |
@@ -90,7 +92,7 @@ Install export templates matching your editor version. For Windows and Android e
 | Recenter atlas | R | Y | Find my shaft |
 
 - Swap ten gameplay bindings in Gamepad mapping. Auto-run is independent for keyboard, controller and touch. Adjust pointer size and timeout in display settings.
-- The atlas tracks visited floors and shortcuts. The room plan shows platforms, companions and devices in your current section. Press B on the keyboard at an entrance for one of four illustrated passage guides. Stand by the downward arrow beneath the pulley and press Enter, Down or D-pad Down, or tap the prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
+- The atlas tracks visited floors and shortcuts. The room plan shows platforms, companions and devices in your current section. Press B on the keyboard at an entrance for one of four illustrated passage guides. Stand by the downward arrow beneath the pulley and press S, Enter, Down or D-pad Down, or tap the gate or prompt. Each of the 18 wells connects six sections. Climb the central platforms or drop down the sides. Recall in a well returns to the last street.
 - Open 17 shortcuts from floor 5 of the later well to floor 3 of the previous one. Use recruited companions to unlock nine side passages. Return to earlier sections through a well to bring the indicated guest and open eight rooftop connections from above. Open routes persist per save slot.
 - Walk left through the mint arch at a campaign entrance to return to the previous exit. Fold gates also work in reverse. Recall resets the puzzle at the entrance. The pause menu lets you return to the furthest section you have visited. Challenge routes keep their original order.
 - Device colors identify the companion involved. Look for individual badges on shared doors and follow the overhead seal indicator to find optional upper paths.

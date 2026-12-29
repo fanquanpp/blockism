@@ -8,6 +8,7 @@ func begin(g: Main) -> void:
 	if cfg.has_section("resume"):
 		cfg.erase_section("resume")
 	if g.returning:
+		cfg.set_value("resume","street",Main.STREET_IDS.data[g.index])
 		cfg.set_value("resume","back",true)
 
 func stable(g: Main, p: Player, slab: CityPiece, pos: Vector3) -> bool:
@@ -70,11 +71,14 @@ func tick(g: Main, dt: float, force := false) -> void:
 					changed = true
 				break
 	if changed:
+		cfg.set_value("resume","street",Main.STREET_IDS.data[g.index])
 		g.settings.save_progress()
 		cooldown = 0.85
 
 func restore(g: Main) -> void:
 	var cfg := g.settings.cfg
+	var key: String = Main.STREET_IDS.data[g.index]
+	if cfg.get_value("resume","street",key)!=key: return
 	var seals = cfg.get_value("resume","seals",PackedStringArray())
 	if seals is PackedStringArray and not g.returning:
 		for item in g.section.pieces:
@@ -101,9 +105,7 @@ func restore(g: Main) -> void:
 			continue
 		var at := slab.global_position+Vector3(offset,p.def.height_units()*0.5+0.018,Player.PLANE_Z)
 		if stable(g,p,slab,at):
-			g.roster.leader().is_active = false
-			g.roster.active_slot = g.players.find(p)
-			p.is_active = true
+			g.roster.assign_leader(role)
 			p.recall_to(at)
 			g.devices.footholds[p] = at
 			g.follow.reset()

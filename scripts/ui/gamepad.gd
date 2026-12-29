@@ -143,6 +143,9 @@ func hints(ui) -> void:
 				marks.defaults = "Y"
 		"ending":
 			marks["travel" if ui.focus else "title"] = "A"
+		"quick":
+			marks[ui.quick.entries(ui.game)[ui.focus]] = "A"
+			marks.back = "B"
 		"travel","atlas":
 			marks["travel_go" if ui.travel.detail else "city_open"] = "A"
 			marks.travel_back = "B"
@@ -155,8 +158,9 @@ func hints(ui) -> void:
 			if book.focus>=0 and book.focus<book.controls.size():
 				marks["xp_"+book.controls[book.focus]] = "A"
 		"book":
-			marks["tab"+str(posmod(ui.guide.tab-1,4))] = "LB"
-			marks["tab"+str(posmod(ui.guide.tab+1,4))] = "RB"
+			marks["tab"+str(posmod(ui.guide.tab-1,FieldGuide.HEADINGS.size()))] = "LB"
+			marks["tab"+str(posmod(ui.guide.tab+1,FieldGuide.HEADINGS.size()))] = "RB"
+			if ui.guide.tab==4: marks.music_toggle = "A"
 			if ui.guide.tab==3:
 				marks["gallery" if ui.collection.action==0 else "apply_"+str(ui.collection.action-1)] = "A"
 		"gallery":

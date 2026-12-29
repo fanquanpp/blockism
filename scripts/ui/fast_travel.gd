@@ -25,7 +25,7 @@ var daylight := 0.0
 var sky_mode := -1
 
 func allowed(g: Main) -> bool:
-	return g.running and not g.chapter.active and not g.duet.active and not g.expedition.active and not g.wells.inside
+	return g.session.can_travel(g)
 
 func begin(ui, atlas := false, rank := -1) -> void:
 	var g: Main = ui.game
@@ -145,11 +145,11 @@ func key(ui,k: int) -> void:
 	if k in [KEY_F,KEY_TAB] and source not in ["book","ending"]:
 		trigger(ui,"room")
 		return
+	if k==KEY_R and not ui.game.expedition.active and source not in ["book","ending"]:
+		trigger(ui,"locate")
+		return
 	if ui.room_view:
 		if k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]: back(ui)
-		return
-	if k==KEY_R and source not in ["book","ending"]:
-		trigger(ui,"locate")
 		return
 	if k in [KEY_Q,KEY_PAGEUP,KEY_E,KEY_PAGEDOWN]:
 		turn(ui,-1 if k in [KEY_Q,KEY_PAGEUP] else 1)
@@ -186,7 +186,7 @@ func art(i: int):
 func draw(ui) -> void:
 	if blueprint:
 		ui.paper_header("分区图纸","PAPER CITY   /   %03d"%(cursor+1))
-		preload("res://scripts/art/room_plan.gd").draw(ui,ui.game,ui.game.city.get_child(Main.itinerary()[cursor]))
+		preload("res://scripts/art/room_plan.gd").draw(ui,ui.game,ui.game.street(Main.itinerary()[cursor]))
 		return
 	if ui.room_view or shafts:
 		ui.game.well_art.atlas(ui)
@@ -245,7 +245,7 @@ func draw(ui) -> void:
 		Ink.text(ui,Vector2(left,foot+18),"选择纸城，展开分区",20,Ink.MUTED,false,420)
 		City.link(ui,Rect2(right-270,foot-26,270,65),"展开纸城","city_open",tint,true)
 		return
-	var room: CitySection = ui.game.city.get_child(Main.itinerary()[cursor])
+	var room: CitySection = ui.game.street(Main.itinerary()[cursor])
 	var seen := Main.itinerary()[cursor] in stops
 	var x := left+328
 	var w := right-x

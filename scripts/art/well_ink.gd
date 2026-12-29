@@ -94,7 +94,7 @@ func hud(ui) -> void:
 	var v: Rect2 = ui.bounds
 	var x := v.get_center().x
 	if net.port>=0:
-		var key := "点按" if ui.touch() else ("方向键下" if ui.pad else "Enter")
+		var key := "点按" if ui.touch() else ("方向键下" if ui.pad else game.settings.binding("use_port")+" / Enter")
 		var label := net.label(n,net.port)
 		var enabled := net.window_ready() if net.port==Well.WINDOW else (net.port==Well.STREET or net.available(n,net.port))
 		if not enabled:
@@ -103,13 +103,20 @@ func hud(ui) -> void:
 		var text := key+"   /   "+label
 		var px := roundi(19*game.settings.option("text_scale"))
 		var width := clampf(Ui.HEAD.get_string_size(Ui.Lang.text(text),HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+68,290,v.size.x-160)
-		var box := Rect2(x-width/2,v.position.y+80-9*(1-show),width,48)
+		var box := Rect2(x-width/2,v.position.y+86-6*(1-show),width,64 if ui.touch() else 50)
 		var tint := Color(Color(Art.STOCK[game.paper.current_act]).lerp(W,0.6) if enabled else DIM,show)
-		ui.draw_rect(box,Color(D,0.96*show))
-		ui.draw_rect(box,tint,false,1.5)
-		PrintArt.face(ui,[box.position.x,box.position.y,box.position.x+19,box.position.y,box.position.x,box.position.y+19],tint)
-		Ink.center(ui,box.get_center(),text,px,tint,true,width-32)
-		ui.register(box,"passage")
+		ui.facet(box,Color(D,0.96),enabled)
+		var tip := box.position+Vector2(26,box.size.y*0.5)
+		for j in 2:
+			var a := tip+Vector2(0,j*10-8)
+			ui.draw_colored_polygon([a-Vector2(10,0),a+Vector2(10,0),a+Vector2(0,7)],tint)
+		Ink.center(ui,box.get_center()+Vector2(12,0),text,px,tint,true,width-60)
+		ui.register(box.grow(7),"passage")
+		var stop := net.point(net.port)
+		var foot: Vector2 = game.paper.screen(game.section.position+Vector3(stop.x,stop.y,0))
+		var unit: float = game.paper.scale_px
+		var door := Rect2(foot-Vector2(unit,unit*2.1),Vector2(unit*2,unit*2.32))
+		ui.register(door.intersection(v),"portal_"+str(net.port))
 	if net.inside:
 		var dx := game.roster.leader().position.x-game.section.position.x
 		var text := "%s   /   %02d"%[Well.NAMES[n],n+1]
@@ -239,7 +246,7 @@ func details(ui, game: Main, pick: int, other: int, role: int, paired: bool) -> 
 		if not window.is_empty():
 			var dest := net.other_end(window,id)
 			var opened := net.connected(net.window_key(window))
-			var target: CitySection = game.city.get_child(dest)
+			var target: CitySection = game.street(dest)
 			var name := target.landmark if opened or net.reached(Main.Chapters.data[dest].rank) else "天窗"
 			if net.met(window[3]):
 				Ink.actor(ui,window[3],Vector2(1036,y-6),21)

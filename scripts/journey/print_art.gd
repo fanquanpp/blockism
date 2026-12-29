@@ -63,24 +63,24 @@ const PERIODS := [1824.0,1584.0,1572.0,1968.0,2310.0]
 static func scenery(g: Node2D, layer: int, act_id: int) -> void:
 	var ink := Color(TINT[act_id])
 	var sky := DARK.lerp(ink,0.055)
-	if layer==1:
-		Horizon.city(g,act_id,ink,sky,g.get_parent().get_meta("skyline_state",1037),PERIODS[layer])
-		return
-	if layer==4:
-		Horizon.foreground(g,act_id,ink,PERIODS[layer])
-		return
-	for i in range(-1,2):
-		g.draw_set_transform(Vector2(i*PERIODS[layer],0))
-		match layer:
-			0: Horizon.distant_city(g,ink,sky,act_id)
-			2:
-				if act_id==4:
-					Horizon.crossing(g,ink,sky,act_id)
-				else:
-					Horizon.viaduct(g,ink,sky)
-			3: Horizon.works(g,ink,sky,act_id)
-	g.draw_set_transform(Vector2.ZERO)
-
+	var mesh := preload("res://scripts/art/skyline_mesh.gd").new()
+	match layer:
+		0: Horizon.distant_city(mesh,ink,sky,act_id)
+		1:
+			var rng := RandomNumberGenerator.new()
+			rng.state = g.get_parent().get_meta("skyline_state",1037)
+			if act_id==2: Horizon.inverted(mesh,rng,ink,sky)
+			if act_id in [3,5,6]: Horizon.folded(mesh,rng,ink,sky,act_id)
+			else: Horizon.skyline(mesh,rng,ink,sky,act_id)
+		2:
+			if act_id==4: Horizon.crossing(mesh,ink,sky,act_id)
+			else: Horizon.viaduct(mesh,ink,sky)
+		3: Horizon.works(mesh,ink,sky,act_id)
+		4:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 2493+act_id*97
+			Horizon.roofs(mesh,rng,ink)
+	mesh.submit(g,PERIODS[layer])
 
 static func slab(g: Node2D, r: Rect2, accent := BLUE, left := false, right := false) -> void:
 	var x := r.position.x
@@ -131,7 +131,7 @@ static func slab(g: Node2D, r: Rect2, accent := BLUE, left := false, right := fa
 	band(g,Vector2(x,y+0.75),Vector2(end,y+0.75),1.5,PAPER)
 
 
-static func face(g: Node2D, pts: Array, c: Color) -> void:
+static func face(g, pts: Array, c: Color) -> void:
 	var polygon := PackedVector2Array()
 	for i in range(0, pts.size(), 2):
 		polygon.append(Vector2(pts[i], pts[i + 1]))

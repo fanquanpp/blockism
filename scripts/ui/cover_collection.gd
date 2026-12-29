@@ -55,7 +55,7 @@ func refresh(g: Main) -> void:
 		var act := PrintArt.act(id)
 		if act not in available and (act!=6 or complete):
 			available.append(act)
-		var room: CitySection = g.city.get_child(id)
+		var room: CitySection = g.street(id)
 		for piece in room.pieces:
 			if not known.has(piece.kind):
 				known[piece.kind] = room.landmark

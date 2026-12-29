@@ -79,6 +79,10 @@ Choose **Saves & Challenges → Play together**. Join a trusted local network or
 
 ## 快速上手 · Quick start
 
+主线中按 F3 或点右上角的折页，打开快捷工具。手柄先按 Start 暂停，再按 Y。按 F4 可直达音乐图鉴，试听九首原声、切曲或点进度条跳转。离开图鉴会恢复原来的配乐。靠近井口时，可直接点井门，或按 S 通行。三个快捷键均可在设置中改绑。
+
+During exploration, press F3 or tap the folded page at the top right for quick tools. On a controller, press Start, then Y. F4 opens the music library. Browse nine tracks, tap the timeline to seek and leave to restore the previous score. Near a shaft, tap its gate or press S to enter. All three keyboard shortcuts can be rebound.
+
 橙系住摆环后向前荡，空中按跳跃换到下一环，按能力松手。红横冲时反向输入可急停，留下的纸路供同伴落脚。
 
 Swing with Orange. Jump midair to transfer to the next ring, then release with Ability. Reverse direction during Red’s burst to brake. The temporary trail supports teammates.

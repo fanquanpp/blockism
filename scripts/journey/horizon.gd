@@ -4,7 +4,7 @@ const NIGHT := Color("14171e")
 
 
 # A repeat is made of complete bays, so its two edges meet even at the wrap.
-static func distant_city(g: Node2D, ink: Color, sky: Color, act: int) -> void:
+static func distant_city(g, ink: Color, sky: Color, act: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 381+act*59
 	var haze := sky.lerp(ink,0.23).lerp(Color("dac8be"),0.09)
@@ -22,7 +22,7 @@ static func distant_city(g: Node2D, ink: Color, sky: Color, act: int) -> void:
 		elif i%3==1:
 			PrintArt.face(g,[x,y,x+w,y-25,x+w,y],tint)
 
-static func skyline(g: Node2D, rng: RandomNumberGenerator, ink: Color, sky: Color, act: int) -> void:
+static func skyline(g, rng: RandomNumberGenerator, ink: Color, sky: Color, act: int) -> void:
 	for i in 24:
 		var x := i*66-152
 		var w := rng.randi_range(46,65)
@@ -41,7 +41,7 @@ static func skyline(g: Node2D, rng: RandomNumberGenerator, ink: Color, sky: Colo
 				g.draw_rect(Rect2(x+11,y+9+j*12,3,4),c)
 
 # Sawtooth print halls and tall folded stair towers share a recessed window grid.
-static func works(g: Node2D, ink: Color, sky: Color, act: int) -> void:
+static func works(g, ink: Color, sky: Color, act: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 749+act*13
 	for i in 12:
@@ -94,7 +94,7 @@ static func works(g: Node2D, ink: Color, sky: Color, act: int) -> void:
 						var pane := ink.lerp(Color("ffe1ad"),0.32)
 						g.draw_rect(Rect2(x+10+col*w*0.105,y+13+row*22,w*0.073,8),Color(pane,rng.randf_range(0.18,0.48)))
 
-static func viaduct(g: Node2D, ink: Color, sky: Color) -> void:
+static func viaduct(g, ink: Color, sky: Color) -> void:
 	var steel := sky.lerp(ink,0.035)
 	for i in 6:
 		var x := -146+i*262
@@ -205,30 +205,7 @@ static func distant(
 			g.draw_line(Vector2(0, 18), Vector2(0, 108), Color(ink, 0.23), 2)
 		g.draw_set_transform(Vector2.ZERO)
 
-# The same silhouettes repeat at a fixed world spacing. Three copies cover
-# both sides of the wrapped origin even in landscape ultra-wide mode.
-static func city(g: Node2D, act: int, ink: Color, sky: Color, state: int, period: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	for tile in range(-1,2):
-		g.draw_set_transform(Vector2(tile*period,0))
-		rng.state = state
-		if act==2:
-			inverted(g,rng,ink,sky)
-		if act in [3,5,6]:
-			folded(g,rng,ink,sky,act)
-		else:
-			skyline(g,rng,ink,sky,act)
-	g.draw_set_transform(Vector2.ZERO)
-
-static func foreground(g: Node2D, act: int, ink: Color, period: float) -> void:
-	for tile in range(-1,2):
-		g.draw_set_transform(Vector2(tile*period,0))
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 2493+act*97
-		roofs(g,rng,ink)
-	g.draw_set_transform(Vector2.ZERO)
-
-static func roofs(g: Node2D, rng: RandomNumberGenerator, ink: Color) -> void:
+static func roofs(g, rng: RandomNumberGenerator, ink: Color) -> void:
 	for layer in 2:
 		var x := -487.0
 		while x<1860:

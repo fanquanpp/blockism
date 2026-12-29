@@ -1,7 +1,7 @@
 class_name FieldGuide
 extends RefCounted
 const Story = preload("res://scripts/journey/story.gd")
-const HEADINGS := ["同行者","机关与地形","沿途手记","背景图鉴"]
+const HEADINGS := ["同行者","机关与地形","沿途手记","背景图鉴","音乐图鉴"]
 const CREW := [
 	["起跳后再跳一次，贴墙按住跳跃向上爬。轻点能力沿输入方向横冲，空中也能用，落地恢复。自动疾跑可在设置中调整。","站在黄的头顶再起跳，越过高墙。遇到火线时，从上方冲刺点火，让橙接力。"],
 	["按住跳跃落地会弹得更高。站稳后按住能力一秒进入待命，再按一次就能取消。","同伴在头顶起跳可达两倍高度。待命时，落到头顶就会触发三倍顶弹，随后黄会隐没三秒。"],
@@ -62,7 +62,7 @@ const SWATCHES := ["f85439","ffcd47","5eaffd","c29afe","e8dbba","ff8c42","babdc7
 const ACTIONS := ["二段跳","顶弹","倒转","隐没","描边","摆荡"]
 var tab := 0
 var page := 0
-var last := [0,0,0,0]
+var last := [0,0,0,0,0]
 var previous_index := -1
 var last_time := 0.0
 var play_time := 0.0
@@ -78,7 +78,7 @@ func route_page(key: String) -> void:
 			return
 
 func count() -> int:
-	return [Geometries.ALL.size()+1,PAGES.size(),Main.itinerary().size(),PrintArt.ACT.size()][tab]
+	return [Geometries.ALL.size()+1,PAGES.size(),Main.itinerary().size(),PrintArt.ACT.size(),Ambience.MOTIFS.size()][tab]
 
 func toggle() -> void:
 	if SettingsManager.reduced_motion:
@@ -128,7 +128,10 @@ func discovered(g: Main, i: int) -> bool:
 func draw(g) -> void:
 	g.paper_header("旅程图鉴","FIELD   NOTES")
 	for i in HEADINGS.size():
-		City.link(g,Rect2(315+i*181,41,169,65),HEADINGS[i],"tab"+str(i),Ink.PAPER,i==tab)
+		City.link(g,Rect2(303+i*148,41,145,65),HEADINGS[i],"tab"+str(i),Ink.PAPER,i==tab)
+	if tab==4:
+		g.music_book.draw(g)
+		return
 	if tab==3:
 		g.collection.draw(g)
 		return
@@ -245,7 +248,7 @@ func draw(g) -> void:
 		first = g.game.story_line(memory) if seen else "再往前走，纸上的字会慢慢浮现。"
 		second = (Story.MARGIN[memory] if memory<34 else Main.Chapters.data[memory].margin) if marked else "找到此处的刻印后，另一行字会显现。"
 		stat = "已拾取 %d / %d 枚刻印" % [SettingsManager.Save.count(data,"marks"),count()]
-		label = g.game.city.get_child(memory).landmark if seen else "未抵达"
+		label = g.game.street(memory).landmark if seen else "未抵达"
 	var shift := Vector2(0,roundf((1-rise)*9))
 	var frame := Rect2(Vector2(402,151)+shift,Vector2(808,424))
 	Atlas.binding(g,frame,badge,tab,page)
@@ -259,7 +262,7 @@ func draw(g) -> void:
 	elif tab==1:
 		FieldDiagram.draw(g,key,center,play_time)
 	else:
-		Atlas.memory(g,center,g.game.city.get_child(memory),play_time,badge,seen,data.has_section_key("marks",str(memory)))
+		Atlas.memory(g,center,g.game.street(memory),play_time,badge,seen,data.has_section_key("marks",str(memory)))
 	Ink.text(g,origin+Vector2(25,39),label,18,ink,true,206)
 	Ink.text(g,origin+Vector2(240,37),"FIG.   %02d" % (page+1),15,Color(ink,0.78),false,133,HORIZONTAL_ALIGNMENT_RIGHT)
 	Ink.center(g,origin+Vector2(196,339),stat,16,ink,false,360)

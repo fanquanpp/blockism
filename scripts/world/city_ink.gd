@@ -148,7 +148,7 @@ func _draw() -> void:
 			for id in near:
 				if id<34:
 					continue
-				var strip: CitySection = game.city.get_child(id)
+				var strip: CitySection = game.street(id)
 				for j in 3:
 					if j==1 and quality==1:
 						continue
@@ -192,7 +192,7 @@ func _draw() -> void:
 		near = [game.index]
 		game.chapter.draw_room(self)
 	for idx in near:
-		var strip: CitySection = game.section if game.wells.inside or game.chapter.active else game.city.get_child(idx)
+		var strip: CitySection = game.section if game.wells.inside or game.chapter.active else game.street(idx)
 		for zone in strip.zones:
 			if zone.kind in ["grey","veil"]:
 				Regions.draw(self,zone,game.roster.leader(),screen(zone.global_position))

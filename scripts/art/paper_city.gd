@@ -329,8 +329,8 @@ static func link(ui,rect: Rect2,text: String,action: String,accent := Ink.PAPER,
 	for pt in shape: uv.append((pt+Vector2(9,47))/384.0)
 	ui.draw_colored_polygon(shape,Color(Color.WHITE,0.21 if lit else 0.145),uv,STOCK)
 	# Directional folds are mirrored so paired navigation reads at a glance.
-	var prev := action in ["previous","sky_prev","travel_prev"]
-	var next := action in ["following","sky_next","travel_next"]
+	var prev := action in ["previous","sky_prev","travel_prev","music_prev"]
+	var next := action in ["following","sky_next","travel_next","music_next"]
 	var offset := 0.0
 	if prev or next:
 		var dir := -1.0 if prev else 1.0

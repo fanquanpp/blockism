@@ -116,7 +116,7 @@ func clear_space(key: String, pos: Vector2) -> bool:
 	for other in NAMES:
 		if key==other:
 			continue
-		var threshold: float = (radii[key]+radii[other])*1.02
+		var threshold: float = (radii.get(key,34.0)+radii[other])*1.02
 		if key!="team" and other!="team":
 			if pos.distance_squared_to(positions[other]) < threshold*threshold:
 				return false

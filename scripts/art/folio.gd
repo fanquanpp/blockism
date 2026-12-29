@@ -19,7 +19,7 @@ static func pigment(key: String) -> Color:
 
 static func location(game: Main, key: String) -> CitySection:
 	for id in Main.itinerary():
-		var section := game.city.get_child(id)
+		var section := game.street(id)
 		if section is CitySection:
 			for item in section.pieces:
 				if item.kind==key:
