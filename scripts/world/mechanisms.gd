@@ -2,6 +2,28 @@ class_name Mechanisms
 extends RefCounted
 const Effects = preload("res://scripts/journey/run_effects.gd")
 
+# Contacts accumulate during one physics generation, before any door moves.
+class Signals:
+	var pulses := {}
+	var pairs := {}
+	var power := {}
+
+	func pulse(item: CityPiece) -> void:
+		if item.circuit: pulses[item.circuit] = true
+
+	func require_contact(item: CityPiece, hit: bool) -> void:
+		pairs[item.circuit] = hit and pairs.get(item.circuit,true)
+
+	func supply(item: CityPiece, hit: bool) -> void:
+		power[item.circuit] = hit or power.get(item.circuit,false)
+
+	func commit(section: CitySection, returning: bool) -> void:
+		section.resolve_circuits(power,pairs,returning,pulses)
+		pulses.clear()
+		pairs.clear()
+		power.clear()
+
+var signals := Signals.new()
 var game: Main
 # Temporary footholds are per body and per section. Never persist into a new cast.
 var footholds := {}
@@ -72,12 +94,9 @@ func step(dt: float) -> void:
 			insight = true
 		if p.rider_of and (p.rider_of.dying or p.rider_of.collision_layer == 0):
 			p.rider_of = null
-	var pulses := {}
-	var pairs := {}
-	var power := {}
 	for item in section.pieces:
 		if item.kind in CityPiece.Catalog.GROUPED:
-			update_fold(item,pairs,power)
+			update_fold(item)
 			continue
 		if item.kind=="eye":
 			scan(item,dt)
@@ -93,7 +112,7 @@ func step(dt: float) -> void:
 			if item.kind=="negative" and p.index==item.pigment and p.hidden_body() and item.touches(p):
 				item.occupants |= 1 << p.index
 				if p.outlined>0:
-					section.seal(item.circuit)
+					signals.pulse(item)
 			if p.hidden_body() or p.locked() or (item.pigment >= 0 and p.index != item.pigment):
 				continue
 			var contact := item.touches(p)
@@ -140,30 +159,30 @@ func step(dt: float) -> void:
 				"trace":
 					if p.index == 4 and item.enabled and not item.lit:
 						item.lit = true
-						section.seal(item.circuit)
+						signals.pulse(item)
 						Sfx.play("paper")
 				"gravity":
 					if p.gravity_dir>0:
 						item.occupants &= ~bit
 					elif item.order==0:
-						pulses[item.circuit] = true
+						signals.pulse(item)
 				"cinder":
 					if item.enabled and not item.lit:
-						section.seal(item.circuit)
+						signals.pulse(item)
 						game.sound.play("flutter",item.midpoint().x,-16)
 				"pad","pigment":
 					if item.order == 0:
-						pulses[item.circuit] = true
+						signals.pulse(item)
 				"ice":
 					if before == 0 and item.occupants==bit:
 						Sfx.play("ski",-8)
 		if item.kind == "keys" or (item.kind in ["pad","gravity"] and item.order>0):
 			var hit := item.lit if item.kind == "keys" else item.occupants > 0
-			pairs[item.circuit] = hit and pairs.get(item.circuit,true)
+			signals.require_contact(item,hit)
 		if item.occupants and not before and item.kind in ["speed","pad","ice","gravity","negative","pigment"]:
 			item.sparked = game.city_time
 		update_device(item,dt)
-	section.resolve_circuits(power,pairs,game.returning,pulses)
+	signals.commit(section,game.returning)
 
 func key_edge(item: CityPiece) -> void:
 	Sfx.play_note(item.note, true, 0.67)
@@ -184,7 +203,7 @@ func fold_to(p: Player, item: CityPiece, base: Vector3) -> void:
 	game.follow.reset()
 	Sfx.play("arrive",-5)
 
-func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
+func update_fold(item: CityPiece) -> void:
 	var count := 0
 	var before := item.occupants
 	item.occupants=0
@@ -196,7 +215,7 @@ func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
 		if item.kind=="ghost":
 			if p.hidden_body() and item.inside(p):
 				item.occupants |= 1<<p.index
-				game.section.seal(item.circuit)
+				signals.pulse(item)
 			continue
 		if p.hidden_body() or p.locked():
 			continue
@@ -217,7 +236,7 @@ func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
 		item.occupants |= 1<<p.index
 		count+=1
 		match item.kind:
-			"stamp": game.section.seal(item.circuit)
+			"stamp": signals.pulse(item)
 			"chime":
 				if not item.lit:
 					item.lit=true
@@ -234,20 +253,20 @@ func update_fold(item: CityPiece, pairs: Dictionary, power: Dictionary) -> void:
 					p.velocity.y=GeometryDef.jump_v_for(item.travel.y if item.travel.y>0 else 5.0)*p.gravity_dir/Geometries.UNIT_PX
 					p.spring_jump = true
 					p.rider_of = null
-					game.section.seal(item.circuit)
+					signals.pulse(item)
 					game.sound.play("rush",p.position.x,-9)
 					PlayerCosmetics.air_burst(p)
 	if item.kind in ["relay","scale","stamp"] and item.occupants & ~before:
 		item.sparked = game.city_time
 	match item.kind:
-		"chime": pairs[item.circuit] = item.lit and pairs.get(item.circuit,true)
+		"chime": signals.require_contact(item,item.lit)
 		"scale":
 			item.progress = count/float(maxi(2,item.order))
 			if count>=maxi(2,item.order):
-				game.section.seal(item.circuit)
+				signals.pulse(item)
 			elif count>0 and before!=item.occupants:
 				Sfx.play("key_press",-5)
-		"relay": power[item.circuit] = count>0 or power.get(item.circuit,false)
+		"relay": signals.supply(item,count>0)
 
 func scan(item: CityPiece, dt: float) -> void:
 	var before := item.occupants

@@ -32,7 +32,7 @@ func run() -> void:
 			ui.navigate(KEY_RIGHT)
 		check(Ui.Lang.language==i,"language navigation")
 		var cfg := ConfigFile.new()
-		check(cfg.load(path)==OK and cfg.get_value("access","language")==i,"persist locale")
+		check(cfg.load(path+".preferences")==OK and cfg.get_value("access","language")==i,"persist locale")
 		await snap("title"+str(i))
 		if DisplayServer.get_name()!="headless":
 			check(ui.widgets.has("language"),"single language hit target")

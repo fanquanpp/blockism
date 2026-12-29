@@ -54,6 +54,25 @@ var last_saved := ""
 # snapshot and its own ConfigFile. At most one writer can rotate the backup.
 const WriteJob = preload("res://scripts/core/save_job.gd")
 var writer: WriteJob
+var last_result: WriteJob.SaveResult
+var active_slot := 0
+var preferences := ""
+
+func prepare_write(snapshot: String) -> WriteJob:
+	var job := WriteJob.new()
+	job.file = path
+	job.profile = preferences
+	job.slot = active_slot
+	job.snapshot = snapshot
+	return job
+
+func finish_write(job: WriteJob) -> void:
+	last_result = job.result
+	write_us = job.elapsed_us
+	failed = not last_result.ok
+	if not failed:
+		last_saved = job.snapshot
+		saved_at = Time.get_ticks_msec()
 var task := -1
 var write_us := 0
 var saved_at := -5000
@@ -63,11 +82,7 @@ func _collect() -> void:
 	if task<0:
 		return
 	WorkerThreadPool.wait_for_task_completion(task)
-	write_us = writer.elapsed_us
-	failed = not writer.ok
-	if writer.ok:
-		last_saved = writer.snapshot
-		saved_at = Time.get_ticks_msec()
+	finish_write(writer)
 	task = -1
 	writer = null
 
@@ -90,9 +105,7 @@ func save_progress() -> void:
 	var snapshot := cfg.encode_to_text()
 	if not failed and snapshot==last_saved:
 		return
-	writer = WriteJob.new()
-	writer.file = path
-	writer.snapshot = snapshot
+	writer = prepare_write(snapshot)
 	task = WorkerThreadPool.add_task(writer.write,false,"Journey checkpoint")
 
 func drain() -> void:
@@ -103,11 +116,14 @@ func drain() -> void:
 func restore(file := PATH) -> void:
 	drain()
 	path = file
+	active_slot = 0
+	preferences = file+".preferences"
 	last_saved = ""
 	if file == PATH and not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path + ".tmp"):
 		import_journey("user://journey_v04.cfg")
 	else:
 		progress.restore(cfg, path)
+	WriteJob.read_preferences(preferences,cfg)
 	# Older saves may already own a newly introduced default. Keep that mapping.
 	var used := {}
 	for name in KEY_DEFAULTS:
@@ -216,7 +232,7 @@ func apply(key := "") -> void:
 			# Logical coordinates stay at 720 high in all three presets.
 			window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if quality<2 else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 		window.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][maxi(0,quality-int(mobile))]
-		window.scaling_3d_scale = 0.8 if quality==0 else 1.0
+		window.scaling_3d_scale = [0.75,0.9,1.0][quality] if mobile else (0.8 if quality==0 else 1.0)
 	if not OS.has_feature("pc"):
 		return
 	if key in ["","vsync"]:
@@ -251,9 +267,13 @@ func commit() -> void:
 	queued = false
 	if not cfg.has_section("story"):
 		cfg.set_value("story", "next", 0)
-	failed = not progress.commit(cfg, path)
-	if not failed:
-		last_saved = cfg.encode_to_text()
+	if progress.protected:
+		failed = true
+		return
+	cfg.set_value("version","schema",Save.SCHEMA)
+	var job := prepare_write(cfg.encode_to_text())
+	job.write()
+	finish_write(job)
 
 func flush() -> bool:
 	drain()

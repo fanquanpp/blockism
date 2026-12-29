@@ -12,6 +12,15 @@ func check(ok: bool, label: String) -> void:
 		push_error(label)
 		failures += 1
 
+func check_refs(value) -> void:
+	check(typeof(value)!=TYPE_OBJECT,"snapshot cannot retain objects")
+	if value is Dictionary:
+		for key in value:
+			check_refs(key)
+			check_refs(value[key])
+	elif value is Array:
+		for item in value: check_refs(item)
+
 func run() -> void:
 	var g: Main = load("res://scenes/Main.tscn").instantiate()
 	var file := "user://.architecture_%d.cfg"%OS.get_process_id()
@@ -36,6 +45,26 @@ func run() -> void:
 	g.helpers.remember(true)
 	var snapshot := g.helpers.checkpoint
 	check(g.helpers.valid_snapshot(snapshot),"valid")
+	check_refs(snapshot)
+	for index in 7:
+		var corrupt := snapshot.duplicate(true)
+		match index:
+			0: corrupt.devices.footholds[NodePath("role/0")] = Vector3.INF
+			1: corrupt.devices.launch_times[NodePath("role/0")] = {0:1.0}
+			2: corrupt.circuits["A"] = "open"
+			3: corrupt.line = 1
+			4: corrupt.skills.violet_path = [Vector3.INF]
+			5: corrupt.bodies[NodePath("role/1")].rider_of = NodePath("role/1")
+			6: corrupt.bodies[NodePath("role/0")].collision_mask = -1
+		g.helpers.Snapshot.seal(corrupt)
+		check(not g.helpers.valid_snapshot(corrupt),"invalid plan %d"%index)
+		g.helpers.undo = corrupt
+		g.helpers.restore()
+		g.helpers.remember(true)
+		check(snapshot.recursive_equal(g.helpers.checkpoint,32),"inert rejection %d"%index)
+	var guarded := g.session.TransitionRequest.new(g.arrival,g.to_title,func(): return false)
+	check(not g.session.execute(g,guarded) and g.running and not g.session.changing,"failed preparation")
+	check(not g.session.execute(g,guarded),"consumed request")
 	var codec := g.helpers.Snapshot.new()
 	var nested = codec.refs([{"nested":[p,g.section.pieces[0]]}],false)
 	check(nested[0].nested[0] is NodePath and nested[0].nested[1] is NodePath,"nested refs")
@@ -80,6 +109,13 @@ func run() -> void:
 	packet.encode_float(8,-55)
 	packet.encode_float(20,-54)
 	check(LAN.positions(packet).size()==2,"peer state")
+	check(LAN.decode_team(packet)!=null,"valid frame")
+	packet.encode_s16(34,3100)
+	check(LAN.decode_team(packet)==null,"reject impossible velocity")
+	packet.encode_s16(34,0)
+	packet[29] = 255
+	check(LAN.decode_team(packet)==null,"reject invalid pad mask")
+	packet[29] = 0
 	packet.encode_float(24,NAN)
 	check(LAN.positions(packet).is_empty(),"atomic rejection")
 	g.to_title()

@@ -16,6 +16,7 @@ func turn(step: int) -> void:
 	if step==0 and sky and current_act not in pages:
 		sky.hide()
 	build_sky(RECORDS[act],0)
+	dial.settings = ui.game.settings
 	dial.sun_style = ui.collection.sky[1]
 	dial.moon_style = ui.collection.sky[2]
 	dial.preview = ui.collection.hour(true) if ui.collection.preview>=0 or ui.collection.sky[0]!=0 else -1.0

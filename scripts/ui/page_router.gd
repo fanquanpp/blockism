@@ -1,6 +1,26 @@
 extends RefCounted
 ## Validate destinations before releasing controls. Preserve each page’s return origin.
-static func enter(ui, next: String) -> void:
+enum Context { MENU, WORLD, READING, SETTINGS, MODAL }
+var context := Context.MENU
+var stack: Array[String] = ["title"]
+
+func track(next: String) -> void:
+	if next in ["play","title","ending"]:
+		stack.clear()
+	var previous := stack.find(next)
+	if previous>=0: stack.resize(previous+1)
+	else: stack.append(next)
+	match next:
+		"play": context = Context.WORLD
+		"book","gallery","chapter","assist","atlas","travel","help": context = Context.READING
+		"settings","layout","pad_layout": context = Context.SETTINGS
+		"leave","pause","quick": context = Context.MODAL
+		_: context = Context.MENU
+
+func origin(fallback: String) -> String:
+	return stack[-2] if stack.size()>1 else fallback
+
+func enter(ui, next: String) -> void:
 	if not ui.game.session.allows(ui.game,next): return
 	if next=="gallery" and (ui.screen not in ["book","leave"] or ui.guide.tab!=3 or ui.guide.page not in ui.collection.available):
 		return
@@ -44,6 +64,7 @@ static func enter(ui, next: String) -> void:
 		if ui.screen not in ["play","pause","ending","leave"]:
 			ui.cover_time = 2.0
 	ui.controller.stop()
+	track(next)
 	ui.screen = next
 	if next!="book": ui.music_book.close()
 	ui.collection.clip.hide()
@@ -70,7 +91,7 @@ static func enter(ui, next: String) -> void:
 	ui.adjust()
 	ui.queue_redraw()
 
-static func back(ui) -> void:
+func back(ui) -> void:
 	if ui.screen=="quick":
 		ui.open(ui.quick.source)
 		return
@@ -91,15 +112,15 @@ static func back(ui) -> void:
 		"travel","atlas": ui.travel.back(ui)
 		"pause": ui.open("play")
 		"play": ui.open("pause")
-		"layout","pad_layout": ui.open("settings")
+		"layout","pad_layout": ui.open(origin("settings"))
 		"expedition":
 			if ui.expedition:
 				ui.expedition.back(ui)
 			else:
 				ui.open("pause" if ui.game.running else "title")
 		"book": ui.open(ui.book_from if ui.book_from in ["title","pause","play","atlas","travel","ending","quick"] else ("pause" if ui.game.running else "title"))
-		"gallery": ui.open("book")
-		"help": ui.open(ui.help_from)
+		"gallery": ui.open(origin("book"))
+		"help": ui.open(origin(ui.help_from))
 		"settings": ui.open("pause" if ui.game.running else "title")
 		"ending": ui.ask_leave(false)
 		"title": return

@@ -11,8 +11,9 @@ func _init() -> void:
 	for page in ROOMS.data: STREETS.append(Main.content_id(page.entry))
 
 func event() -> String:
-	return ROOMS.data[stage].event
+	return EVENTS.data[ROOMS.data[stage].id].handler
 
+const EVENTS = preload("res://data/story_events.json")
 var game: Main
 var active: bool:
 	get: return game!=null and game.session.location==game.session.Place.PAGE
@@ -45,7 +46,13 @@ var seat_armed := true
 func menu() -> void:
 	log_view = false
 	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
-	stage = clampi(int(game.settings.cfg.get_value("chapter1","stage",0)),0,ROOMS.data.size()-1)
+	var profile := game.settings.cfg
+	stage = clampi(int(profile.get_value("chapter1","stage",0)),0,ROOMS.data.size()-1)
+	var saved = profile.get_value("chapter1","page_id","")
+	for i in ROOMS.data.size():
+		if ROOMS.data[i].id==saved:
+			stage = i
+			break
 	show("menu")
 
 func approach(n: int) -> void:
@@ -59,17 +66,19 @@ func approach(n: int) -> void:
 func cross(n: int, resume := false) -> bool:
 	var next := STREETS.find(n)
 	if game.session.changing or game.duet.active or next<0 or game.expedition.active or game.wells.inside: return false
+	return game.session.submit(game,game.arrival,_cross.bind(n,next,resume))
+
+func _cross(n: int,next: int,resume: bool) -> void:
 	stage = next
 	game.settings.cfg.set_value("chapter1","street",n)
 	var carry := not resume and preview==stage and not game.returning
 	preview = -1
 	game.wells.leave()
 	game.session.start()
-	game.session.location = game.session.Place.PAGE
+	game.session.locate(game.session.Place.PAGE)
 	game.crossed_seam = false
 	game.returning = false
-	begin(carry)
-	return true
+	_begin(carry)
 
 func start() -> void:
 	cross(STREETS[stage],true)
@@ -79,10 +88,10 @@ func continue_street() -> void:
 	var left: Array[String] = dialogue.pending.duplicate()
 	if dialogue.words:
 		left.push_front(dialogue.NAMES[dialogue.speaker]+dialogue.words+"\n"+dialogue.original)
-	game.settings.cfg.erase_section_key("chapter1","street")
-	game.controls.clear()
-	stop()
+	var before := game.arrival
 	game.enter(n,false)
+	if before==game.arrival: return
+	game.controls.clear()
 	dialogue.pending.assign(left)
 	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
 
@@ -93,13 +102,17 @@ func show(kind: String) -> void:
 	if kind=="puzzle": game.overlay.focus = 1
 
 func begin(carry := false) -> void:
+	game.session.submit(game,game.arrival,_begin.bind(carry))
+
+func _begin(carry: bool) -> void:
 	game.settings.cfg.set_value("chapter1","stage",stage)
+	game.settings.cfg.set_value("chapter1","page_id",ROOMS.data[stage].id)
 	game.settings.commit()
 	if not carry: dialogue.clear()
 	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
 	spoken = 1 if carry else 0
 	collected = false
-	build()
+	_build()
 	say_until(int(ROOMS.data[stage].opening))
 
 func say_until(end: int) -> void:
@@ -111,7 +124,7 @@ func say_until(end: int) -> void:
 func stop() -> void:
 	if not active:
 		return
-	game.session.location = game.session.Place.STREET
+	game.session.locate(game.session.Place.STREET)
 	dialogue.clear()
 	pads.clear()
 	if is_instance_valid(room):
@@ -152,7 +165,7 @@ func _build() -> void:
 	seat_armed = true
 
 	room = CitySection.new()
-	room.position.x = preload("res://scripts/journey/lan_protocol.gd").FIELD.position.x
+	room.position.x = -65.0
 	room.cast = PackedInt32Array(ROOMS.data[stage].cast)
 	room.length = 20
 	room.landmark = SCRIPT.data[int(ROOMS.data[stage].dialogue)].title
@@ -167,7 +180,7 @@ func _build() -> void:
 			if row.trigger: pads.append(part)
 	piece("door",17.5,6.5,0.5,6.5,"A")
 	game.add_child(room)
-	game.index = int(ROOMS.data[game.duet.index+1].scenery) if game.duet.active else STREETS[stage]
+	game.index = int(game.duet.Protocol.ROOMS.data[game.duet.index].scenery) if game.duet.active else STREETS[stage]
 	game.reset_room(room)
 	game.roster.assemble(room.cast,room.position,false)
 	# Keep the active shape in front. No parked teammate blocks the first step.
@@ -202,13 +215,34 @@ func restore(data: Dictionary) -> void:
 func step(_dt: float) -> void:
 	var p := game.roster.leader()
 	var x := p.position.x-room.position.x
-	if event()=="fold" and not room.opened("A"):
-		if x>7.2 and not folded:
+	var rule: Dictionary = EVENTS.data[ROOMS.data[stage].id]
+	match rule.handler:
+		"fold": _fold(p,x,rule)
+		"echo": _echo(p)
+		"layers": _layers()
+		"connection": _connection(p,x,rule)
+	if room.opened("A") and not game.helpers.checkpoint and p.is_on_floor():
+		game.helpers.remember(true)
+	if room.opened("A") and not collected:
+		say_until(SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines.size())
+		collected = true
+		game.settings.cfg.set_value("chapter1","read",maxi(stage+1,int(game.settings.cfg.get_value("chapter1","read",0))))
+		game.settings.save_progress()
+	if x>rule.exit_x and p.is_on_floor() and not p.hidden_body() and p.gravity_dir>0 and room.opened("A"):
+		if event()=="connection":
+			game.settings.cfg.set_value("chapter1","seat",room.opened("seat"))
+			game.settings.cfg.set_value("chapter1","finished",true)
+			Sfx.play("complete",-6)
+		continue_street()
+
+func _fold(p: Player,x: float,rule: Dictionary) -> void:
+	if not room.opened("A"):
+		if x>rule.fold_x and not folded:
 			game.helpers.remember()
 			p.recall_to(p.spawn_pos)
 			game.follow.reset()
 			folded = true
-			say_until(4)
+			say_until(int(rule.resume_line))
 			game.toast("同一座门牌。检收记录写着「结构未稳定」。")
 		elif folded and pads[0].occupants and fold_time<0:
 			fold_time = game.clock
@@ -216,7 +250,9 @@ func step(_dt: float) -> void:
 		if fold_time>=0 and (SettingsManager.reduced_motion or game.clock-fold_time>=0.55):
 			room.seal("A")
 			game.toast("纸层沿折痕合拢了。门牌背面有一道圆环印。")
-	if event()=="echo" and not room.opened("A"):
+
+func _echo(p: Player) -> void:
+	if not room.opened("A"):
 		if last_actor!=p.index:
 			last_echo = maxi(0,last_actor)
 			playback = past.duplicate()
@@ -235,24 +271,28 @@ func step(_dt: float) -> void:
 				game.toast("这一页还有另一边。")
 		if pads[0].occupants and pads[1].occupants:
 			room.seal("A")
-	if event()=="layers" and progress<3 and pads[progress].occupants:
+
+func _layers() -> void:
+	if progress<3 and pads[progress].occupants:
 		game.toast(["不同颜色的细纤维沉积下来。","工序模型把薄薄的纤维压成纸。","街道的剖面里，也是层层叠叠的纸。"][progress])
 		progress += 1
 		if progress==3:
 			room.seal("A")
-	if event()=="connection" and progress<3:
+
+func _connection(p: Player,x: float,rule: Dictionary) -> void:
+	if progress<3:
 		var i := progress*2
 		if pads[i].occupants and pads[i+1].occupants:
 			game.helpers.connect_pair(game.roster.member(i),game.roster.member(i+1))
 			room.seal("layer"+str(progress))
 			progress+=1
-			say_until([6,10,18][progress-1])
+			say_until(int(rule.lines[progress-1]))
 			game.toast(["细丝在透光台上聚拢。","纤维交织，纸面有了厚度。","六种颜色汇进同一张原纸。"][progress-1])
 			if progress==3:
 				room.seal("A")
-	if event()=="connection" and progress==3 and not room.opened("seat"):
+	if progress==3 and not room.opened("seat"):
 		# The upper landing is optional. The lower exit remains open throughout.
-		var on_fold := x>12.4 and x<13.83 and p.is_on_floor() and p.gravity_dir>0 and absf(p.position.y-p.def.height_units()*0.5-3.49)<0.25
+		var on_fold: bool = x>rule.seat[0] and x<rule.seat[1] and p.is_on_floor() and p.gravity_dir>0 and absf(p.position.y-p.def.height_units()*0.5-float(rule.seat[2]))<0.25
 		if not on_fold:
 			seat_armed = true
 		if seat_time<0 and seat_armed and on_fold:
@@ -263,19 +303,6 @@ func step(_dt: float) -> void:
 		if seat_time>=0 and (SettingsManager.reduced_motion or game.clock-seat_time>=0.55):
 			room.seal("seat")
 			game.toast("这里还可以站一位。")
-	if room.opened("A") and not game.helpers.checkpoint and p.is_on_floor():
-		game.helpers.remember(true)
-	if room.opened("A") and not collected:
-		say_until(SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines.size())
-		collected = true
-		game.settings.cfg.set_value("chapter1","read",maxi(stage+1,int(game.settings.cfg.get_value("chapter1","read",0))))
-		game.settings.save_progress()
-	if x>19 and p.is_on_floor() and not p.hidden_body() and p.gravity_dir>0 and room.opened("A"):
-		if event()=="connection":
-			game.settings.cfg.set_value("chapter1","seat",room.opened("seat"))
-			game.settings.cfg.set_value("chapter1","finished",true)
-			Sfx.play("complete",-6)
-		continue_street()
 
 var archive := preload("res://scripts/ui/archive_view.gd").new()
 var bookmarks := [0,0]

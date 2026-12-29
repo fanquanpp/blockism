@@ -1,5 +1,5 @@
 extends RefCounted
-## Schema 6 stays readable by earlier releases. Validate durable progress
+## Read legacy journeys before upgrading to schema 7. Validate durable progress
 ## separately from disposable positions and unfinished chapter encounters.
 const STREETS = preload("res://data/streets.json")
 const ROOMS = preload("res://data/story_rooms.json")

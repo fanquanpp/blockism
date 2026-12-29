@@ -51,7 +51,8 @@ var perks: Array[int]:
 var picks: Array[int] = []
 var phase := "home"
 var message := ""
-var slots := preload("res://scripts/core/journey_slots.gd").new()
+var slots:
+	get: return game.journeys
 var slot: int:
 	get: return slots.slot
 var base_path: String:
@@ -65,15 +66,8 @@ var ready_time := 0.0
 
 func setup(owner_game: Main) -> void:
 	game = owner_game
-	slots.game = game
-	slots.base_path = game.save_path
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	book.setup(self)
-	var pref := ConfigFile.new()
-	if pref.load(base_path+".profile")==OK:
-		var n = pref.get_value("paper","last",0)
-		if n is int and n in [1,2]:
-			use_slot(n,false)
 	for s in game.streets:
 		original.append(s.position)
 
@@ -88,6 +82,9 @@ func use_slot(i: int, keep := true) -> bool:
 
 func clear_slot(i: int) -> bool:
 	return slots.clear_slot(i)
+
+func modified(id: int,base: float) -> float:
+	return effects.modify(id,base,reserves) if active else base
 
 func has(id: int) -> bool:
 	return active and effects.enabled(id,reserves)
@@ -189,7 +186,7 @@ func restore() -> void:
 			game.street(i).position = original[i]
 			game.street(i).reset()
 		game.paper.current_act = -1
-		game.session.session_type = game.session.Type.NONE
+		game.session.end_mode(game.session.Type.RELAY)
 	link.close()
 	phase = "home"
 	book.focus = 0

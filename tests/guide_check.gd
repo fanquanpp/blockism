@@ -117,7 +117,7 @@ func start() -> void:
 	await shot("guide-sizing")
 	verify(deck.scale_stops()==15 and deck.scale_index()==10,"120 percent mark")
 	var saved := ConfigFile.new()
-	verify(saved.load(game.save_path)==OK and is_equal_approx(saved.get_value("layout","scale_skill",0.0),1.2),"size saved")
+	verify(saved.load(game.save_path+".preferences")==OK and is_equal_approx(saved.get_value("layout","scale_skill",0.0),1.2),"size saved")
 	verify(saved.get_value("access","touch_sprint",true)==false,"manual mode persisted")
 	o.trigger("reset")
 	deck.layout(o.bounds)

@@ -31,13 +31,15 @@ func _ready() -> void:
 		add_child(v)
 		voices.append(v)
 
+@onready var game: Main = get_parent() as Main
+
 func play(id: String, x: float, db: float, pitch := 1.0) -> void:
 	if voices.is_empty():
 		return
 	var v := voices[next]
 	next = (next+1)%voices.size()
 	var center := get_viewport().get_visible_rect().size*0.5
-	v.position = center+Vector2(clampf((x-Main.I.camera.position.x)*66,-center.x,center.x),0)
+	v.position = center+Vector2(clampf((x-game.camera.position.x)*66,-center.x,center.x),0)
 	v.volume_db = db
 	v.pitch_scale = pitch
 	v.stream = clips[id]
@@ -46,15 +48,13 @@ func play(id: String, x: float, db: float, pitch := 1.0) -> void:
 func _process(dt: float) -> void:
 	if beds.is_empty():
 		return
-	var game := Main.I
 	var p := game.roster.leader()
 	veil = move_toward(veil,1.0 if p and p.hidden_body() else 0.0,dt*4.0)
 	target = BEDS[PrintArt.act(game.index)] if game.running else -1
 	var water := 0.0
 	if game.running and p:
-		for tile in game.section.pieces:
-			if tile.kind=="water":
-				water = maxf(water,1.0-smoothstep(0,5,p.position.distance_to(tile.midpoint())))
+		for tile: CityPiece in game.section.by_kind.get("water",[]):
+			water = maxf(water,1.0-smoothstep(0,5,p.position.distance_to(tile.midpoint())))
 	damp = move_toward(damp,water,dt*1.75)
 	var low := AudioServer.get_bus_effect(AudioServer.get_bus_index("Music"),0) as AudioEffectLowPassFilter
 	if low:

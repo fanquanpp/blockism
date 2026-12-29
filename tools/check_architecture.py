@@ -39,5 +39,19 @@ for p in pages:
     require(p["entry"] in seen and 0<=p["dialogue"]<len(lines),p["id"])
     require(0<=p["opening"]<=len(lines[p["dialogue"]]["lines"]),p["id"])
     require(all(k["width"]>0 and k["height"]>0 and k["role"] in range(-1,6) for k in p["pieces"]),p["id"])
+events = data("data/story_events.json")
+require(set(events)=={page["id"] for page in pages},"Missing or orphan story event")
+for page in pages:
+    event = events[page["id"]]
+    require(event["handler"]==page["event"] and 0<event["exit_x"]<=20,page["id"])
+    require(all(0<=line<=len(lines[page["dialogue"]]["lines"]) for line in event.get("lines",[])),page["id"])
+duets = data("data/duet_rooms.json")
+require(len({room["id"] for room in duets})==len(duets),"Duplicate duet")
+for room in duets:
+    require(len(set(room["cast"]))==len(room["cast"])==2 and set(room["cast"])<=set(range(6)),room["id"])
+    require(room["width"]>=room["length"]>0 and room["height"]>0,room["id"])
+for path in Path("scripts").rglob("*.gd"):
+    if path.name!="session_controller.gd":
+        require(not re.search(r"\bsession\.(location|lifecycle|session_type|changing|epoch|pause_reason|hub)\s*=(?!=)",path.read_text(encoding="utf-8")),f"Session write outside owner: {path}")
 subprocess.run([sys.executable, "tools/rule_id.py", "--check"],check=True)
 print(f"OK {len(rooms)} streets, {len(pages)} pages, LAN fingerprint and dependency limits")

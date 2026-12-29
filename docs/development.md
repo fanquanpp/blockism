@@ -159,7 +159,7 @@ godot --headless --script tests/lan_check.gd -- guest 47483
 ## v0.99.17 发布与复验
 
 - [双语首页](../README.md) · [中文指南](../README.zh-CN.md) · [English guide](../README.en.md) · [发行包](https://github.com/fanquanpp/blockism/releases/tag/v0.99.17)
-- 仅发布 Device 签名的 Blockism-0.99.17-Android-arm64.apk。验证签名、版本和 16 KiB 对齐后再覆盖测试。将 APK、MSI 和便携 ZIP 的 SHA-256 写入 SHA256SUMS.txt。
+- 仅发布 Device 签名的 Blockism-0.99.18-Android-arm64.apk。验证签名、版本和 16 KiB 对齐后再覆盖测试。将 APK、MSI 和便携 ZIP 的 SHA-256 写入 SHA256SUMS.txt。
 - Windows 便携版包含嵌入资源的 Blockism.exe 和 LICENSE。用 WiX 4 编译 tools/windows.wxs 生成当前用户安装包。编译参数 Version、Bin、Icon 分别对应发行版本、程序目录和图标文件。用 Windows Installer 管理解包，核对解包程序与便携版程序的 SHA-256。
 - tests/gamepad_check.gd 使用模拟手柄事件检查按键互换、保存、断开、菜单和地图。tests/layout_check.gd 覆盖菜单缩放与触控命中。实体手柄手感、Windows 完整安装卸载、从 v0.70.0 实际存档升级仍需实机验证。
 
@@ -196,3 +196,12 @@ godot --headless --script tests/lan_check.gd -- guest 47483
 - 在 Godot 4.8 下运行 `--headless --fixed-fps 60 --script tests/traverse.gd`，包含原街区和沿途十处剧情折页。末尾追加 `-- 26 63` 可只走吊索塔与双摆。`tests/swing_check.gd` 专测空中换环和落地。
 - `tests/team_check.gd` 无参数检查本地六房。同一台机器启动两个实例分别追加 `-- host` 和 `-- guest`，使用真实帧率。`-- host phone` 只监听回环地址，USB 测试时执行 `adb reverse tcp:36430 tcp:36430`，手机输入 127.0.0.1 和 5832。结束执行 `adb reverse --remove tcp:36430`。发行版游戏内创建房间会随机生成房间码。
 - 图形模式运行 `--resolution 1280x720 --fixed-fps 60 --script tests/page_audit.gd`，按版本输出三语截图到 build 下的 audit 目录。查阅 CLIP、MIX 和运行时错误，动画另跑 opening_check、transition_check、presentation_check 和 wheel_check。
+
+## 0.99.18 架构与复验
+
+- 使用 Godot 4.8 stable 6b1d9928d 编辑、测试及导出，模板使用同一提交。修改规则后运行 `python tools/rule_id.py`，再执行 `python tools/check_architecture.py`。运行时禁止新增 `Main.I`，会话字段由 SessionController 维护。
+- 街区资源由 `data/room_index.json` 连接。剧情几何与事件分别由 `data/story_rooms.json` 和 `data/story_events.json` 声明。合作房间阵容、场景和同步边界取自 `data/duet_rooms.json`。
+- 主线、井道、剧情、合作与回档通过会话提交。先校验准备阶段，进入同步提交后拒绝嵌套。角色物理依然读取上一帧接触。改动时保留 `tests/traverse.gd` 连续输入回放。
+- 旅程保留原路径、.1 和 .2。全局按键、布局和偏好使用基础路径加 .preferences，.profile 保存当前档位。主档与备份按有效 revision 选择，.tmp 不参与恢复。备份时复制整组文件。
+- 在独立检出中运行 `--headless --fixed-fps 60 --script res://tests/session_mix.gd` 及 session_check、architecture_check、save_fault_check、chapter_traverse、relay_check、backtrack_check。查看日志最后的通过计数和错误行，避免把提前退出当成通过。
+- 运行图形测试前创建 .shots 目录。设备回环转发可以验证跨平台帧，不能验证无线局域网发现、路由和丢包。

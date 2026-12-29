@@ -2,6 +2,7 @@
 class_name CitySection
 extends Node3D
 
+var runtime: Main
 var definition := {}
 var has_cinder := false
 
@@ -116,9 +117,9 @@ func seal(id: String, silent := false) -> void:
 		piece.lit = true
 		if silent:
 			continue
-		piece.sparked = Main.I.city_time
+		piece.sparked = runtime.city_time if runtime else 0.0
 		if piece.kind in ["door","wall"]:
-			Main.I.sound.play("latch",piece.midpoint().x,-12)
+			if runtime: runtime.sound.play("latch",piece.midpoint().x,-12)
 
 func resolve_circuits(power: Dictionary, pairs: Dictionary, returning: bool, pulses: Dictionary) -> void:
 	for id in pulses: seal(id)
@@ -151,7 +152,7 @@ func next_instruction(x: float) -> String:
 				"relay": return "让同伴留在供电板上，再换人过门"
 				"scale": return "秤台要同时站上 %d 名同伴"%maxi(2,source.order)
 				"keys":
-					if source.order==Main.I.devices.sequence.get(gate.circuit,0)+1:
+					if source.order==(runtime.devices.sequence.get(gate.circuit,0) if runtime else 0)+1:
 						return "回头踩响第 %d 枚琴砖"%source.order
 				"ghost": return "让紫隐没，经过菱形暗记"
 				"pigment": return "门上的同伴要先落到同色纸片上"

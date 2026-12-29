@@ -1,0 +1,8 @@
+[
+{"id": "duet.seals", "cast": [0, 1], "scenery": 1, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"id": "duet.reflection", "cast": [0, 2], "scenery": 4, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"id": "duet.slip", "cast": [3, 0], "scenery": 7, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"id": "duet.steps", "cast": [1, 4], "scenery": 10, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"id": "duet.sides", "cast": [2, 3], "scenery": 13, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"id": "duet.hinge", "cast": [4, 0], "scenery": 19, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20}
+]

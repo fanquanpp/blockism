@@ -1,0 +1,54 @@
+{
+  "ch01.page.intro": {
+    "handler": "intro",
+    "exit_x": 19.0
+  },
+  "ch01.page.spring": {
+    "handler": "spring",
+    "exit_x": 19.0
+  },
+  "ch01.page.gravity": {
+    "handler": "gravity",
+    "exit_x": 19.0
+  },
+  "ch01.page.shadow": {
+    "handler": "shadow",
+    "exit_x": 19.0
+  },
+  "ch01.page.ink": {
+    "handler": "ink",
+    "exit_x": 19.0
+  },
+  "ch01.page.fold": {
+    "handler": "fold",
+    "exit_x": 19.0,
+    "fold_x": 7.2,
+    "resume_line": 4
+  },
+  "ch01.page.bridge": {
+    "handler": "bridge",
+    "exit_x": 19.0
+  },
+  "ch01.page.echo": {
+    "handler": "echo",
+    "exit_x": 19.0
+  },
+  "ch01.page.layers": {
+    "handler": "layers",
+    "exit_x": 19.0
+  },
+  "ch01.page.connection": {
+    "handler": "connection",
+    "exit_x": 19.0,
+    "lines": [
+      6,
+      10,
+      18
+    ],
+    "seat": [
+      12.4,
+      13.83,
+      3.49
+    ]
+  }
+}

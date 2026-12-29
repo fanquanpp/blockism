@@ -15,6 +15,7 @@ var def: GeometryDef
 var index: int
 var spawn_pos: Vector3
 enum Life { ACTIVE, DYING, REVIVING, PARKED }
+enum ResetPolicy { RECALL, RESPAWN, ENTRY, PARK, RESTORE }
 var life := Life.ACTIVE
 var dying: bool:
 	get: return life==Life.DYING
@@ -176,7 +177,7 @@ func simulate(delta: float) -> void:
 		game.abilities.activate(self)
 	var holding := driven and controls.held("skill")
 	if index == 1 and not locked() and not hidden_body() and is_on_floor() and holding:
-		charging += dt*(2.0 if game.expedition.has(Effects.Id.CHARGE) else 1.0)
+		charging += dt*game.expedition.modified(Effects.Id.CHARGE,1.0)
 		if charging >= 1.0 and not armed:
 			game.abilities.succeeded(self)
 			armed = true
@@ -237,7 +238,7 @@ func simulate(delta: float) -> void:
 		extra_flip = def.can_swap and game.expedition.has(Effects.Id.EXTRA_FLIP)
 		wind = game.expedition.has(Effects.Id.WIND) and dash<=0
 		dash_ready = dash <= 0
-		_coyote = MovementTuning.I.coyote + (0.09 if game.expedition.has(Effects.Id.COYOTE) else 0.0)
+		_coyote = game.expedition.modified(Effects.Id.COYOTE,MovementTuning.I.coyote)
 		_jump_cut = false
 		_climb_budget = (1.0 if def.can_climb else 0.0) * MovementTuning.I.climb_units * Geometries.UNIT_PX
 
@@ -329,11 +330,11 @@ func simulate(delta: float) -> void:
 	motion_phase = fposmod(motion_phase+position.distance_to(before)*0.61,1.0)
 	vel = _planar_velocity()
 	if not is_on_floor() and was_floor and vel.y * gravity_dir > 0:
-		_coyote = MovementTuning.I.coyote + (0.09 if game.expedition.has(Effects.Id.COYOTE) else 0.0)
+		_coyote = game.expedition.modified(Effects.Id.COYOTE,MovementTuning.I.coyote)
 
 	var now_on_floor := is_on_floor()
 	if was_floor and not now_on_floor:
-		_air_jumps_left = AIR_JUMPS + int(game.expedition.has(Effects.Id.AIR_JUMP))
+		_air_jumps_left = AIR_JUMPS + int(game.expedition.modified(Effects.Id.AIR_JUMP,0))
 
 	var landed := now_on_floor and not was_floor
 	if landed:
@@ -422,7 +423,7 @@ func leaps_left() -> int:
 	if game.duet.guest: return (remote_status>>3)&3
 	if locked() or dying:
 		return 0
-	return 2+int(game.expedition.has(Effects.Id.AIR_JUMP)) if is_on_floor() or _coyote>0 else _air_jumps_left
+	return 2+int(game.expedition.modified(Effects.Id.AIR_JUMP,0)) if is_on_floor() or _coyote>0 else _air_jumps_left
 
 func has_leap() -> bool:
 	if game.duet.guest: return bool(remote_status&2)
@@ -557,8 +558,7 @@ func release_control() -> void:
 		charging = 0
 
 func park() -> void:
-	release_control()
-	recall_to(spawn_pos)
+	reset_body(spawn_pos,ResetPolicy.PARK)
 	life = Life.PARKED
 	collision_layer = 0
 	collision_mask = 0
@@ -578,7 +578,7 @@ func die() -> void:
 
 func _reset_for_respawn() -> void:
 	if life!=Life.DYING: return
-	recall_to(game.devices.respawn_for(self),true)
+	reset_body(game.devices.respawn_for(self),ResetPolicy.RESPAWN)
 
 func _finish_respawn() -> void:
 	if life!=Life.REVIVING: return
@@ -588,6 +588,16 @@ func _finish_respawn() -> void:
 
 
 func recall_to(pos: Vector3, reviving := false) -> void:
+	reset_body(pos,ResetPolicy.RESPAWN if reviving else ResetPolicy.RECALL)
+
+func reset_body(pos: Vector3, policy: ResetPolicy) -> void:
+	var reviving := policy==ResetPolicy.RESPAWN
+	if policy==ResetPolicy.PARK: release_control()
+	if policy in [ResetPolicy.ENTRY,ResetPolicy.PARK,ResetPolicy.RESTORE]:
+		_jump_buffer = 0
+		_swap_buffer = 0
+		_swap_cd = 0
+		_climb_tick = 0
 	life_time = 0
 	run.reset(reviving)
 	contact_force = 0
@@ -656,3 +666,22 @@ func recall_to(pos: Vector3, reviving := false) -> void:
 			child.hide()
 			child.queue_free()
 	_squash(1.15, 0.88)
+
+const NetworkFrame = preload("res://scripts/journey/lan_protocol.gd")
+func apply_replica(sample: NetworkFrame.ActorFrame) -> void:
+	gravity_dir = -1 if sample.flags&1 else 1
+	up_direction = Vector3.UP*gravity_dir
+	facing = 1 if sample.movement&1 else -1
+	rush_direction = 1 if sample.movement&8 else -1
+	sprinting = bool(sample.movement&4)
+	velocity = sample.velocity
+	motion_phase = sample.phase
+	remote_status = sample.status
+	dash_ready = bool(remote_status&1)
+	silence = sample.silence
+	rush_time = sample.rush
+	dash = 0.06 if sample.movement&2 else 0.0
+	charging = sample.charge
+	phase = bool(sample.flags&2)
+	armed = bool(sample.flags&4)
+	visible = not sample.flags&8

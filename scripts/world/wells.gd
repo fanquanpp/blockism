@@ -246,8 +246,7 @@ func cross_window() -> void:
 func leave() -> void:
 	window = []
 	guest = -1
-	game.session.hub = -1
-	if game.session.location==game.session.Place.SHAFT: game.session.location = game.session.Place.STREET
+	game.session.leave_shaft()
 	cancel_request()
 
 func restore() -> void:
@@ -264,8 +263,7 @@ func _arrive(n: int,stop: int) -> void:
 	var route := link(n)
 	var role: int = route[2]
 	leave()
-	game.session.hub = n
-	game.session.location = game.session.Place.SHAFT
+	game.session.locate(game.session.Place.SHAFT,n)
 	game.reset_room(room)
 	for id in rooms.keys():
 		if id!=n:

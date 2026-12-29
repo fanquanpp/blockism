@@ -1,6 +1,8 @@
 class_name RosterController
 extends Node
 
+@onready var game: Main = get_parent() as Main
+
 var players: Array[Player] = []
 # Single authority for both seats. Assignment swaps are atomic.
 var seats: Array[Player] = [null,null]
@@ -43,25 +45,25 @@ func assign_leader(id: int) -> bool:
 	return true
 
 func switch_to(slot: int) -> void:
-	if Main.I.duet.active: return
+	if game.duet.active: return
 	if slot not in slots or players.is_empty():
 		return
 	var old := leader()
 	var next := member(slot)
 	if not next or next==old or next.dying:
 		return
-	if next==Main.I.helpers.partner: return
-	Main.I.helpers.remember()
-	Main.I.helpers.note("swap")
-	if Main.I.expedition.active:
-		Main.I.expedition.swaps += 1
-		Main.I.expedition.used[next.index] = true
+	if next==game.helpers.partner: return
+	game.helpers.remember()
+	game.helpers.note("swap")
+	if game.expedition.active:
+		game.expedition.swaps += 1
+		game.expedition.used[next.index] = true
 	old.release_control()
-	Main.I.controls.handoff(true)
+	game.controls.handoff(true)
 	assign_leader(next.index)
 	# Preserve simultaneous jump or ability presses for the incoming body.
 	for action in ["slot0","slot1","slot2","slot3","slot4","slot5","next","prev","flip"]:
-		Main.I.controls.taps.erase(action)
+		game.controls.taps.erase(action)
 	Sfx.play("switch",-2.0,[1.0,0.75,1.125,0.89,1.335,1.5][next.index])
 	PlayerCosmetics.swap_burst(next)
 
@@ -72,7 +74,7 @@ func rotate(step: int) -> void:
 	for i in range(1,slots.size()):
 		var id := slots[posmod(start+step*i,slots.size())]
 		var target := member(id)
-		if target and target!=Main.I.helpers.partner and not target.dying:
+		if target and target!=game.helpers.partner and not target.dying:
 			switch_to(id)
 			return
 
@@ -94,7 +96,7 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool, exit_x := 
 	for p in players:
 		if p.index not in slots:
 			p.park()
-	Main.I.controls.handoff()
+	game.controls.handoff()
 	players.clear()
 	seats.fill(null)
 	var active_slot := maxi(0,lead)
@@ -115,7 +117,7 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool, exit_x := 
 		move_child(p,-1)
 		var speed := entry_speed if players.size()==active_slot else 0.0
 		p.spawn_pos = spot
-		p.recall_to(spot)
+		p.reset_body(spot,Player.ResetPolicy.ENTRY)
 		p.velocity.x = speed
 		players.append(p)
 	assign_leader(ids[active_slot])

@@ -33,3 +33,14 @@ func grant(id: int) -> bool:
 
 func enabled(id: int, reserves: int) -> bool:
 	return (id==Id.INSIGHT and reserves>0) or id in picked
+
+# Numeric modifiers share the same activation rules as binary gifts.
+const MODIFIERS := {
+	Id.CHARGE: Vector2(2,0), Id.COYOTE: Vector2(1,0.09),
+	Id.AIR_JUMP: Vector2(1,1), Id.TETHER: Vector2(1,2)
+}
+
+func modify(id: int, base: float, reserves: int) -> float:
+	if not enabled(id,reserves) or not MODIFIERS.has(id): return base
+	var terms: Vector2 = MODIFIERS[id]
+	return base*terms.x+terms.y

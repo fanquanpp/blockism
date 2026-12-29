@@ -31,6 +31,16 @@ func begin(ui, atlas := false, rank := -1) -> void:
 	var g: Main = ui.game
 	if not atlas and not allowed(g): return
 	source = ui.screen
+	refresh(g)
+	shafts = false
+	blueprint = false
+	detail = rank>=0
+	ui.room_view = g.expedition.active
+	ui.open("atlas" if atlas else "travel")
+	since = ui.elapsed
+	select(ui,rank if rank>=0 else int(Main.Chapters.data[g.index].rank))
+
+func refresh(g: Main) -> void:
 	stops.clear()
 	counts.resize(6)
 	marks.resize(6)
@@ -42,13 +52,6 @@ func begin(ui, atlas := false, rank := -1) -> void:
 			stops.append(id)
 			counts[i/COUNT]+=1
 			if g.settings.cfg.get_value("marks",str(id),false): marks[i/COUNT]+=1
-	shafts = false
-	blueprint = false
-	detail = rank>=0
-	ui.room_view = g.expedition.active
-	ui.open("atlas" if atlas else "travel")
-	since = ui.elapsed
-	select(ui,rank if rank>=0 else int(Main.Chapters.data[g.index].rank))
 
 func select(ui, rank: int) -> void:
 	cursor = clampi(rank,0,Main.itinerary().size()-1)
@@ -184,6 +187,7 @@ func art(i: int):
 	return prints[key]
 
 func draw(ui) -> void:
+	if counts.is_empty(): refresh(ui.game)
 	if blueprint:
 		ui.paper_header("分区图纸","PAPER CITY   /   %03d"%(cursor+1))
 		preload("res://scripts/art/room_plan.gd").draw(ui,ui.game,ui.game.illustration(Main.itinerary()[cursor]))
@@ -193,9 +197,9 @@ func draw(ui) -> void:
 		return
 	var t: float = ui.elapsed if not SettingsManager.reduced_motion else 0.0
 	var now := Time.get_ticks_msec()
-	if now>=sky_refresh or sky_mode!=Clock.mode():
-		sky_mode = Clock.mode()
-		daylight = Clock.light(Clock.local_hour())
+	if now>=sky_refresh or sky_mode!=ui.game.settings.option("sky_mode"):
+		sky_mode = ui.game.settings.option("sky_mode")
+		daylight = Clock.light(Clock.local_hour(sky_mode))
 		sky_refresh = now+10000
 	var extra := clampf((ui.bounds.size.x/ui.scale.x-1280)*0.5,-20,172)
 	var high := clampf((ui.bounds.size.y/ui.scale.y-720)*0.5,-12,96)

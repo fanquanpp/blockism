@@ -98,12 +98,17 @@ func run() -> void:
 			g.captions.clear()
 			g.clock = 1.5
 			await shot("street%d"%i)
-			ui.room_view = true
-			ui.open("atlas")
+			ui.travel.begin(ui,true,int(Main.Chapters.data[i].rank))
+			ui.travel.blueprint = true
 			await shot("plan%d"%i)
 			ui.open("play")
-		ui.room_view = false
-		ui.open("atlas")
+		ui.travel.begin(ui,true)
+		await shot("cities")
+		for city in 6:
+			ui.travel.city(ui,city,true)
+			await shot("city%d"%city)
+			ui.travel.detail = false
+		ui.travel.shafts = true
 		for district in 18:
 			g.wells.selected = district
 			await shot("atlas%d"%district)
@@ -112,7 +117,7 @@ func run() -> void:
 		ui.open("play")
 		ch.stage = 0
 		ch.start()
-		for i in 10:
+		for i in ch.STREETS.size():
 			ch.stage = i
 			ch.begin()
 			ch.dialogue.enqueue(ch.SCRIPT.data[i].lines[0])

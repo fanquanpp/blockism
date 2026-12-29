@@ -1,7 +1,7 @@
 extends RefCounted
 ## Six short co-op sheets. The host alone advances mechanisms and collisions.
 const Link = preload("res://scripts/journey/team_link.gd")
-const TEAMS := [[0,1],[0,2],[3,0],[1,4],[2,3],[4,0]]
+const Protocol = preload("res://scripts/journey/lan_protocol.gd")
 const TITLES := ["双印","倒影","穿页","高低台","上下两面","合页"]
 const TASKS := [
 	"同时踩住两枚同色印记，等桥展开。",
@@ -35,12 +35,16 @@ func start(g: Main, same_screen := false) -> void:
 	state.start(state.Type.DUET)
 	finished = false
 	away = false
-	state.location = state.Place.PAGE
+	state.locate(state.Place.PAGE)
 	g.chapter.dialogue.clear()
 	g.helpers.coop = true
 	enter(g,0)
 
 func enter(g: Main, n: int) -> void:
+	if n<0 or n>=Protocol.ROOMS.data.size() or not active: return
+	state.submit(g,g.arrival,_enter.bind(g,n))
+
+func _enter(g: Main,n: int) -> void:
 	index = n
 	charge = 0
 	g.chapter.stage = 1
@@ -48,7 +52,7 @@ func enter(g: Main, n: int) -> void:
 	g.controls.clear()
 	g.overlay.pair_deck.clear()
 	if link.host and not local: link.epoch = (link.epoch+1)&0xffff
-	g.chapter.build()
+	g.chapter._build()
 	g.roster.assign_leader(g.players[1 if guest else 0].index)
 	g.helpers.partner = g.players[0 if guest else 1]
 	g.follow.reset()
@@ -59,13 +63,16 @@ func close(g: Main) -> void:
 		g.chapter.stage = saved_stage
 		g.helpers.coop = false
 		g.helpers.release_pads()
-	if active: state.session_type = state.Type.NONE
+	if active: state.end_mode(state.Type.DUET)
 	local = false
 	away = false
 
 func build(ch) -> void:
 	var room: CitySection = ch.room
-	var ids: Array = TEAMS[index]
+	var definition: Dictionary = Protocol.ROOMS.data[index]
+	room.position.x = definition.x
+	room.length = definition.length
+	var ids: Array = definition.cast
 	room.cast = PackedInt32Array(ids)
 	room.landmark = TITLES[index]
 	room.hint = TASKS[index]
@@ -161,35 +168,17 @@ func poll(g: Main, dt: float) -> void:
 	g.expedition.message = msg
 
 # Only validated frames reach the simulation owner.
-func apply_authority(g: Main,b: PackedByteArray,rebuild: bool) -> void:
-	if rebuild: enter(g,b[5])
-	charge = b[7]/255.0
-	away = bool(b[6]&8)
+func apply_authority(g: Main,data: Protocol.TeamFrame,rebuild: bool) -> void:
+	if rebuild: enter(g,data.stage)
+	charge = data.charge
+	away = bool(data.flags&8)
 	if away: g.controls.clear()
-	if b[6]&4 and not finished: complete(g)
-	finished = bool(b[6]&4)
-	if b[6]&1: g.section.seal("A")
-	if b[6]&2: g.section.seal("B")
+	if data.flags&4 and not finished: complete(g)
+	finished = bool(data.flags&4)
+	if data.flags&1: g.section.seal("A")
+	if data.flags&2: g.section.seal("B")
 	for i in 2:
-		var p := g.players[i]
-		var bits := b[16+i*12]
-		p.gravity_dir = -1 if bits&1 else 1
-		p.up_direction = Vector3.UP*p.gravity_dir
-		var movement := b[18+i*12]
-		p.facing = 1 if movement&1 else -1
-		p.rush_direction = 1 if movement&8 else -1
-		p.sprinting = bool(movement&4)
-		p.velocity = Vector3(b.decode_s16(34+4*i),b.decode_s16(36+4*i),0)*0.01
-		p.motion_phase = b[44+i]/255.0
-		p.remote_status = b[46+i]
-		p.dash_ready = bool(p.remote_status&1)
-		p.silence = b[48+i]*3.0/255
-		p.rush_time = b[42+i]*0.17/255.0
-		p.dash = 0.06 if movement&2 else 0.0
-		p.charging = b[19+i*12]/255.0
-		p.phase = bool(bits&2)
-		p.armed = bool(bits&4)
-		p.visible = not bits&8
-		g.chapter.pads[i].occupants = b[17+i*12]
+		g.players[i].apply_replica(data.actors[i])
+		g.chapter.pads[i].occupants = data.actors[i].occupants
 	for part in g.section.pieces:
-		if part.kind=="trace" and part.enabled!=(b[32]!=0): part.set_solid(b[32]!=0)
+		if part.kind=="trace" and part.enabled!=data.trace: part.set_solid(data.trace)

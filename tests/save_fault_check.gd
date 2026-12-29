@@ -25,7 +25,22 @@ func _initialize() -> void:
 	c.save(path)
 	s.restore(c,path)
 	assert(s.protected and not s.commit(c,path))
-	for ext in ["",".bak",".tmp"]:
+	var job := SettingsManager.WriteJob.new()
+	job.slot = 2
+	job.file = path+".2"
+	job.profile = path+".preferences"
+	var source := ConfigFile.new()
+	source.set_value("story","next",3)
+	source.set_value("access","music",0.25)
+	job.snapshot = source.encode_to_text()
+	job.write()
+	assert(job.result.ok and job.result.slot==2 and job.result.revision==1)
+	assert(Save.read(c,job.file) and not c.has_section("access"))
+	assert(SettingsManager.WriteJob.read_preferences(job.profile,c) and c.get_value("access","music")==0.25)
+	job.file = path+"/missing/cfg"
+	job.write()
+	assert(not job.result.ok and job.result.error!=OK)
+	for ext in ["",".bak",".tmp",".2",".preferences"]:
 		if FileAccess.file_exists(path+ext): DirAccess.remove_absolute(path+ext)
 	print("SAVE FAULTS PASS")
 	quit()

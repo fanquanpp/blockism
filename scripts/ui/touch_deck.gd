@@ -30,7 +30,9 @@ var mirrored := false
 var saved_layout := false
 var grab_offset := Vector2.ZERO
 
+var duet
 func setup(g) -> void:
+	duet = g.game.duet
 	prefs = g.game.settings
 	inputs = g.game.controls
 
@@ -181,14 +183,14 @@ func subtitle_area(count: int) -> Rect2:
 	return subtitle_cache
 
 func hit(at: Vector2, count: int, edit := false) -> String:
-	if not edit and Main.I.duet.active: count = 0
+	if not edit and duet.active: count = 0
 	for i in (count if count>1 else 0):
 		if at.distance_to(team_pos(i,count)) <= radii.team*1.12:
 			return "team" if edit else "slot"+str(i)
 	var nearest := ""
 	var best := 1.20
 	for key in ["jump","skill","sprint","pause","book","atlas","help","recall","stick"]:
-		if not edit and Main.I.duet.active and (key in ["book","atlas"] or (key=="recall" and Main.I.duet.guest)): continue
+		if not edit and duet.active and (key in ["book","atlas"] or (key=="recall" and duet.guest)): continue
 		if key=="sprint" and not edit and (not show_sprint or prefs.option("touch_sprint")):
 			continue
 		var score: float = at.distance_to(positions[key])/radii[key]

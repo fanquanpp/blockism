@@ -18,6 +18,20 @@ func start(kind := Type.JOURNEY) -> void:
 	lifecycle = Life.RUNNING
 	pause_reason = ""
 
+func locate(place: Place, shaft := -1) -> void:
+	assert((place==Place.SHAFT)==(shaft>=0))
+	location = place
+	hub = shaft
+
+func leave_shaft() -> void:
+	if location==Place.SHAFT: locate(Place.STREET)
+
+func end_mode(kind: Type) -> void:
+	if session_type==kind: session_type = Type.NONE
+
+func begin_exit() -> void:
+	lifecycle = Life.HOME
+
 func home() -> void:
 	session_type = Type.NONE
 	location = Place.STREET
@@ -39,9 +53,29 @@ func mode(_g: Main) -> Mode:
 
 # Commands are synchronous. A queued command carries its original epoch,
 # so retries and stale callbacks cannot reset an already replaced room.
-func submit(g: Main, expected: int, command: Callable) -> bool:
-	if changing or epoch!=expected or not command.is_valid(): return false
+class TransitionRequest:
+	var expected: int
+	var command: Callable
+	var prepare: Callable
+	var consumed := false
+
+	func _init(at: int, commit: Callable, stage := Callable()):
+		expected = at
+		command = commit
+		prepare = stage
+
+func submit(g: Main, expected: int, command: Callable, prepare := Callable()) -> bool:
+	return execute(g,TransitionRequest.new(expected,command,prepare))
+
+func execute(g: Main, request: TransitionRequest) -> bool:
+	if request.consumed: return false
+	request.consumed = true
+	var command := request.command
+	if changing or epoch!=request.expected or not command.is_valid(): return false
 	changing = true
+	if not request.prepare.is_null() and (not request.prepare.is_valid() or not request.prepare.call()):
+		changing = false
+		return false
 	command.call()
 	g.city.retain(g.nearby())
 	changing = false
@@ -83,6 +117,7 @@ func reset_room(g: Main, room: CitySection) -> void:
 	g.abilities.reset()
 	g.devices.reset()
 	g.clock = 0
+	room.runtime = g
 	g.section = room
 	room.reset()
 	room.mistakes = 0

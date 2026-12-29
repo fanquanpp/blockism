@@ -11,9 +11,9 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 	if k.kind in ["relay","scale","stamp","ice","speed"]:
 		active = k.occupants!=0
 	var refill := 1.0
-	if k.kind=="bellows" and Main.I and Main.I.roster.leader():
-		var times: Dictionary = Main.I.devices.launch_times.get(k,{})
-		refill = clampf((Main.I.city_time-times.get(Main.I.roster.leader().index,-2.0))/1.6,0,1)
+	if k.kind=="bellows" and g.game and g.game.roster.leader():
+		var times: Dictionary = g.game.devices.launch_times.get(k,{})
+		refill = clampf((g.game.city_time-times.get(g.game.roster.leader().index,-2.0))/1.6,0,1)
 		active = refill>=1
 	var ink := Ink.MINT if active else (Ink.BLUE if k.kind in ["ice","speed","water"] else c)
 	if k.role()>=0:
@@ -70,7 +70,7 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 				for j in total:
 					g.draw_rect(Rect2(6+j*(w-12)/total,h-5,(w-12)/total-2,3),Ink.MINT if k.progress*total>j else Ink.MUTED)
 	if k.kind in ["pad","stamp","relay","keys","bellows","scale"]:
-		var next_key: bool = k.kind!="keys" or k.order==int(Main.I.devices.sequence.get(k.circuit,0))+1
+		var next_key: bool = k.kind!="keys" or k.order==int(g.game.devices.sequence.get(k.circuit,0))+1
 		var pulse := 0.5+0.5*cos(t*3.4)
 		var edge := Ink.MINT if active else (Ink.GOLD if next_key else Ink.MUTED)
 		for j in 2:
@@ -118,7 +118,7 @@ static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, 
 	for j in 2:
 		var a := 24-j*7
 		g.draw_polyline(PackedVector2Array([pivot+Vector2(-a,0),pivot+Vector2(0,-a),pivot+Vector2(a,0),pivot+Vector2(0,a),pivot+Vector2(-a,0)]),dye,2,true)
-	var backwards := exit_side and (not piece or not Main.I.expedition.active)
+	var backwards: bool = exit_side and (not piece or not g.game.expedition.active)
 	var icon := "back" if backwards else "fold"
 	Ink.stamp(g,"mark" if final_gate else (icon if opened else "door"),pivot,23,Color(W,opacity))
 	if exit_side:

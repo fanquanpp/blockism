@@ -1,12 +1,5 @@
 {
-  "\\bMain\\.I\\b": {
-    "scripts/art/daylight.gd": 2,
-    "scripts/art/inlays.gd": 7,
-    "scripts/core/roster_controller.gd": 11,
-    "scripts/fx/paper_sound.gd": 2,
-    "scripts/ui/touch_deck.gd": 3,
-    "scripts/world/city_section.gd": 3
-  },
+  "\\bMain\\.I\\b": {},
   "\\bsettings\\.cfg\\b": {
     "scripts/art/well_ink.gd": 2,
     "scripts/core/companions.gd": 1,

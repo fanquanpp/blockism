@@ -7,7 +7,7 @@ var anchor: CityPiece
 var owner: Player
 var line: CityPiece
 func reach() -> float:
-	return 10.0 if game.expedition.has(Effects.Id.TETHER) else 8.0
+	return game.expedition.modified(Effects.Id.TETHER,8.0)
 
 func brush() -> float:
 	return 6.0 if game.expedition.has(Effects.Id.INK) else 4.0

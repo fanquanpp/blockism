@@ -53,7 +53,7 @@ func run() -> void:
 	tap(JOY_BUTTON_DPAD_RIGHT)
 	check(ui.controller.binding(ui,"jump")=="X" and ui.controller.binding(ui,"skill")=="A","exchange")
 	var saved := ConfigFile.new()
-	check(saved.load(path)==OK and saved.get_value("access","pad_layout",[])[0]=="skill","persistent")
+	check(saved.load(path+".preferences")==OK and saved.get_value("access","pad_layout",[])[0]=="skill","persistent")
 	await frame("bindings")
 	tap(JOY_BUTTON_B)
 	tap(JOY_BUTTON_B)

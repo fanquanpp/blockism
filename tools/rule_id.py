@@ -9,7 +9,7 @@ digest = sha256()
 for pattern in ("scenes/world/**/*.tscn","scripts/entities/**/*.gd","scripts/world/*.gd",
                 "scripts/core/physics_pipeline.gd","scripts/data/*.gd","scripts/journey/duet.gd",
                 "scripts/journey/expedition.gd","scripts/journey/run_effects.gd",
-                "data/**/*.tres","data/room_index.json","data/story_rooms.json"):
+                "data/**/*.tres","data/room_index.json","data/story_rooms.json","data/story_events.json","scripts/journey/first_chapter.gd","data/duet_rooms.json","scripts/journey/lan_protocol.gd","scripts/journey/team_link.gd","scripts/journey/race_link.gd"):
     for p in sorted(root.glob(pattern)):
         digest.update(p.relative_to(root).as_posix().encode()+b"\\0")
         digest.update(p.read_text("utf-8").encode()+b"\\0")

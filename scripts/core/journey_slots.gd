@@ -3,6 +3,15 @@ var game: Main
 var slot := 0
 var base_path := ""
 
+func setup(owner: Main) -> void:
+	game = owner
+	base_path = game.save_path
+	var pref := ConfigFile.new()
+	if pref.load(base_path+".profile")==OK:
+		var n = pref.get_value("paper","last",0)
+		if n is int and n in [1,2]:
+			use_slot(n,false)
+
 func slot_file(i: int) -> String:
 	return base_path if i==0 else base_path+".%d"%i
 
@@ -78,13 +87,13 @@ func use_slot(i: int, keep := true) -> bool:
 		return false
 	if keep and i==slot:
 		return true
+	var prefs := game.settings.preferences
 	if keep:
-		for group in ["access","layout","bindings"]:
-			if test.has_section(group):
-				test.erase_section(group)
-			if prev.has_section(group):
-				for k in prev.get_section_keys(group):
-					test.set_value(group,k,prev.get_value(group,k))
+		if not SettingsManager.WriteJob.write_preferences(prefs,prev):
+			game.expedition.message = "切换失败，仍使用原存档"
+			return false
+		for group in SettingsManager.WriteJob.GLOBAL:
+			if test.has_section(group): test.erase_section(group)
 		if not test.has_section("story"):
 			test.set_value("story","next",0)
 		if not save.commit(test,file):
@@ -95,6 +104,8 @@ func use_slot(i: int, keep := true) -> bool:
 		if pref.save(base_path+".profile.tmp")!=OK or DirAccess.rename_absolute(base_path+".profile.tmp",base_path+".profile")!=OK:
 			game.expedition.message = "切换失败，仍使用原存档"
 			return false
+	SettingsManager.WriteJob.read_preferences(prefs,test)
+	game.settings.active_slot = i
 	game.settings.cfg = test
 	game.settings.last_saved = test.encode_to_text() if not save.recovered else ""
 	game.settings.progress = save

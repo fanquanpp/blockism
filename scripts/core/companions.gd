@@ -115,37 +115,41 @@ func matches_room(snap: Dictionary) -> bool:
 
 func restore(manual := false) -> void:
 	var codec := Snapshot.new()
-	var snap := codec.decode(game,checkpoint if manual else undo)
-	if not available() or not matches_room(snap):
+	var plan := codec.plan(game,checkpoint if manual else undo)
+	if not available() or plan==null:
 		game.toast("本段还没有记录")
 		return
-	if game.session.changing: return
-	game.session.changing = true
+	game.session.submit(game,game.arrival,_restore_plan.bind(plan,manual))
+
+func _restore_plan(plan: Snapshot.RestorePlan,manual: bool) -> void:
+	var snap := plan.snapshot
+	var codec := Snapshot.new()
 	var a := game.abilities
 	a.reset()
 	note("restore" if manual else "undo")
-	game.clock = snap.time
+	game.clock = plan.clock
 	game.section.circuits = snap.circuits.duplicate()
-	game.roster.assign_leader(snap.lead)
-	partner = game.roster.member(snap.partner) if coop else null
+	game.roster.assign_leader(plan.lead)
+	partner = game.roster.member(plan.partner) if coop else null
 	if coop and not partner:
 		cycle()
-	for p in game.players:
-		p.recall_to(snap.bodies[p].position)
-		codec.apply(p,snap.bodies[p])
-		p.reset_physics_interpolation()
-	for part in game.section.pieces:
-		codec.apply(part,snap.parts[part][0])
-		part.set_solid(snap.parts[part][1])
-		part.reset_physics_interpolation()
+	for body in plan.actors:
+		body.actor.reset_body(body.position,Player.ResetPolicy.RESTORE)
+	for body in plan.actors:
+		codec.apply(body.actor,body.state)
+		body.actor.reset_physics_interpolation()
+	for device in plan.devices:
+		codec.apply(device.piece,device.state)
+		device.piece.set_solid(device.solid)
+		device.piece.reset_physics_interpolation()
 	codec.apply(game.devices,snap.devices)
 	codec.apply(a,snap.skills)
-	if snap.line:
+	if plan.line:
 		a.line = a.platform(a.owner.position.x,a.anchor.midpoint().y,0.01)
-	for data in snap.trails:
-		var t := a.platform(data[0].x,data[0].y,data[1])
-		t.timer = data[2]
-		t.trail_color = data[3]
+	for data in plan.effects:
+		var t := a.platform(data.position.x,data.position.y,data.width)
+		t.timer = data.timer
+		t.trail_color = data.color
 		a.trails.append(t)
 	if a.line: a.sync_line()
 	game.chapter.restore(snap.extra)
@@ -153,7 +157,6 @@ func restore(manual := false) -> void:
 	second.clear()
 	game.follow.reset()
 	undo = {}
-	game.session.changing = false
 	game.toast("已回到记录点" if manual else "已撤销上一步")
 
 func solo_reset() -> void:

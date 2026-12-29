@@ -5,6 +5,7 @@ const Cover = preload("res://scripts/journey/cover.gd")
 const SKY_KEYS := ["time","sun","moon"]
 const SKY_LABELS := ["主页日夜","日轮样式","月轮样式"]
 const SKY_VALUES := [["跟随设置","白天","夜晚"],["日轮","折光","日食"],["弯月","满月","星环"]]
+var settings: SettingsManager
 var sky := [0,0,0]
 var preview := -1
 var sample_clock := -1
@@ -12,7 +13,7 @@ var next_clock_read := 0
 
 func hour(sample_only := false) -> float:
 	var mode: int = preview if sample_only and preview>=0 else sky[0]
-	if mode==0: return Cover.Daylight.local_hour()
+	if mode==0: return Cover.Daylight.local_hour(settings.option("sky_mode") if settings else 0)
 	return 12.0 if mode==1 else 0.0
 
 const KEYS := ["backdrop","palette","music"]
@@ -28,6 +29,7 @@ var sample := -1
 var pigment := -1
 
 func setup(ui) -> void:
+	settings = ui.game.settings
 	clip.position = Vector2(396,149)
 	clip.size = Vector2(810,286)
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE

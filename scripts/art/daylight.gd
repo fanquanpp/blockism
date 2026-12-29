@@ -13,11 +13,12 @@ var clock_mode := -1
 var sun_style := 0
 var moon_style := 0
 
-static func mode() -> int:
-	return Main.I.settings.option("sky_mode") if is_instance_valid(Main.I) else 0
+var settings: SettingsManager
+func mode() -> int:
+	return settings.option("sky_mode") if settings else 0
 
-static func local_hour() -> float:
-	match mode():
+static func local_hour(setting := 0) -> float:
+	match setting:
 		1: return 12.0
 		2: return 0.0
 	var now := Time.get_time_dict_from_system()
@@ -31,7 +32,7 @@ func update_time(t: float, quiet: bool, quality: int) -> void:
 	var refresh := clock_mode!=mode() or ticks>=next_read or hour<0 or (preview>=0 and hour!=preview)
 	if refresh:
 		clock_mode = mode()
-		hour = preview if preview>=0 else local_hour()
+		hour = preview if preview>=0 else local_hour(clock_mode)
 		next_read = ticks+10000
 	var arc := (hour-6.0)*TAU/24.0
 	phase = 0 if quiet else t

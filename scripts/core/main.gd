@@ -39,7 +39,6 @@ static func following(n: int) -> int:
 func era() -> int:
 	return int(Chapters.data[index].get("after",index+1))-1
 
-static var I: Main
 var well_art := preload("res://scripts/art/well_ink.gd").new()
 var wells := preload("res://scripts/world/wells.gd").new()
 var follow := preload("res://scripts/core/follow_camera.gd").new()
@@ -54,6 +53,7 @@ var pipeline := preload("res://scripts/core/physics_pipeline.gd").new()
 var controls := PlayerInput.new()
 var autosave := preload("res://scripts/core/journey_checkpoint.gd").new()
 var settings := SettingsManager.new()
+var journeys := preload("res://scripts/core/journey_slots.gd").new()
 var abilities := Abilities.new()
 var devices := Mechanisms.new()
 var index := 0
@@ -88,7 +88,6 @@ var players: Array[Player]:
 @onready var music: Ambience = $Ambience
 
 func _enter_tree() -> void:
-	I = self
 	if "--frame-stats" in OS.get_cmdline_user_args(): samples = Samples.new()
 	Ui.init_font()
 
@@ -128,6 +127,7 @@ func _ready() -> void:
 	paper.game = self
 	$Interface.add_child(expedition)
 	expedition.setup(self)
+	journeys.setup(self)
 	overlay.collection.refresh(self)
 	overlay.turn_cover()
 	Ui.use_language(settings.cfg.get_value("access","language",0))
@@ -141,8 +141,6 @@ func _exit_tree() -> void:
 	duet.link.close()
 	overlay.wheel.cancel()
 	settings.drain()
-	if I == self:
-		I = null
 
 func title_text() -> String:
 	return Chapters.data[index].title
@@ -178,7 +176,7 @@ func to_title() -> void:
 		autosave.tick(self,0,true)
 	settings.drain()
 	session.invalidate(self)
-	session.lifecycle = session.Life.HOME
+	session.begin_exit()
 	helpers.coop = false
 	helpers.reset()
 	chapter.stop()
@@ -211,16 +209,19 @@ func enter(n: int, seamless: bool, backwards := false, via_well := false, restor
 	var window := [edge(n,"west"),n,edge(n,"east")]
 	if expedition.active and n==expedition.route[expedition.cursor]: window = expedition.neighbors()
 	window.erase(-1)
-	if not city.prepare(self,window): return
+	session.submit(self,arrival,_enter_street.bind(n,seamless,backwards,via_well,restoring),_prepare_window.bind(window))
+
+func _prepare_window(window: Array) -> bool:
+	if not city.prepare(self,window): return false
 	window_ids = window
-	session.submit(self,arrival,_enter_street.bind(n,seamless,backwards,via_well,restoring))
+	return true
 
 func _enter_street(n: int,seamless: bool,backwards: bool,via_well: bool,restoring: bool) -> void:
 	if chapter.active:
 		chapter.stop()
 		if settings.cfg.has_section_key("chapter1","street"): settings.cfg.erase_section_key("chapter1","street")
 	wells.leave()
-	session.location = session.Place.STREET
+	session.locate(session.Place.STREET)
 	reset_room(street(n))
 	index = n
 	crossed_seam = seamless and not expedition.active

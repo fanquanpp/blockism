@@ -122,7 +122,6 @@ func poll(g: Main, dt: float) -> void:
 		if ready:
 			var seq := b.decode_u32(52)
 			if seen_seq>=0 and not Protocol.newer(seq,seen_seq,0xffffffff): continue
-			seen_seq = seq
 		if not ready:
 			if host:
 				if b[4]!=1 or b.decode_u16(6)!=pin:
@@ -138,9 +137,11 @@ func poll(g: Main, dt: float) -> void:
 			ready = true
 			g.duet.start(g)
 		elif host and b[4]==3:
-			receive_input(g,b)
+			if not receive_input(g,b): continue
+			seen_seq = b.decode_u32(52)
 		elif not host and b[4]==4:
-			receive_state(g,b)
+			if not receive_state(g,b): continue
+			seen_seq = b.decode_u32(52)
 		else:
 			error = "连接已断开"
 			return
@@ -181,14 +182,15 @@ func send_input(g: Main) -> void:
 	taps = 0
 	submit(b)
 
-func receive_input(g: Main,b: PackedByteArray) -> void:
+func receive_input(g: Main,b: PackedByteArray) -> bool:
 	var c := g.helpers.second
-	if b.size()!=SIZE or b[4]!=3 or b.decode_u16(50)!=epoch: return
-	if b[8]>7 or b[9]>7 or b[10]>1: return
+	if b.size()!=SIZE or b[4]!=3 or b.decode_u16(50)!=epoch: return false
+	if b[8]>7 or b[9]>7 or b[10]>1: return false
+	if b[5]!=g.duet.index or absi(b.decode_s16(6))>1000: return false
 	g.duet.away = b[10]!=0
-	if g.duet.away or g.overlay.screen!="play" or b[5]!=g.duet.index:
+	if g.duet.away or g.overlay.screen!="play":
 		c.clear()
-		return
+		return true
 	c.axis = clampf(b.decode_s16(6)/1000.0,-1,1)
 	for i in 3:
 		var key: String = ["jump","skill","sprint"][i]
@@ -197,6 +199,7 @@ func receive_input(g: Main,b: PackedByteArray) -> void:
 		if pressed: c.press("remote."+key,key)
 		else: c.release("remote."+key)
 		if b[9] & (1<<i): c.taps[["jump","skill","flip"][i]] = true
+	return true
 
 func send_state(g: Main) -> void:
 	var b := frame(4)
@@ -223,18 +226,18 @@ func send_state(g: Main) -> void:
 		if part.kind=="trace": b[32] = int(part.enabled)
 	submit(b)
 
-func receive_state(g: Main,b: PackedByteArray) -> void:
-	if b.size()!=SIZE or b[5]>=g.duet.TEAMS.size(): return
-	var incoming := b.decode_u16(50)
+func receive_state(g: Main,b: PackedByteArray) -> bool:
+	if g.session.changing: return false
+	var data := Protocol.decode_team(b)
+	if data==null: return false
 	if previous>=0:
-		if incoming==epoch and b[5]!=previous: return
-		if incoming!=epoch and not Protocol.newer(incoming,epoch,0xffff): return
-	var points := Protocol.positions(b)
-	if points.is_empty(): return
-	targets.assign(points)
-	var rebuild := incoming!=epoch or b[5]!=g.duet.index or (g.section.opened("A") and not b[6]&1) or (g.section.opened("B") and not b[6]&2)
+		if data.epoch==epoch and data.stage!=previous: return false
+		if data.epoch!=epoch and not Protocol.newer(data.epoch,epoch,0xffff): return false
+	var rebuild := data.epoch!=epoch or data.stage!=g.duet.index or (g.section.opened("A") and not data.flags&1) or (g.section.opened("B") and not data.flags&2)
 	if rebuild:
-		epoch = incoming
+		epoch = data.epoch
 		taps = 0
-	previous = b[5]
-	g.duet.apply_authority(g,b,rebuild)
+	previous = data.stage
+	targets.assign(data.points)
+	g.duet.apply_authority(g,data,rebuild)
+	return true

@@ -189,10 +189,10 @@ func adjust() -> void:
 			rail_extra = clampf(roundf((bounds.size.x/fit-1280)*0.5),0,164)
 			position.x += rail_extra*fit*0.5
 
-const Router = preload("res://scripts/ui/page_router.gd")
+var navigation := preload("res://scripts/ui/page_router.gd").new()
 
 func open(next: String) -> void:
-	Router.enter(self,next)
+	navigation.enter(self,next)
 
 func ask_leave(quit: bool) -> void:
 	if screen=="leave":
@@ -221,7 +221,7 @@ func finish_leave() -> void:
 		game.to_title()
 
 func back() -> void:
-	Router.back(self)
+	navigation.back(self)
 
 func register(rect: Rect2, action: String) -> void:
 	widgets[action] = rect

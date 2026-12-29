@@ -18,6 +18,10 @@ var reference_x := 0.0
 var tram: Node2D
 var depth_rise := 0.0
 const SCROLL := [2.6,7.0,13.0,21.0,32.0]
+var mobile := OS.has_feature("mobile")
+var decor: Node2D
+var decor_age := 0.0
+var decor_key := Vector4.INF
 var high := false
 var quiet := false
 var quality := 1
@@ -50,6 +54,7 @@ func build_sky(record: int, origin: float) -> void:
 	sky.draw.connect(PrintArt.world.bind(sky,record,act))
 	add_child(sky)
 	dial = Daylight.new()
+	dial.settings = game.settings if game else null
 	dial.name = "Daylight"
 	dial.act = act
 	dial.dye = accent
@@ -76,6 +81,14 @@ func build_sky(record: int, origin: float) -> void:
 		(shade.material as ShaderMaterial).shader = preload("res://shaders/cut_shadow.gdshader")
 		add_child(shade)
 	move_child(shade,-1)
+	if mobile and game:
+		if not decor:
+			decor = Node2D.new()
+			decor.show_behind_parent = true
+			decor.draw.connect(draw_decor.bind(decor))
+			add_child(decor)
+		move_child(decor,-1)
+		decor_key = Vector4.INF
 	(shade.material as ShaderMaterial).set_shader_parameter("tint",Color("060912").lerp(accent,0.035))
 	(shade.material as ShaderMaterial).set_shader_parameter("light_color",accent.lerp(PAPER,0.32))
 	if old:
@@ -106,6 +119,14 @@ func _process(dt: float) -> void:
 	tram.modulate.a = 1.0-veil_alpha
 	scale_px = extent.y / game.camera.size
 	offset = extent/2 - Vector2(game.camera.position.x,-game.camera.position.y) * scale_px
+	if decor:
+		decor.visible = quality>0 and not high and veil_alpha<1.0
+		decor_age += dt
+		var key := Vector4(game.camera.position.x,depth_rise,extent.x,extent.y)
+		if decor.visible and (decor_key!=key or (not quiet and decor_age>=0.05)):
+			decor_age = 0
+			decor_key = key
+			decor.queue_redraw()
 	speed_ink.update(self,game.players)
 	queue_redraw()
 
@@ -135,15 +156,21 @@ func move_sky(shift: float, rise: float, time: float, veiled: bool) -> void:
 func screen(p: Vector3) -> Vector2:
 	return offset + Vector2(p.x,-p.y) * scale_px
 
+# Cache only the distant illustrations. Camera motion invalidates the cache
+# immediately. Actor cues, controls and foreground mechanisms redraw every frame.
+func draw_decor(canvas: Node2D) -> void:
+	if game.running and game.section:
+		if not quiet and veil_alpha<1.0:
+			var shift := Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
+			Stock.wind(canvas,extent,sun_at,shift,game.city_time,accent,quality)
+		Machines.panorama(canvas,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size(),depth_rise*40)
+
 func _draw() -> void:
 	if not game or not game.running or not game.section:
 		return
 	var near := game.nearby()
 	if not high and quality>0:
-		if not quiet and veil_alpha<1.0:
-			var shift := Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
-			Stock.wind(self,extent,sun_at,shift,game.city_time,accent,quality)
-		Machines.panorama(self,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size(),depth_rise*40)
+		if not decor: draw_decor(self)
 		if veil_alpha<1.0:
 			for id in near:
 				if id<34:
@@ -199,7 +226,7 @@ func _draw() -> void:
 		for layer in strip.paint_layers:
 			for item: CityPiece in layer:
 				var at := screen(item.get_global_transform_interpolated().origin if item.kind=="mover" else item.global_position)
-				if game.chapter.active and game.chapter.stage==5 and item.kind=="lift":
+				if game.chapter.active and game.chapter.event()=="fold" and item.kind=="lift":
 					continue
 				if item.kind=="fold":
 					var open := not item.circuit or strip.opened(item.circuit)
