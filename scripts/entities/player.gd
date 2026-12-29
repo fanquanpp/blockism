@@ -18,7 +18,9 @@ enum Life { ACTIVE, DYING, REVIVING, PARKED }
 var life := Life.ACTIVE
 var dying: bool:
 	get: return life==Life.DYING
-var is_active := false
+var game: Main
+var is_active: bool:
+	get: return game!=null and game.roster.seats[0]==self
 var rider_of: Player = null
 var speed_buffed := false
 var wind_start := -100.0
@@ -140,12 +142,12 @@ func _process(_delta: float) -> void:
 	# Anchor squash to the supporting face, including inverted gravity.
 	body.position.y = (body.scale.y-def.height_units())*0.5*gravity_dir if is_on_floor() else 0.0
 	var rest := 0.0
-	if Main.I and not SettingsManager.reduced_motion and not is_active and self!=Main.I.helpers.partner and not locked() and is_on_floor() and velocity.length()<0.15:
-		var leader := Main.I.roster.leader()
+	if game and not SettingsManager.reduced_motion and not is_active and self!=game.helpers.partner and not locked() and is_on_floor() and velocity.length()<0.15:
+		var leader := game.roster.leader()
 		if leader and not _has_riders():
 			rest = clampf(leader.position.x-position.x,-1,1)*0.037
 			if index==1:
-				body.position.y += 0.025*pow(maxf(0,sin(Main.I.city_time*3.1)),4)
+				body.position.y += 0.025*pow(maxf(0,sin(game.city_time*3.1)),4)
 	body.rotation.z = lerpf(body.rotation.z,-rest,1-exp(-_delta*8))
 	body.transparency = 1.0 - focus_alpha * opacity * (0.34 if hidden_body() else 1.0)
 	$Trail.emitting = not SettingsManager.reduced_motion and not dying \
@@ -158,23 +160,23 @@ func _planar_velocity() -> Vector2:
 
 
 func simulate(delta: float) -> void:
-	if Main.I and Main.I.duet.guest: return
+	if game and game.duet.guest: return
 	position.z = PLANE_Z
 	velocity.z = 0.0
 	var dt := delta
-	if Main.I == null:
+	if game == null:
 		return
 	if dying:
 		return
-	var controls := Main.I.helpers.controller(self)
-	var driven := is_active or self==Main.I.helpers.partner
+	var controls := game.helpers.controller(self)
+	var driven := is_active or self==game.helpers.partner
 	silence = maxf(0, silence - dt)
 	outlined = maxf(0, outlined - dt)
 	if driven and controls.take("skill") and silence <= 0:
-		Main.I.abilities.activate(self)
+		game.abilities.activate(self)
 	var holding := driven and controls.held("skill")
 	if index == 1 and not locked() and not hidden_body() and is_on_floor() and holding:
-		charging += dt*(2.0 if Main.I.expedition.has(Effects.Id.CHARGE) else 1.0)
+		charging += dt*(2.0 if game.expedition.has(Effects.Id.CHARGE) else 1.0)
 		if charging >= 1.0:
 			armed = true
 			Sfx.play("buff")
@@ -188,7 +190,7 @@ func simulate(delta: float) -> void:
 		return
 	var vel := _planar_velocity()
 	var move_input := Vector2(controls.move_axis() if driven else 0.0, 0.0)
-	sprinting = driven and def.can_sprint and controls.running(Main.I.settings)
+	sprinting = driven and def.can_sprint and controls.running(game.settings)
 	var jump_pressed := driven and controls.take("jump")
 	var jump_held := driven and controls.held("jump")
 	if index == 2 and driven and controls.take("flip"):
@@ -218,7 +220,7 @@ func simulate(delta: float) -> void:
 	elif move_input.x == 0.0 or absf(vel.x) < 40.0 or not on_ground:
 		_skidding = false
 
-	if jump_pressed and index==5 and Main.I.abilities.transfer_to_next(self):
+	if jump_pressed and index==5 and game.abilities.transfer_to_next(self):
 		jump_pressed = false
 		_jump_buffer = 0
 	if jump_pressed:
@@ -231,10 +233,10 @@ func simulate(delta: float) -> void:
 	_swap_cd -= dt
 	_coyote -= dt
 	if on_ground:
-		extra_flip = def.can_swap and Main.I.expedition.has(Effects.Id.EXTRA_FLIP)
-		wind = Main.I.expedition.has(Effects.Id.WIND) and dash<=0
+		extra_flip = def.can_swap and game.expedition.has(Effects.Id.EXTRA_FLIP)
+		wind = game.expedition.has(Effects.Id.WIND) and dash<=0
 		dash_ready = dash <= 0
-		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(Effects.Id.COYOTE) else 0.0)
+		_coyote = MovementTuning.I.coyote + (0.09 if game.expedition.has(Effects.Id.COYOTE) else 0.0)
 		_jump_cut = false
 		_climb_budget = (1.0 if def.can_climb else 0.0) * MovementTuning.I.climb_units * Geometries.UNIT_PX
 
@@ -257,8 +259,8 @@ func simulate(delta: float) -> void:
 		_climbing = false
 
 	var jump_power := def.jump_v * _overload_jump_ratio()
-	if _jump_buffer>0 and on_ground and Main.I.expedition.has(Effects.Id.BOUNCE_INK):
-		for tile in Main.I.section.pieces:
+	if _jump_buffer>0 and on_ground and game.expedition.has(Effects.Id.BOUNCE_INK):
+		for tile in game.section.pieces:
 			if tile.kind=="trace" and tile.enabled and tile.touches(self):
 				jump_power *= 1.2
 				break
@@ -312,8 +314,8 @@ func simulate(delta: float) -> void:
 		rush_time = 0.17
 		dash = maxf(0, dash - dt)
 		vel = Vector2(1020 * rush_direction, 0)
-		Main.I.abilities.trail(self)
-	vel = Main.I.abilities.swing(self, vel, dt)
+		game.abilities.trail(self)
+	vel = game.abilities.swing(self, vel, dt)
 	var impact := absf(vel.y)
 	var was_floor := _was_on_floor
 	var before := position
@@ -326,17 +328,17 @@ func simulate(delta: float) -> void:
 	motion_phase = fposmod(motion_phase+position.distance_to(before)*0.61,1.0)
 	vel = _planar_velocity()
 	if not is_on_floor() and was_floor and vel.y * gravity_dir > 0:
-		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(Effects.Id.COYOTE) else 0.0)
+		_coyote = MovementTuning.I.coyote + (0.09 if game.expedition.has(Effects.Id.COYOTE) else 0.0)
 
 	var now_on_floor := is_on_floor()
 	if was_floor and not now_on_floor:
-		_air_jumps_left = AIR_JUMPS + int(Main.I.expedition.has(Effects.Id.AIR_JUMP))
+		_air_jumps_left = AIR_JUMPS + int(game.expedition.has(Effects.Id.AIR_JUMP))
 
 	var landed := now_on_floor and not was_floor
 	if landed:
-		last_touch = Main.I.city_time
+		last_touch = game.city_time
 		contact_force = clampf(impact/750.0,0.0,1.0)
-		Main.I.expedition.landed(self)
+		game.expedition.landed(self)
 		if now_on_floor:
 			_air_jumps_left = 0
 
@@ -345,7 +347,7 @@ func simulate(delta: float) -> void:
 			PlayerCosmetics.land_dust(self, impact)
 		if impact > 300:
 			Sfx.play_note(def.note, false, 0.16)
-			Main.I.sound.play("leaf",position.x, -24.0 + minf(impact/100,8.0),1.23 - def.height_units()*0.35)
+			game.sound.play("leaf",position.x, -24.0 + minf(impact/100,8.0),1.23 - def.height_units()*0.35)
 		var eff_bounce := effective_bounce()
 		var carrying := _has_riders() or _standing_on_player()
 		if carrying or impact <= MovementTuning.I.bounce_min or eff_bounce <= 0.0:
@@ -363,8 +365,8 @@ func simulate(delta: float) -> void:
 				restitution *= MovementTuning.I.bounce_settle
 				if _swap_air:
 					restitution *= MovementTuning.I.swap_settle
-			if index==1 and Main.I.expedition.has(Effects.Id.SHOCK):
-				for mate in Main.I.players:
+			if index==1 and game.expedition.has(Effects.Id.SHOCK):
+				for mate in game.players:
 					if mate!=self and mate.is_on_floor() and not mate.locked() and not mate.dying and mate.position.distance_to(position)<2.0:
 						mate.velocity.y = 5.5*mate.gravity_dir
 						mate.spring_jump = true
@@ -394,11 +396,11 @@ func simulate(delta: float) -> void:
 			new_rider = rider_of
 	rider_of = new_rider
 	if rider_of and rider_of.armed:
-		Main.I.abilities.launch(self, rider_of)
+		game.abilities.launch(self, rider_of)
 		rider_of = null
 
 	var shift := position - before
-	for p: Player in Main.I.players:
+	for p: Player in game.players:
 		if p.rider_of != self or p.dying or p.gravity_dir < 0:
 			continue
 		if p.input_x == 0.0:
@@ -416,13 +418,13 @@ func simulate(delta: float) -> void:
 var remote_status := 0
 
 func leaps_left() -> int:
-	if Main.I.duet.guest: return (remote_status>>3)&3
+	if game.duet.guest: return (remote_status>>3)&3
 	if locked() or dying:
 		return 0
-	return 2+int(Main.I.expedition.has(Effects.Id.AIR_JUMP)) if is_on_floor() or _coyote>0 else _air_jumps_left
+	return 2+int(game.expedition.has(Effects.Id.AIR_JUMP)) if is_on_floor() or _coyote>0 else _air_jumps_left
 
 func has_leap() -> bool:
-	if Main.I.duet.guest: return bool(remote_status&2)
+	if game.duet.guest: return bool(remote_status&2)
 	return leaps_left()>0 if def.can_jump else _swap_cd<=0 and (is_on_floor() or _coyote>0 or extra_flip)
 
 func _perform_swap(vel: Vector2) -> Vector2:
@@ -454,10 +456,10 @@ func effective_bounce() -> float:
 
 
 func _overload_jump_ratio() -> float:
-	if Main.I == null:
+	if game == null:
 		return 1.0
 	var rider_load := 0.0
-	for p in Main.I.players:
+	for p in game.players:
 		if p != self and is_instance_valid(p) and p.rider_of == self:
 			rider_load += p.def.weight
 	if rider_load > def.carry + 0.01:
@@ -467,7 +469,7 @@ func _overload_jump_ratio() -> float:
 
 func _top_boost_ratio() -> float:
 	if rider_of != null and is_instance_valid(rider_of) and rider_of.def.can_top_boost:
-		return sqrt(MovementTuning.I.top_boost_height_ratio) * Main.I.abilities.top_jump()
+		return sqrt(MovementTuning.I.top_boost_height_ratio) * game.abilities.top_jump()
 	return 1.0
 
 
@@ -480,9 +482,9 @@ func display_name() -> String:
 
 
 func _has_riders() -> bool:
-	if Main.I == null:
+	if game == null:
 		return false
-	for p in Main.I.players:
+	for p in game.players:
 		if p != self and p.rider_of == self:
 			return true
 	return false
@@ -491,10 +493,10 @@ func _has_riders() -> bool:
 func apply_speed_gate() -> void:
 	var was := speed_buffed
 	speed_buffed = true
-	wind_start = Main.I.city_time
+	wind_start = game.city_time
 	var cap := _target_multiplier(true) * MovementTuning.I.run_speed / Geometries.UNIT_PX
 	# The rail sets a faster cruising speed. Never push a parked partner off a switch.
-	var axis := Main.I.helpers.controller(self).move_axis() if is_active or self==Main.I.helpers.partner else 0.0
+	var axis := game.helpers.controller(self).move_axis() if is_active or self==game.helpers.partner else 0.0
 	if absf(axis)>0.1:
 		velocity.x = signf(axis)*maxf(absf(velocity.x) if signf(axis)==signf(velocity.x) else 0.0, cap*absf(axis))
 	if not was:
@@ -533,10 +535,19 @@ func set_passage(body: PhysicsBody3D, through: bool) -> void:
 	elif passages.erase(body):
 		remove_collision_exception_with(body)
 
-var respawn_tween: Tween
+var life_time := 0.0
+
+func advance_life(dt: float) -> void:
+	if life not in [Life.DYING,Life.REVIVING]: return
+	life_time += dt
+	if life==Life.DYING:
+		opacity = maxf(0,1-life_time/0.10)
+		if life_time>=0.09999: _reset_for_respawn()
+	else:
+		opacity = minf(1,life_time/0.15)
+		if life_time>=0.14999: _finish_respawn()
 
 func release_control() -> void:
-	is_active = false
 	sprinting = false
 	input_x = 0
 	_jump_buffer = 0
@@ -560,28 +571,23 @@ func die() -> void:
 	Sfx.play("die", 0.0, _note_pitch())
 	PlayerCosmetics.death_burst(self)
 	collision_layer = 0
-	if respawn_tween:
-		respawn_tween.kill()
-	respawn_tween = create_tween()
-	var tw := respawn_tween
-	tw.tween_property(self, "opacity", 0.0, 0.10)
-	tw.tween_callback(_reset_for_respawn)
-	tw.tween_property(self, "opacity", 1.0, 0.15)
-	tw.tween_callback(_finish_respawn)
-	Main.I.on_player_died(self)
+	life_time = 0
+	game.on_player_died(self)
 
 
 func _reset_for_respawn() -> void:
 	if life!=Life.DYING: return
-	recall_to(Main.I.devices.respawn_for(self),true)
+	recall_to(game.devices.respawn_for(self),true)
 
 func _finish_respawn() -> void:
 	if life!=Life.REVIVING: return
 	life = Life.ACTIVE
+	opacity = 1
 	_squash(1.18, 0.86)
 
 
 func recall_to(pos: Vector3, reviving := false) -> void:
+	life_time = 0
 	run.reset(reviving)
 	contact_force = 0
 	input_x = 0
@@ -595,9 +601,6 @@ func recall_to(pos: Vector3, reviving := false) -> void:
 	if reviving:
 		life = Life.REVIVING
 	else:
-		if respawn_tween:
-			respawn_tween.kill()
-			respawn_tween = null
 		life = Life.ACTIVE
 		opacity = 1.0
 	for other in passages:

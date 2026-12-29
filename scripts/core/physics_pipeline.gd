@@ -3,6 +3,7 @@ extends RefCounted
 ## contacts in authored order. A room change invalidates the remaining phase.
 func prepare(g: Main, dt: float) -> bool:
 	for mate in g.players:
+		mate.advance_life(dt)
 		mate.run.tick(dt)
 		if not mate.dying:
 			mate.run.record(mate.position)

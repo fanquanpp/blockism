@@ -11,7 +11,9 @@ const TASKS := [
 	"紫打开薄墙，蓝从上方对齐。",
 	"白先描出断路。两人站稳，等最后一折展开。"]
 var link := Link.new()
-var active := false
+var state
+var active: bool:
+	get: return state!=null and state.session_type==state.Type.DUET
 var local := false
 var index := 0
 var charge := 0.0
@@ -30,11 +32,10 @@ func start(g: Main, same_screen := false) -> void:
 	g.helpers.release_pads()
 	if local and g.overlay.pad: g.helpers.pad1 = g.overlay.controller.owner
 	saved_stage = g.chapter.stage
-	active = true
+	state.start(state.Type.DUET)
 	finished = false
 	away = false
-	g.running = true
-	g.chapter.active = true
+	state.location = state.Place.PAGE
 	g.chapter.dialogue.clear()
 	g.helpers.coop = true
 	enter(g,0)
@@ -58,7 +59,7 @@ func close(g: Main) -> void:
 		g.chapter.stage = saved_stage
 		g.helpers.coop = false
 		g.helpers.release_pads()
-	active = false
+	if active: state.session_type = state.Type.NONE
 	local = false
 	away = false
 

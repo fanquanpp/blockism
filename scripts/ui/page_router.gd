@@ -53,7 +53,7 @@ static func enter(ui, next: String) -> void:
 		ui.gallery.preview_hour = -1
 		ui.gallery.clean = false
 		ui.gallery.turn(0)
-	ui.get_tree().paused = ui.game.running and next != "play"
+	ui.game.session.pause_for(ui.get_tree(),next)
 	ui.focus = 0
 	if ui.screen in ["title","settings","pause"]:
 		ui.focus = clampi(ui.remembered.get(ui.screen,0),0,ui.actions().size()-1)

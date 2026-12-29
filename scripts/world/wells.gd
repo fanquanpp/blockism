@@ -20,7 +20,8 @@ const STREET_X := 2.85
 const HEIGHT := 26.0
 
 var game: Main
-var hub := -1
+var hub: int:
+	get: return game.session.hub if game else -1
 var rooms := {}
 var port := -1
 var intent := -1
@@ -245,7 +246,8 @@ func cross_window() -> void:
 func leave() -> void:
 	window = []
 	guest = -1
-	hub = -1
+	game.session.hub = -1
+	if game.session.location==game.session.Place.SHAFT: game.session.location = game.session.Place.STREET
 	cancel_request()
 
 func restore() -> void:
@@ -255,11 +257,15 @@ func restore() -> void:
 
 func arrive(n: int, stop: int) -> void:
 	if n<0 or n>=NAMES.size() or stop<0 or stop>PREV or game.session.changing: return
+	game.session.submit(game,game.arrival,_arrive.bind(n,stop))
+
+func _arrive(n: int,stop: int) -> void:
 	var room: CitySection = rooms[n] if rooms.has(n) else build(n)
 	var route := link(n)
 	var role: int = route[2]
 	leave()
-	hub = n
+	game.session.hub = n
+	game.session.location = game.session.Place.SHAFT
 	game.reset_room(room)
 	var team := PackedInt32Array([0])
 	if route[0]==n and met(role):

@@ -14,7 +14,8 @@ func event() -> String:
 	return ROOMS.data[stage].event
 
 var game: Main
-var active := false
+var active: bool:
+	get: return game!=null and game.session.location==game.session.Place.PAGE
 var stage := 0
 var mode := ""
 var dialogue := preload("res://scripts/ui/street_dialogue.gd").new()
@@ -57,14 +58,14 @@ func approach(n: int) -> void:
 
 func cross(n: int, resume := false) -> bool:
 	var next := STREETS.find(n)
-	if next<0 or game.expedition.active or game.wells.inside: return false
+	if game.session.changing or game.duet.active or next<0 or game.expedition.active or game.wells.inside: return false
 	stage = next
 	game.settings.cfg.set_value("chapter1","street",n)
 	var carry := not resume and preview==stage and not game.returning
 	preview = -1
 	game.wells.leave()
-	game.running = true
-	active = true
+	game.session.start()
+	game.session.location = game.session.Place.PAGE
 	game.crossed_seam = false
 	game.returning = false
 	begin(carry)
@@ -110,7 +111,7 @@ func say_until(end: int) -> void:
 func stop() -> void:
 	if not active:
 		return
-	active = false
+	game.session.location = game.session.Place.STREET
 	dialogue.clear()
 	pads.clear()
 	if is_instance_valid(room):
@@ -133,6 +134,9 @@ func piece(kind: String, x: float, y: float, width: float, height := 0.2, circui
 	return item
 
 func build() -> void:
+	game.session.submit(game,game.arrival,_build)
+
+func _build() -> void:
 	mode = "play"
 	if is_instance_valid(room):
 		room.queue_free()

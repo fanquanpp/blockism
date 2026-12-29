@@ -2,7 +2,25 @@ class_name RosterController
 extends Node
 
 var players: Array[Player] = []
-var active_slot := 0
+# Single authority for both seats. Assignment swaps are atomic.
+var seats: Array[Player] = [null,null]
+
+func assign_partner(p: Player) -> void:
+	if p and (p not in players or p==seats[0]): return
+	seats[1] = p
+
+func release_links(p: Player) -> void:
+	var g := get_parent() as Main
+	if g.abilities.owner==p: g.abilities.unbind()
+	for mate in players:
+		if mate.rider_of==p: mate.rider_of = null
+		if mate.passages.has(p): mate.set_passage(p,false)
+	if g.section:
+		for item in g.section.pieces:
+			item.occupants &= ~(1<<p.index)
+			item.exposure.erase(p.index)
+	g.devices.fold_guard.erase(p)
+
 var pool: Dictionary[int, Player] = {}
 # Compact HUD order, fixed character IDs for number keys and queued input.
 var slots := PackedInt32Array()
@@ -14,14 +32,14 @@ func member(id: int) -> Player:
 	return null
 
 func leader() -> Player:
-	return players[active_slot] if not players.is_empty() else null
+	return seats[0]
 
 # Only the roster writes the controlled slot, including silent restores.
 func assign_leader(id: int) -> bool:
 	var target := member(id)
 	if not target: return false
-	active_slot = players.find(target)
-	for p in players: p.is_active = p==target
+	if seats[1]==target: seats[1] = seats[0]
+	seats[0] = target
 	return true
 
 func switch_to(slot: int) -> void:
@@ -78,7 +96,8 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool, exit_x := 
 			p.park()
 	Main.I.controls.handoff()
 	players.clear()
-	active_slot = maxi(0,lead)
+	seats.fill(null)
+	var active_slot := maxi(0,lead)
 	for id in ids:
 		var offset := x-players.size()*0.66 if players.size()<3 else x+(players.size()-2)*0.66
 		if exit_x>0:
@@ -88,6 +107,7 @@ func assemble(ids: PackedInt32Array, base: Vector3, carry_lead: bool, exit_x := 
 		var p: Player = pool.get(id)
 		if not p:
 			p = CharacterManager.I.create_character(Geometries.get_def(id),id,spot)
+			p.game = get_parent() as Main
 			pool[id] = p
 			add_child(p)
 		p.process_mode = Node.PROCESS_MODE_INHERIT
@@ -105,4 +125,4 @@ func clear_team() -> void:
 		p.park()
 	players.clear()
 	slots.clear()
-	active_slot = 0
+	seats.fill(null)

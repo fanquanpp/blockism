@@ -47,7 +47,8 @@ var index := 0
 var section: CitySection
 var crossed_seam := false
 var returning := false
-var running := false
+var running: bool:
+	get: return session.running
 var clock := 0.0
 var city_time := 0.0
 var still := 0.0
@@ -103,6 +104,7 @@ func _ready() -> void:
 	Sfx.init(self)
 	add_child(sound)
 	settings.restore(save_path)
+	duet.state = session
 	helpers.game = self
 	chapter.game = self
 	abilities.game = self
@@ -140,7 +142,7 @@ func toast(text: String) -> void:
 	captions.post(text)
 
 func play() -> void:
-	running = true
+	session.start()
 	overlay.open("play")
 	# Saves predating the junctions followed a single compulsory sequence.
 	if not settings.cfg.has_section("wells"):
@@ -162,13 +164,14 @@ func to_title() -> void:
 		autosave.tick(self,0,true)
 	settings.drain()
 	session.invalidate(self)
-	running = false
+	session.lifecycle = session.Life.HOME
 	helpers.coop = false
 	helpers.reset()
 	chapter.stop()
 	expedition.restore()
 	wells.leave()
 	abilities.reset()
+	session.home()
 	roster.clear_team()
 	paper.speed_ink.update(paper,players)
 	overlay.open("title")
@@ -190,10 +193,14 @@ func reset_room(room: CitySection) -> void:
 
 func enter(n: int, seamless: bool, backwards := false, via_well := false, restoring := false) -> void:
 	if session.changing or n<0 or n>=streets.size() or n>=Chapters.data.size() or duet.active: return
+	session.submit(self,arrival,_enter_street.bind(n,seamless,backwards,via_well,restoring))
+
+func _enter_street(n: int,seamless: bool,backwards: bool,via_well: bool,restoring: bool) -> void:
 	if chapter.active:
 		chapter.stop()
 		if settings.cfg.has_section_key("chapter1","street"): settings.cfg.erase_section_key("chapter1","street")
 	wells.leave()
+	session.location = session.Place.STREET
 	reset_room(street(n))
 	index = n
 	crossed_seam = seamless and not expedition.active
@@ -273,8 +280,7 @@ func on_player_died(p: Player) -> void:
 	helpers.note("fall%d"%p.index)
 	if p==helpers.partner:
 		helpers.second.clear()
-	if abilities.owner == p:
-		abilities.unbind()
+	roster.release_links(p)
 	if p.is_active:
 		controls.taps.clear()
 		controls.handoff()
@@ -286,9 +292,6 @@ func on_player_died(p: Player) -> void:
 			expedition.falls+=1
 			expedition.bonus-=2000
 			expedition.speed_chain=0
-	for mate in players:
-		if mate.rider_of == p:
-			mate.rider_of = null
 
 func _physics_process(dt: float) -> void:
 	if not running:

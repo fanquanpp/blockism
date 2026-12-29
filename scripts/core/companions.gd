@@ -16,7 +16,9 @@ func release_pads() -> void:
 
 var report := false
 var second := PlayerInput.new()
-var partner: Player
+var partner: Player:
+	get: return game.roster.seats[1] if game else null
+	set(value): game.roster.assign_partner(value)
 var coop := false
 var undo := {}
 var checkpoint := {}
@@ -97,6 +99,7 @@ func remember(manual := false) -> void:
 		snap.trails.append([t.position,t.width,t.timer,t.trail_color])
 	snap = codec.refs(snap,false)
 	if not codec.valid: return
+	Snapshot.seal(snap)
 	if manual:
 		checkpoint = snap
 	else:
@@ -116,6 +119,8 @@ func restore(manual := false) -> void:
 	if not available() or not matches_room(snap):
 		game.toast("本段还没有记录")
 		return
+	if game.session.changing: return
+	game.session.changing = true
 	var a := game.abilities
 	a.reset()
 	note("restore" if manual else "undo")
@@ -142,12 +147,13 @@ func restore(manual := false) -> void:
 		t.timer = data[2]
 		t.trail_color = data[3]
 		a.trails.append(t)
-	a.tick(0)
+	if a.line: a.sync_line()
 	game.chapter.restore(snap.extra)
 	game.controls.clear()
 	second.clear()
 	game.follow.reset()
 	undo = {}
+	game.session.changing = false
 	game.toast("已回到记录点" if manual else "已撤销上一步")
 
 func solo_reset() -> void:
@@ -155,11 +161,7 @@ func solo_reset() -> void:
 		return
 	remember()
 	var p := game.roster.leader()
-	if game.abilities.owner==p:
-		game.abilities.unbind()
-	for mate in game.players:
-		if mate.rider_of==p:
-			mate.rider_of = null
+	game.roster.release_links(p)
 	p.recall_to(game.devices.respawn_for(p))
 	game.follow.reset()
 	game.toast("已单独复位")

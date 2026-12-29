@@ -31,7 +31,8 @@ var streak := 0
 var game: Main
 var book := RouteBook.new()
 var link := Race.new()
-var active := false
+var active: bool:
+	get: return game!=null and game.session.session_type==game.session.Type.RELAY
 var in_race := false
 var route: Array[int] = []
 var ghost := preload("res://scripts/journey/personal_best.gd").new()
@@ -225,7 +226,7 @@ func launch(number: int, race := false) -> void:
 		link.close()
 	course = number
 	route = courses(number)
-	active = true
+	game.session.start(game.session.Type.RELAY)
 	in_race = race
 	phase = "home"
 	seals.clear()
@@ -261,7 +262,6 @@ func launch(number: int, race := false) -> void:
 		strip.position.x = x
 		strip.reset()
 		x+=strip.length
-	game.running = true
 	game.overlay.open("play")
 	game.enter(route.front(),false)
 	begin_goal()
@@ -278,7 +278,7 @@ func restore() -> void:
 			game.street(i).position = original[i]
 			game.street(i).reset()
 		game.paper.current_act = -1
-		active = false
+		game.session.session_type = game.session.Type.NONE
 	link.close()
 	phase = "home"
 	book.focus = 0

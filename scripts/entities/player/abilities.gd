@@ -62,6 +62,17 @@ func tick(dt: float) -> void:
 		game.toast("超载弹射")
 	if owner and (owner.dying or anchor.midpoint().distance_to(owner.position) > reach()+0.4):
 		unbind()
+	sync_line()
+	for piece in trails.duplicate():
+		piece.timer -= dt
+		if piece.timer <= 0:
+			release_piece(piece)
+			trails.erase(piece)
+		else:
+			for mate in game.players:
+				piece.update_passage(mate)
+
+func sync_line() -> void:
 	if line:
 		# Both endpoints are projected onto the same horizontal paper strip.
 		var end := anchor.midpoint().x
@@ -76,14 +87,6 @@ func tick(dt: float) -> void:
 		line.set_solid(span>0.01 and owner.is_on_floor() and not owner.hidden_body())
 		for mate in game.players:
 			line.update_passage(mate)
-	for piece in trails.duplicate():
-		piece.timer -= dt
-		if piece.timer <= 0:
-			release_piece(piece)
-			trails.erase(piece)
-		else:
-			for mate in game.players:
-				piece.update_passage(mate)
 
 func ink_step(pos: Vector3, life: float) -> void:
 	var t := platform(pos.x-0.32,pos.y-0.34,0.64)

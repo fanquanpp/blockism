@@ -1,16 +1,53 @@
 extends RefCounted
-## Derived from the live owners so transitional subrooms (duet uses chapter
-## geometry, wells use a campaign save) cannot claim two modes at once.
+enum Type { NONE, JOURNEY, DUET, RELAY }
+enum Life { HOME, RUNNING, PAUSED }
+enum Place { STREET, SHAFT, PAGE }
 enum Mode { HOME, STREET, SHAFT, CHAPTER, DUET, RELAY }
+var session_type := Type.NONE
+var lifecycle := Life.HOME
+var location := Place.STREET
+var pause_reason := ""
+var hub := -1
 var epoch := 0
 var changing := false
+var running: bool:
+	get: return lifecycle!=Life.HOME
 
-func mode(g: Main) -> Mode:
-	if not g.running: return Mode.HOME
-	if g.duet.active: return Mode.DUET
-	if g.expedition.active: return Mode.RELAY
-	if g.chapter.active: return Mode.CHAPTER
-	return Mode.SHAFT if g.wells.inside else Mode.STREET
+func start(kind := Type.JOURNEY) -> void:
+	session_type = kind
+	lifecycle = Life.RUNNING
+	pause_reason = ""
+
+func home() -> void:
+	session_type = Type.NONE
+	location = Place.STREET
+	hub = -1
+	lifecycle = Life.HOME
+	pause_reason = ""
+
+func pause_for(tree: SceneTree, page: String) -> void:
+	pause_reason = page if running and page!="play" else ""
+	if running: lifecycle = Life.PAUSED if pause_reason else Life.RUNNING
+	tree.paused = not pause_reason.is_empty()
+
+func mode(_g: Main) -> Mode:
+	if not running: return Mode.HOME
+	if session_type==Type.DUET: return Mode.DUET
+	if session_type==Type.RELAY: return Mode.RELAY
+	if location==Place.PAGE: return Mode.CHAPTER
+	return Mode.SHAFT if location==Place.SHAFT else Mode.STREET
+
+# Commands are synchronous. A queued command carries its original epoch,
+# so retries and stale callbacks cannot reset an already replaced room.
+func submit(g: Main, expected: int, command: Callable) -> bool:
+	if changing or epoch!=expected or not command.is_valid(): return false
+	changing = true
+	command.call()
+	changing = false
+	if not g.section or g.players.is_empty() or not g.roster.leader():
+		g.to_title()
+		return false
+	return true
 
 func can_travel(g: Main) -> bool:
 	return not changing and mode(g)==Mode.STREET
@@ -37,7 +74,6 @@ func invalidate(g: Main) -> void:
 	g.overlay.encounter.clear()
 
 func reset_room(g: Main, room: CitySection) -> void:
-	changing = true
 	invalidate(g)
 	g.captions.clear()
 	g.captions.factor = g.settings.option("reading")
@@ -50,4 +86,3 @@ func reset_room(g: Main, room: CitySection) -> void:
 	room.reset()
 	room.mistakes = 0
 	g.still = 0
-	changing = false

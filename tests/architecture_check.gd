@@ -36,13 +36,30 @@ func run() -> void:
 	g.helpers.remember(true)
 	var snapshot := g.helpers.checkpoint
 	check(g.helpers.valid_snapshot(snapshot),"valid")
+	var codec := g.helpers.Snapshot.new()
+	var nested = codec.refs([{"nested":[p,g.section.pieces[0]]}],false)
+	check(nested[0].nested[0] is NodePath and nested[0].nested[1] is NodePath,"nested refs")
+	var invalid := snapshot.duplicate(true)
+	invalid.trails.append([Vector3.ZERO,-2.0,INF,7])
+	g.helpers.Snapshot.seal(invalid)
+	g.helpers.checkpoint = invalid
+	var before := p.position
+	g.helpers.restore(true)
+	check(p.position==before and not g.session.changing and g.abilities.trails.is_empty(),"failed restore is inert")
+	g.helpers.checkpoint = snapshot
 	var broken := snapshot.duplicate(true)
 	broken.bodies.erase(NodePath("role/0"))
 	check(not g.helpers.valid_snapshot(broken),"missing body")
 	p.die()
 	g.helpers.restore(true)
 	check(not p.dying and g.devices.footholds.has(p),"restore after death")
+	g.helpers.remember(true)
+	check(g.helpers.checkpoint.recursive_equal(snapshot,32),"snapshot roundtrip")
+	g.helpers.partner = p
+	check(g.helpers.partner==null,"seat exclusivity")
+	var epoch := g.arrival
 	g.enter(1,false)
+	check(not g.session.submit(g,epoch,g.recall),"stale transition")
 	check(not g.helpers.valid_snapshot(snapshot),"expired room")
 	for id in 19:
 		check(g.expedition.effects.grant(id) and not g.expedition.effects.grant(id),"unique effect")
