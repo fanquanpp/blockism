@@ -1,5 +1,5 @@
 [
-{"event": "intro", "cast": [0], "scenery": 0, "hint": "空格起跳，再按一次二段跳。冲刺穿过屋脊，碰响旗上的铃。", "pieces": [
+{"event": "intro", "cast": [0], "scenery": 0, "hint": "起跳后再跳一次，冲过屋脊，碰响旗上的铃。", "pieces": [
     {"kind": "floor", "x": -2, "y": 0, "width": 24, "height": 1.3, "circuit": "", "role": -1, "trigger": false},
     {"kind": "floor", "x": -1, "y": 7, "width": 24, "height": 0.5, "circuit": "", "role": -1, "trigger": false},
     {"kind": "floor", "x": 21, "y": 7, "width": 1, "height": 7, "circuit": "", "role": -1, "trigger": false},

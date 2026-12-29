@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.18** · Godot 4.8 · Windows x64 / Android ARM64
+[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.20** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[Discover Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**
 
@@ -17,6 +17,12 @@ Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. 
 **BLOCKISM** is a constructivist side-scrolling puzzle platformer about existence and connection, told through paper, geometry, colour and sound. The campaign is fully playable offline, with no accounts or in-app purchases. Keyboard, gamepad and landscape touch controls are supported. Play in Simplified Chinese, English or Japanese.
 
 ![A rooftop in the paper city](docs/images/roof.jpg)
+
+## New in 0.99.20
+
+Open Objectives in Loose Pages to track ten story objectives and three journey goals. Leaving a place for Grey is optional. Upgrading preserves unlocked reading material and credits objectives supported by the old save.
+
+Co-op now keeps movement input held while joining a room. Update both devices to the same version. Jump instructions work across touch, keyboard and controller.
 
 ## New in 0.99.18
 

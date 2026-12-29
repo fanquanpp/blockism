@@ -28,14 +28,14 @@ Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. 
 
 [![方块主义 · 七个几何体与纸城夜景 / Seven notes over the paper city](docs/images/cover14.png)](https://godothub.com/zh/1535934/blockism)
 
-**[在 GodotHub 发现《方块主义》](https://godothub.com/zh/1535934/blockism)**　点一点首页斜坡上的七个几何体，听听小灰的声音。沿街区解开《存在与连接》的十段折页，在「错页册」重读沿途对话。长按换人键展开纸轮盘。
+**[在 GodotHub 发现《方块主义》](https://godothub.com/zh/1535934/blockism)**　点一点首页斜坡上的七个几何体，听听小灰的声音。沿街区解开《存在与连接》的十段折页，在「错页册」重读沿途对话，打开「任务簿」查看主线和旅程目标。长按换人键展开纸轮盘。
 
-**[Visit Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**　Play seven notes on the title screen. Hold a switch button to unfold the companion wheel. Discover ten story puzzles along the main journey and revisit them in Loose Pages.
+**[Visit Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**　Play seven notes on the title screen. Hold a switch button to unfold the companion wheel. Discover ten story puzzles along the main journey and revisit them in Loose Pages. Open Objectives there to track progress.
 
 <a id="downloads"></a>
 ## 下载与升级 · Download & upgrade
 
-**源码 / Source v0.99.20-dev** · **下载 / Downloads v0.99.18**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
+**源码 / Source v0.99.20** · **下载 / Downloads v0.99.20**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
 
 | 平台 · Platform | 下载 · Download | 适用情况 · Which one? |
 | --- | --- | --- |
@@ -112,9 +112,9 @@ Import [project.godot](project.godot) in **Godot 4.8** and press F5 once the ass
 
 [开发与打包 · Build notes](docs/development.md) · [更新记录 · Changelog](CHANGELOG.md) · [问题反馈 · Issues](https://github.com/fanquanpp/blockism/issues) · [MIT](LICENSE) · [字体许可 · Font licence](assets/fonts/LICENSE.txt)
 
-[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.18/Blockism-0.99.18-x64.msi
-[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.18/Blockism-0.99.18-Windows-x64.zip
-[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.18/Blockism-0.99.18-Android-arm64.apk
-[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.18/SHA256SUMS.txt
+[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.20/Blockism-0.99.20-x64.msi
+[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.20/Blockism-0.99.20-Windows-x64.zip
+[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.20/Blockism-0.99.20-Android-arm64.apk
+[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.20/SHA256SUMS.txt
 
 [纸城制作台 · 任务、演出与环境行为](docs/development.md#v09920-纸城制作台) · [模板、GM 与回归测试](docs/development.md#v09919-开发工作台)

@@ -52,6 +52,10 @@ class Production(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 prod.validate(events,prod.read(prod.ENV))
 
+    def test_shared_hints(self):
+        for room in prod.read(prod.ROOT/"data/story_rooms.json"):
+            self.assertNotIn("空格",room["hint"],room["id"])
+
     def test_duplicate(self):
         prod.ENV.write_text('{"eye":1,"eye":2}',"utf8")
         with self.assertRaisesRegex(ValueError,"duplicate"):

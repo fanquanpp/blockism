@@ -75,7 +75,8 @@ func run() -> void:
 		check(g.duet.active,"connect")
 		if g.duet.active:
 			print("CONNECTED ",flags)
-			await ticks(8)
+			# Press before the first snapshot. The acknowledgement already opened the room.
+			var entered := g.arrival
 			var p := g.roster.leader()
 			var at := p.position.x
 			var goal := g.section.position.x+(4.8 if host else 10.35)
@@ -85,6 +86,7 @@ func run() -> void:
 				await physics_frame
 			g.controls.release("key.test")
 			check(p.position.x>at+2,"movement")
+			check(g.arrival==entered,"initial snapshot must not rebuild the room")
 			if phone:
 				var last := -1
 				while Time.get_ticks_msec()<until and link.ready and g.duet.index==0:

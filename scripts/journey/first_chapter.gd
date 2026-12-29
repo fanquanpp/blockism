@@ -178,8 +178,6 @@ func _build() -> void:
 	room.length = 20
 	room.landmark = SCRIPT.data[int(ROOMS.data[stage].dialogue)].title
 	room.hint = ROOMS.data[stage].hint
-	if event()=="intro" and (game.overlay.touch() or game.overlay.pad):
-		room.hint = "起跳后再跳一次，冲过屋脊，碰响旗上的铃。"
 	if game.duet.active:
 		game.duet.build(self)
 	else:

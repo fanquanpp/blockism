@@ -129,13 +129,20 @@ func poll(g: Main, dt: float) -> void:
 					peer = null
 					sent = false
 					return
-				submit(frame(2))
 				server.stop()
 			elif b[4]!=2:
 				error = "连接未成功，请确认地址和房间码"
 				return
+			# Acknowledge the generation actually created by start(). Otherwise the
+			# first authoritative frame looks like a reset and drops early input.
 			ready = true
 			g.duet.start(g)
+			if host:
+				var accepted := frame(2)
+				accepted.encode_u16(50,epoch)
+				submit(accepted)
+			else:
+				epoch = b.decode_u16(50)
 		elif host and b[4]==3:
 			if not receive_input(g,b): continue
 			seen_seq = b.decode_u32(52)

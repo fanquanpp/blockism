@@ -297,3 +297,14 @@ production --headless 适用于无桌面的构建机，覆盖数据校验、三�
 pack-check 使用 Windows Desktop 与 Android 两套预设分别导出临时资源包，逐份比对六个运行时 JSON，检查工具、测试、文档与构建目录是否误入包内。命令只保留文件清单和日志，不签名、不安装。
 
 每次测试在 `build/workbench` 下生成独立目录。production 保存 catalog.json、run.json、results.jsonl 和 Godot 日志。run.json 标明引擎、规则指纹与预期项目，results.jsonl 逐项记录进程结果和耗时。任一检查出错即返回非零状态。分镜批次的 index.html 和 JPG 放在同一目录，可整体拷贝离线审阅。
+
+### 跨设备实测
+
+用相同规则指纹的手机发行包创建合作或竞速房间。电脑接入同一局域网或 USB 网络共享，使用游戏显示的可达地址和当次房间码。下列命令的地址和房间码均为示例。
+
+```powershell
+godot --headless --script tests/device_peer.gd -- team 192.168.1.20 1234
+godot --headless --script tests/device_peer.gd -- race 192.168.1.20 1234
+```
+
+合作中电脑客机从进房起控制黄，手机房主移动红到第一块踏板，双方保持到开桥。竞速中检查客机移动、主机状态序号和持续连接。测试结束时电脑主动离开。反向测试可按上文用 team_check 的 host phone 模式，结束后移除本次创建的端口转发。
