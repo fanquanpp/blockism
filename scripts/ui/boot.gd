@@ -33,8 +33,9 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size),Color("14171e"))
 	var unit := minf(size.x/1280.0,size.y/720.0)
 	for i in 7:
-		var t := 1.0 if quiet else smoothstep(0,0.3,elapsed-i*0.045)
+		var t := 1.0 if quiet else smoothstep(0,0.46,elapsed-i*0.058)
 		var center := size*0.5+Vector2((i-3)*34,(1-t)*24)*unit
+		if not quiet: center.y -= 6*sin(elapsed*4-i*0.7)*t
 		draw_set_transform(center,(1-t)*0.48,Vector2.ONE*unit)
 		var dye := Color(COLORS[i])
 		if i==6:

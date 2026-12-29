@@ -379,6 +379,11 @@ func draw(ui) -> void:
 			Ink.text(ui,Vector2(450,188),"两人各控制一个同伴，一起到达右岸。",21,Ink.MUTED,false,700)
 			for i in 3:
 				button(ui,Rect2(93+360*i,221,340,87),["创建房间","输入地址加入","本地双人"][i],i)
+			var s := game.settings
+			var keys := "P1   %s / %s    %s    %s       ·       P2   %s / %s    %s    %s"%[s.binding("left"),s.binding("right"),s.binding("jump"),s.binding("skill"),s.binding("p2_left"),s.binding("p2_right"),s.binding("p2_jump"),s.binding("p2_skill")]
+			if ui.touch(): keys = "左右两组按键分别控制 P1 和 P2。"
+			elif ui.pad: keys = "开启双人后，在另一只手柄上按 Start 加入。"
+			Ink.center(ui,Vector2(624,343),keys,19,Ink.GOLD,true,1050)
 			Ink.text(ui,Vector2(91,400),"双人竞速",28,Ink.MINT,true,330)
 			Ink.text(ui,Vector2(450,400),"拾取刻印送对方护页。两人同段互赠，接力总分再减两秒。",20,Ink.MUTED,false,700)
 			button(ui,Rect2(93,435,515,87),"创建房间",3)

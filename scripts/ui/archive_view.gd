@@ -157,7 +157,8 @@ func contents(ui,ch) -> void:
 		var color := tile(ui,i,r,tint)
 		var mid := r.get_center()
 		if shelf:
-			Ink.actor(ui,i,mid-Vector2(0,35),78)
+			var lift := 0.0 if SettingsManager.reduced_motion else sin(ui.elapsed*1.85+i)*4.0
+			Ink.actor(ui,i,mid-Vector2(0,35+lift),78)
 			Ink.center(ui,mid+Vector2(0,40),labels[i],25,color,true,r.size.x-32)
 			var done: bool = ch.game.settings.cfg.get_value("chapter1","fold%d"%i,false)
 			Ink.center(ui,mid+Vector2(0,81),"重玩折页" if done else "玩折页",18,color,false,r.size.x-30)
@@ -238,6 +239,9 @@ func poster(ui,ch) -> void:
 				var f := k/30.0
 				path.append(left+step*lerpf(a,b,f)+Vector2(0,sin(f*PI)*(85+8*(b-a))))
 			ui.draw_polyline(path,Color(Shape.tint(a),0.72),minf(5,1+sqrt(times)),true)
+			if not SettingsManager.reduced_motion:
+				var k := fposmod(ui.elapsed*6+a*4+b*7,30)
+				ui.draw_circle(path[int(k)].lerp(path[int(k)+1],k-int(k)),3.4,Ink.PAPER)
 	for i in 7: Shape.draw(ui,i,left+step*i,0.72)
 	if cfg.get_value("chapter1","seat",false):
 		var p := left+step*6+Vector2(0,62)

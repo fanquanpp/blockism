@@ -26,7 +26,9 @@ Use Contents to jump to a collected section. Swipe, scroll, press Q/E or Page Up
 
 In Cable Tower and Twin Swings, attach Orange to a high ring with Ability. Swing forward, jump in midair to catch the next ring, and use Ability again on the upswing to release. Red can brake by reversing direction during the second half of a dash. Temporary dash trails support teammates. White can fix a rope bridge in place for ten seconds.
 
-Hold Q/E or LB/RB to choose a companion. Open Team tools with F2 to view statistics, undo a move or enable local co-op. Press Start on the second controller to join. The default P2 keys are J/L, I, K, U and O. Remap them under Keyboard → P2.
+Hold Q/E or LB/RB to choose a companion. Open Team tools with F2 to view statistics, undo a move or enable local co-op. Press Start on the second controller to join. The default P2 keys are J/L, I, K, U and O. Remap them under Keyboard → P2. In local co-op the default arrow keys also drive P2. Each player keeps their own character when the other switches. The two touch panels are independent.
+
+Choose Fast travel on the ending screen or from the pause menu on a main street to revisit a discovered entrance. Turn pages with Q/E, controller bumpers, the mouse wheel or a swipe. Travelling resets temporary mechanisms and positions while keeping collectibles.
 
 ## Features
 

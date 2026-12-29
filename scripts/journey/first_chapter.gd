@@ -497,11 +497,12 @@ func choose(ui, i: int) -> void:
 				game.toast("已记录全队" if h.checkpoint else "等待同伴归队后记录")
 			3: h.restore(true)
 			4:
-				h.pad2 = -1
+				h.release_pads()
 				h.coop = not h.coop
 				h.partner = null
 				h.second.clear()
 				if h.coop:
+					if ui.pad: h.pad1 = ui.controller.owner
 					h.cycle()
 					game.toast(partner_legend() if h.partner else "第二名同伴到场后开启双人")
 			5: h.request_hint()
@@ -654,8 +655,7 @@ func draw(ui) -> void:
 	PrintArt.face(ui,[-1400,740,1750,-150,2650,-150,2650,840,-1400,840],Color("21242c"))
 	PrintArt.face(ui,[70,720,1700,86,1700,276,260,720],Color("2c2e34"))
 	PrintArt.face(ui,[836,720,1600,190,1600,740],Color("171a21"))
-	for i in 4:
-		ui.draw_arc(Vector2(1048,240),156+i*21,0,TAU,96,Color(Ink.PAPER,0.1),1.2,true)
+	ui.paper_orbit(Vector2(1048,240),248,Ink.PAPER)
 	Print.grain(ui,Rect2(0,0,1280,720),0.047)
 	if ui.screen=="chapter":
 		archive.draw(ui,self)

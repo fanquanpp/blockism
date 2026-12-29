@@ -7,5 +7,5 @@
 script = ExtResource("1")
 id = "prologue"
 bpm = 84.0
-cycle = 196.0002
+cycle = 260.0003
 stream = ExtResource("2")

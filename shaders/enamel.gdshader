@@ -10,14 +10,16 @@ varying vec2 sheet;
 varying vec3 stock;
 
 void vertex() {
-	sheet = VERTEX.xy;
+	// Project the paper highlight into the same moving frame as the wake.
+	vec2 forward = vec2(cos(motion.y), sin(motion.y));
+	sheet = vec2(dot(VERTEX.xy, forward), dot(VERTEX.xy, vec2(-forward.y,forward.x)));
 	stock = mix(COLOR.rgb/12.92,pow((COLOR.rgb+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),COLOR.rgb));
 }
 
 void fragment() {
 	vec3 paint = mix(accent.rgb,signal_color.rgb,signal_color.a);
 	vec3 base = mix(stock,paint,UV.x);
-	float lead = sheet.x*motion.y;
+	float lead = sheet.x;
 	float cut = smoothstep(0.17,0.49,lead+sheet.y*0.24);
 	float sweep = 1.0-smoothstep(0.0,0.10,abs(lead+sheet.y*0.42+0.9-1.8*motion.z));
 	float lift = motion.x*(0.15*cut+0.09*sweep)+motion.w*cut*0.20;

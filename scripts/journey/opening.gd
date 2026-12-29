@@ -56,7 +56,7 @@ func tick(dt: float) -> void:
 		t = minf(END,t+dt*END/0.42)
 		return
 	var before := t
-	t = minf(END,t+minf(dt,0.07))
+	t = minf(END,t+minf(dt,0.07)*0.84)
 	if before<0.22 and t>=0.22:
 		Sfx.play("paper",-10)
 	if before<0.81 and t>=0.81:

@@ -2,7 +2,7 @@ extends RefCounted
 ## Fixed-size directional frames. Only the host evaluates contacts and progress.
 const Race = preload("res://scripts/journey/race_link.gd")
 const PORT := 36430
-const MAGIC := 0x42501601
+const MAGIC := 0x42501801
 const SIZE := 64
 var server: TCPServer
 var peer: StreamPeerTCP
@@ -16,6 +16,8 @@ var elapsed := 0.0
 var targets := [Vector2.ZERO,Vector2.ZERO]
 var taps := 0
 var previous := -1
+var epoch := 0
+var pending := PackedByteArray()
 
 func close() -> void:
 	if peer: peer.disconnect_from_host()
@@ -28,6 +30,8 @@ func close() -> void:
 	elapsed = 0
 	taps = 0
 	previous = -1
+	epoch = 0
+	pending.clear()
 	error = ""
 
 func open(as_host: bool, ip: String, code: int) -> void:
@@ -55,15 +59,26 @@ func frame(kind: int) -> PackedByteArray:
 	return b
 
 func submit(b: PackedByteArray) -> void:
-	var result := peer.put_partial_data(b)
-	if result[0]!=OK or result[1]!=SIZE:
+	if pending.size()>=SIZE*8:
 		error = "连接已断开"
+		return
+	pending.append_array(b)
+	flush_pending()
+
+func flush_pending() -> void:
+	if pending.is_empty(): return
+	var result := peer.put_partial_data(pending)
+	if result[0]!=OK:
+		error = "连接已断开"
+	elif result[1]>0:
+		pending = pending.slice(result[1])
 
 func poll(g: Main, dt: float) -> void:
 	if error: return
 	if not peer:
 		if not server or not server.is_connection_available(): return
 		peer = server.take_connection()
+		pending.clear()
 		if not peer or not Race.local(peer.get_connected_host().trim_prefix("::ffff:")):
 			peer = null
 			return
@@ -78,6 +93,7 @@ func poll(g: Main, dt: float) -> void:
 		error = "连接已断开" if ready else "连接未成功，请确认地址和房间码"
 		return
 	if peer.get_status()!=StreamPeerTCP.STATUS_CONNECTED: return
+	flush_pending()
 	if not sent:
 		peer.set_no_delay(true)
 		sent = true
@@ -118,7 +134,10 @@ func poll(g: Main, dt: float) -> void:
 			return
 		age = 0
 	if not ready: return
-	if host and age>0.28: g.helpers.second.clear()
+	if host and age>0.28 and not g.duet.away:
+		g.helpers.second.clear()
+		g.duet.away = true
+	if not host and (g.overlay.screen!="play" or g.duet.away): taps = 0
 	if not host and g.overlay.screen=="play" and not g.duet.away:
 		var c := g.controls
 		if c.take("jump"): taps |= 1
@@ -139,6 +158,7 @@ func send_input(g: Main) -> void:
 	var b := frame(3)
 	var c := g.controls
 	b[5] = g.duet.index
+	b.encode_u16(50,epoch)
 	if g.overlay.screen=="play" and not g.duet.away:
 		b.encode_s16(6,roundi(c.move_axis()*1000))
 		b[8] = int(c.held("jump"))+2*int(c.held("skill"))+4*int(c.running(g.settings))
@@ -151,6 +171,7 @@ func send_input(g: Main) -> void:
 
 func receive_input(g: Main,b: PackedByteArray) -> void:
 	var c := g.helpers.second
+	if b.decode_u16(50)!=epoch: return
 	g.duet.away = b[10]!=0
 	if g.duet.away or g.overlay.screen!="play" or b[5]!=g.duet.index:
 		c.clear()
@@ -159,7 +180,7 @@ func receive_input(g: Main,b: PackedByteArray) -> void:
 	for i in 3:
 		var key: String = ["jump","skill","sprint"][i]
 		var pressed := (b[8] & (1<<i))!=0
-		if i==2 and g.settings.option("pad_run") and c.axis!=0: pressed = not pressed
+		if i==2 and g.settings.option("pad_run") and absf(c.axis)>=0.76: pressed = not pressed
 		if pressed: c.press("remote."+key,key)
 		else: c.release("remote."+key)
 		if b[9] & (1<<i): c.taps[["jump","skill","flip"][i]] = true
@@ -167,6 +188,7 @@ func receive_input(g: Main,b: PackedByteArray) -> void:
 func send_state(g: Main) -> void:
 	var b := frame(4)
 	b[5] = g.duet.index
+	b.encode_u16(50,epoch)
 	b[6] = int(g.section.opened("A"))+2*int(g.section.opened("B"))+4*int(g.duet.finished)+8*int(g.overlay.screen!="play")
 	b[7] = roundi(g.duet.charge*255)
 	for i in 2:
@@ -194,12 +216,14 @@ func receive_state(g: Main,b: PackedByteArray) -> void:
 		var pos := Vector2(b.decode_float(8+i*12),b.decode_float(12+i*12))
 		if not pos.is_finite() or absf(pos.x+55)>30 or absf(pos.y)>20: return
 		targets[i] = pos
-	if b[5]!=g.duet.index or (g.section.opened("A") and not b[6]&1) or (g.section.opened("B") and not b[6]&2):
+	if b.decode_u16(50)!=epoch or b[5]!=g.duet.index or (g.section.opened("A") and not b[6]&1) or (g.section.opened("B") and not b[6]&2):
+		epoch = b.decode_u16(50)
 		g.duet.enter(g,b[5])
 		taps = 0
 	previous = b[5]
 	g.duet.charge = b[7]/255.0
 	g.duet.away = bool(b[6]&8)
+	if g.duet.away: g.controls.clear()
 	if b[6]&4 and not g.duet.finished: g.duet.complete(g)
 	g.duet.finished = bool(b[6]&4)
 	if b[6]&1: g.section.seal("A")

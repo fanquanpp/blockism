@@ -6,11 +6,10 @@ uniform vec4 pigment : source_color;
 uniform vec4 edge : source_color;
 uniform float strength : hint_range(0, 1);
 uniform float phase;
-uniform float direction;
 uniform float burst;
 
 void fragment() {
-	float u = direction < 0.0 ? 1.0 - UV.x : UV.x;
+	float u = UV.x;
 	float y = UV.y*2.0-1.0;
 	float aa = max(fwidth(y),0.004);
 	float across = abs(y);

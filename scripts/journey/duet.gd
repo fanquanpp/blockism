@@ -23,6 +23,8 @@ var guest: bool:
 
 func start(g: Main, same_screen := false) -> void:
 	local = same_screen
+	g.helpers.release_pads()
+	if local and g.overlay.pad: g.helpers.pad1 = g.overlay.controller.owner
 	saved_stage = g.chapter.stage
 	active = true
 	finished = false
@@ -39,6 +41,8 @@ func enter(g: Main, n: int) -> void:
 	g.chapter.stage = 1
 	g.chapter.collected = false
 	g.controls.clear()
+	g.overlay.pair_deck.clear()
+	if link.host and not local: link.epoch = (link.epoch+1)&0xffff
 	g.chapter.build()
 	g.roster.active_slot = 1 if guest else 0
 	for p in g.players:
@@ -51,6 +55,7 @@ func close(g: Main) -> void:
 	if active:
 		g.chapter.stage = saved_stage
 		g.helpers.coop = false
+		g.helpers.release_pads()
 	active = false
 	local = false
 	away = false
@@ -122,10 +127,12 @@ func hud(ui) -> void:
 	if g.section.opened("A"): caption = "一起到达右岸"
 	if away: caption = "等待同伴"
 	if finished: caption = "六折完成"
-	var who := "P1+2" if local else ("P2" if guest else "P1")
+	var who := "P1 · P2" if local else ("P2" if guest else "P1")
 	Ink.center(ui,Vector2(center.x,y),who+"   "+str(index+1)+" / 6    "+Ui.Lang.text(caption),20,Ink.PAPER,true,315)
 	ui.draw_rect(Rect2(center.x-72,y+19,144,4),Color(Ink.PAPER,0.25))
 	ui.draw_rect(Rect2(center.x-72,y+19,144*charge,4),Ink.GOLD)
+	if local and ui.touch() and not finished and g.settings.option("notes"):
+		Ink.center(ui,Vector2(center.x,y+42),TASKS[index] if not g.section.opened("A") else "一起到达右岸",18,Ink.PAPER,true,620)
 	if finished:
 		ui.chip(Rect2(center-Vector2(130,32),Vector2(260,64)),"返回标题","team_exit",true)
 

@@ -26,6 +26,7 @@ func _process(dt: float) -> void:
 		"book": detail = Vector2i(ui.guide.tab,ui.guide.page)
 		"expedition": detail = game.expedition.phase
 		"atlas": detail = game.wells.selected
+		"travel": detail = ui.travel.page
 	var p := game.roster.leader() if next=="play" else null
 	var id := p.index if p else -1
 	if SettingsManager.reduced_motion or ui.wheel.visible:
@@ -52,6 +53,8 @@ func _process(dt: float) -> void:
 		reverse = false
 		if page is Vector2i and detail is Vector2i:
 			reverse = detail<page
+		elif page is Array and detail is Array and page[0]==detail[0]:
+			reverse = detail[3]<page[3] or (page[2] and not detail[2])
 		elif page is int and detail is int:
 			reverse = detail<page
 		begin("tab",STYLE.page)
@@ -99,25 +102,24 @@ func _draw() -> void:
 				PrintArt.face(self,[0,edge*0.62,w*0.42,edge,w*0.29,edge*0.52],Color(game.paper.accent,0.55*remaining))
 				PrintArt.face(self,[w*0.42,edge,w,edge*0.33,w*0.73,edge*0.39],Color(Ink.PAPER,0.32*remaining))
 			draw_set_transform(Vector2.ZERO)
-		"turn":
-			var tint := Ink.MINT if screen in ["book","chapter","help","gallery"] else Ink.GOLD
-			draw_rect(area,Color(Ink.NIGHT,0.20*remaining))
-			fold(area.size,0.17*remaining,reverse,tint,remaining*0.8)
-			fold(area.size,0.053*remaining*remaining,not reverse,PrintArt.RED,remaining)
-		"tab":
-			if screen in ["chapter","gallery","book"]:
-				fold(area.size,0.09*remaining,not reverse,Ink.PAPER,remaining)
-			var left: Vector2 = game.overlay.to_global(Vector2(63,127))
-			var right: Vector2 = game.overlay.to_global(Vector2(1207,127))
-			if reverse:
-				var start := left
-				left = right
-				right = start
-			var point := left.lerp(right,1-remaining)
-			var tail: Vector2 = point-Vector2(-10 if reverse else 10,0)*game.overlay.scale
-			var wing: Vector2 = Vector2(0,5)*game.overlay.scale
-			draw_line(left,point,Color(Ink.GOLD,remaining*0.72),2,true)
-			draw_colored_polygon(PackedVector2Array([point,tail-wing,tail+wing]),Color(Ink.PAPER,remaining))
+		"turn","tab":
+			# A staggered fan opens at the margin. No stroke crosses the reading area.
+			var tab := effect=="tab"
+			var tint := Ink.MINT if screen in ["book","chapter","help","gallery","travel"] else Ink.BLUE
+			if not tab: draw_rect(area,Color(Ink.NIGHT,0.14*remaining))
+			var radius := minf(area.size.x,area.size.y)*(0.14 if tab else 0.29)
+			for i in 3:
+				var f := 1.0-smoothstep(i*0.075,0.84+i*0.08,progress)
+				if f<0.002: continue
+				var length := radius*f*(1-i*0.24)
+				var ink: Color = [tint,Ink.PAPER,PrintArt.RED][i]
+				draw_set_transform(area.size if not reverse else Vector2.ZERO,PI if not reverse else 0.0)
+				var a := Vector2(length*1.42,0)
+				var b := Vector2(0,length*1.12)
+				var tip := Vector2(length*0.38,length*(0.30+0.25*f))
+				draw_colored_polygon(PackedVector2Array([Vector2.ZERO,a,tip,b]),Color(ink,0.58*f))
+				draw_colored_polygon(PackedVector2Array([Vector2.ZERO,tip,b]),Color(Ink.NIGHT,0.35*f))
+			draw_set_transform(Vector2.ZERO)
 		"swap":
 			var p := game.roster.leader()
 			if p and not p.dying and p.index==actor:

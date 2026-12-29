@@ -24,10 +24,8 @@ func switch_to(slot: int) -> void:
 	var next := member(slot)
 	if not next or next==old or next.dying:
 		return
+	if next==Main.I.helpers.partner: return
 	Main.I.helpers.remember()
-	if next==Main.I.helpers.partner:
-		Main.I.helpers.partner = old
-		Main.I.helpers.second.clear()
 	Main.I.helpers.note("swap")
 	if Main.I.expedition.active:
 		Main.I.expedition.swaps += 1
@@ -49,7 +47,7 @@ func rotate(step: int) -> void:
 	for i in range(1,slots.size()):
 		var id := slots[posmod(start+step*i,slots.size())]
 		var target := member(id)
-		if target and not target.dying:
+		if target and target!=Main.I.helpers.partner and not target.dying:
 			switch_to(id)
 			return
 

@@ -27,17 +27,19 @@ func update(g, actors: Array[Player]) -> void:
 			var pos: Vector2 = g.screen(p.get_global_transform_interpolated().origin)
 			var extent := p.extent*unit
 			var length := unit*(0.56+motion.x*1.08+motion.w*0.95)
-			var height := minf(unit*1.18,extent.y*1.34)
-			var edge := pos.x-motion.y*extent.x*0.32
-			wake.position = Vector2(edge-(length if motion.y>0 else 0.0),pos.y-height/2)
+			var heading := Vector2.from_angle(-motion.y)
+			var span := Vector2(extent.x,extent.y)
+			var height := minf(unit*1.18,heading.orthogonal().abs().dot(span)*1.34)
 			wake.size = Vector2(length,height)
+			wake.pivot_offset = Vector2(length,height*0.5)
+			wake.position = pos-heading*heading.abs().dot(span)*0.32-wake.pivot_offset
+			wake.rotation = -motion.y
 			var mat := wake.material as ShaderMaterial
 			var dye := p.def.color.lerp(g.accent,0.16)
 			if p.speed_buffed:
 				dye = Ink.BLUE.lerp(Ink.MINT,0.45).lerp(g.accent,0.12)
 			mat.set_shader_parameter("pigment",dye)
 			mat.set_shader_parameter("edge",dye.lerp(Ink.PAPER,0.8))
-			mat.set_shader_parameter("direction",motion.y)
 			mat.set_shader_parameter("phase",motion.z)
 			mat.set_shader_parameter("strength",motion.x)
 			mat.set_shader_parameter("burst",motion.w)

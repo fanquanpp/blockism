@@ -7,5 +7,5 @@
 script = ExtResource("1")
 id = "relay"
 bpm = 128.0
-cycle = 312.0000
+cycle = 376.0000
 stream = ExtResource("2")

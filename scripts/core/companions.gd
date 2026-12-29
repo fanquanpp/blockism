@@ -5,7 +5,17 @@ const PIECE := ["position","lit","timer","progress","occupants","sparked","expos
 const DEVICE := ["footholds","sequence","launch_times","fold_guard","lights","caught","insight","veiled"]
 var game: Main
 var stats := preload("res://scripts/core/journey_stats.gd").new()
+var pad1 := -1
 var pad2 := -1
+
+func local_pair() -> bool:
+	return partner!=null and (not game.duet.active or game.duet.local)
+
+func release_pads() -> void:
+	pad1 = -1
+	pad2 = -1
+	second.clear()
+
 var report := false
 var second := PlayerInput.new()
 var partner: Player
@@ -23,8 +33,9 @@ func available() -> bool:
 
 func reset() -> void:
 	report = false
+	game.overlay.pair_deck.clear()
 	if not coop:
-		pad2 = -1
+		release_pads()
 	undo.clear()
 	checkpoint.clear()
 	hint_level = 0
@@ -43,6 +54,8 @@ func cycle(direction := 1) -> void:
 	for step in range(1,game.players.size()+1):
 		var p := game.players[posmod(start+step*direction,game.players.size())]
 		if p!=game.roster.leader() and not p.dying:
+			if p==partner: return
+			if partner: partner.release_control()
 			partner = p
 			second.clear()
 			return
@@ -54,13 +67,19 @@ func input(e: InputEvent) -> bool:
 	if game.duet.active and not game.duet.local: return false
 	if partner and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		var ui = game.overlay
-		if pad2<0 and e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_START and e.device!=ui.controller.owner:
-			pad2 = e.device
-			second.clear()
-			game.toast("P2  ·  手柄已连接")
-			return true
-		if e.device!=pad2:
-			return false
+		# Menu focus follows the last device. Gameplay ownership never does.
+		if e.device!=pad1 and e.device!=pad2:
+			var button_down: bool = e is InputEventJoypadButton and e.pressed
+			var moved: bool = e is InputEventJoypadMotion and e.axis==JOY_AXIS_LEFT_X and absf(e.axis_value)>0.4
+			if not button_down and not moved: return true
+			var join: bool = button_down and e.button_index==JOY_BUTTON_START
+			if pad2<0 and (join or pad1>=0):
+				pad2 = e.device
+				game.toast("P2  ·  手柄已连接")
+				if join: return true
+			elif pad1<0: pad1 = e.device
+			else: return true
+		if e.device==pad1: return false
 		if e is InputEventJoypadMotion:
 			if e.axis==JOY_AXIS_LEFT_X:
 				var dead: float = game.settings.option("deadzone")
@@ -76,10 +95,17 @@ func input(e: InputEvent) -> bool:
 			elif button in ["prev","next"]: cycle(-1 if button=="prev" else 1)
 			elif button in ["jump","skill","left","right"]: second.press(src,button)
 		return true
-	if not partner or not e is InputEventKey:
+	if not local_pair() or not e is InputEventKey:
 		return false
 	var key: int = e.physical_keycode if e.physical_keycode else e.keycode
-	var action := game.settings.mapped_key(key)
+	var owner := game.settings.key_owner(key)
+	var action := owner
+	# Hand the default redundant arrows to P2 only while sharing a keyboard.
+	match owner:
+		"alt_left": action = "p2_left"
+		"alt_right": action = "p2_right"
+		"alt_up": action = "p2_jump"
+	if key==KEY_DOWN and action.is_empty() and game.wells.port<0: action = "p2_skill"
 	if not action.begins_with("p2_"):
 		return false
 	var source := "key2."+str(key)
@@ -201,7 +227,7 @@ func tick(dt: float) -> void:
 		stale = 0
 	else:
 		stale += dt
-	if game.controls.taps.has("skill") or second.taps.has("skill"):
+	if not game.duet.active and (game.controls.taps.has("skill") or second.taps.has("skill")):
 		remember()
 
 func request_hint() -> void:
@@ -232,7 +258,13 @@ func target() -> CityPiece:
 func draw(ui) -> void:
 	var cam := game.camera
 	if partner:
-		Ink.center(ui,cam.unproject_position(partner.position)-Vector2(0,45),"P1" if game.duet.guest else "P2",19,Ink.GOLD,true)
+		var lead := game.roster.leader()
+		for p: Player in [lead,partner]:
+			var first := (p==lead)!=game.duet.guest
+			var at := cam.unproject_position(p.global_position)-Vector2(0,54*p.gravity_dir)
+			if absf(lead.position.x-partner.position.x)<0.7: at.x += -20 if first else 20
+			ui.draw_rect(Rect2(at-Vector2(18,14),Vector2(36,28)),Color(Ink.NIGHT,0.92))
+			Ink.center(ui,at,"P1" if first else "P2",18,Ink.MINT if first else Ink.GOLD,true,32)
 	if pulse>0 and not SettingsManager.reduced_motion:
 		var a := game.roster.member(pair.x)
 		var b := game.roster.member(pair.y)

@@ -3,12 +3,36 @@ from pathlib import Path
 import subprocess, sys
 import numpy as np
 from scipy.io import wavfile
+from scipy.signal import butter, sosfilt
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'art_source/sound_masters/score99'
 OUT = ROOT / 'assets/audio/music'
 TEMPO = dict(title=96, prologue=84, act1=84, act2=72, act3=76, act4=104,
              act5=108, act6=78, relay=128)
+
+def reprise(mix, bar, rate, name):
+    """A quiet 16-bar answer before the last eight bars of each local master."""
+    stop = len(mix) - 8 * bar
+    start = stop - 16 * bar
+    fade = bar // 2
+    # Borrow the lead-in so both splice points remain on the bar grid.
+    dry = mix[start-fade:stop]
+    soft = sosfilt(butter(2, 2400 if name in ('relay', 'act4', 'act5') else 1600,
+                          fs=rate, output='sos'), dry, axis=0).astype('f')
+    delay = round(bar * 3 / 16)
+    echo = np.zeros_like(soft)
+    echo[delay:] = soft[:-delay, ::-1]
+    echo[2*delay:] += .42 * soft[:-2*delay]
+    t = np.linspace(0, 1, len(dry), dtype='f')[:, None]
+    # Open the stereo image and restore the dry upper register over the last phrase.
+    bloom = np.sin(np.minimum(1, 2*t) * np.pi/2)**2
+    side = soft - soft.mean(axis=1, keepdims=True)
+    answer = .76*soft + .10*side + .24*echo + bloom*(.20*dry-.08*echo)
+    u = np.linspace(0, np.pi/2, fade, dtype='f')[:, None]
+    answer[:fade] = mix[stop-fade:stop]*np.cos(u) + answer[:fade]*np.sin(u)
+    answer[-fade:] += (dry[-fade:] - answer[-fade:]) * np.sin(u)**2
+    return np.concatenate((mix[:stop-fade], answer, mix[stop:]))
 
 def render(name, bpm):
     rate, pcm = wavfile.read(SRC / (name+'.wav'))
@@ -41,6 +65,8 @@ def render(name, bpm):
     delay = round(rate * delay_ms / 1000)
     early = np.roll(mix[:, ::-1], delay, axis=0)
     mix += wet * early + (.47 * wet) * np.roll(early[:, ::-1], delay + 113, axis=0)
+    mix = reprise(mix, samples, rate, name)
+    length = len(mix)
     rms = np.mean(mix**2)**0.5
     mix *= min(3.5,0.085/max(1e-6,rms))
     mix = 0.91*np.tanh(mix/0.91)

@@ -332,7 +332,7 @@ func _physics_process(dt: float) -> void:
 			autosave.begin(self)
 			settings.advance(Chapters.data.size())
 			overlay.open("ending")
-		elif not chapter.cross(index):
+		elif (returning and wells.reached(int(Chapters.data[following(index)].rank))) or not chapter.cross(index):
 			enter(following(index),true)
 
 func _process(dt: float) -> void:

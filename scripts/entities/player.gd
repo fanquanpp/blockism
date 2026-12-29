@@ -119,12 +119,14 @@ func _build_hull(main: CollisionShape3D) -> void:
 			main.shape.size = extent
 
 func motion() -> Vector4:
-	if dying or SettingsManager.reduced_motion:
+	if dying or SettingsManager.reduced_motion or not (sprinting or speed_buffed or rush_time>0):
 		return Vector4.ZERO
 	var burst := clampf(rush_time/0.17,0,1)
-	var stride := smoothstep(0.35,4.6,absf(velocity.x)) if sprinting or speed_buffed else 0.0
-	var dir := rush_direction if burst>0 else signf(velocity.x)
-	return Vector4(maxf(stride,burst),dir,motion_phase,burst)
+	var travel := Vector2(velocity.x,velocity.y)
+	var stride := smoothstep(0.35,4.6,travel.length()) if sprinting or speed_buffed else 0.0
+	if maxf(stride,burst)<=0: return Vector4.ZERO
+	if travel.is_zero_approx(): travel.x = rush_direction
+	return Vector4(maxf(stride,burst),travel.angle(),motion_phase,burst)
 
 func _process(_delta: float) -> void:
 	var effect := motion()
@@ -143,7 +145,7 @@ func _process(_delta: float) -> void:
 	body.rotation.z = lerpf(body.rotation.z,-rest,1-exp(-_delta*8))
 	body.transparency = 1.0 - focus_alpha * opacity * (0.34 if hidden_body() else 1.0)
 	$Trail.emitting = not SettingsManager.reduced_motion and not dying \
-		and absf(velocity.x) > MovementTuning.I.run_speed * 0.012
+		and (absf(velocity.x) if effect.x==0 else velocity.length()) > MovementTuning.I.run_speed * 0.012
 
 
 ## 保留原手感参数的单位（每格 100），只在物理边界换算为米和 Y 向上。
@@ -317,7 +319,7 @@ func _physics_process(delta: float) -> void:
 		dash = 0
 		rush_time = 0
 		velocity.x = 0
-	motion_phase = fposmod(motion_phase+absf(position.x-before.x)*0.61,1.0)
+	motion_phase = fposmod(motion_phase+position.distance_to(before)*0.61,1.0)
 	vel = _planar_velocity()
 	if not is_on_floor() and was_floor and vel.y * gravity_dir > 0:
 		_coyote = MovementTuning.I.coyote + (0.09 if Main.I.expedition.has(8) else 0.0)

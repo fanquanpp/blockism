@@ -1,4 +1,9 @@
 {
+ "左右两组按键分别控制 P1 和 P2。": ["Left controls for P1, right controls for P2.", "左のボタンはP1、右のボタンはP2を操作します。"],
+ "快速到达": ["Fast travel", "クイック移動"],
+ "传送至入口": ["Travel to entrance", "入口へ移動"],
+ "上一组": ["Previous", "前の組"],
+ "下一组": ["Next", "次の組"],
  "原纸台": ["Paper bed", "原紙台"],
  "尚未收录": ["Nothing collected yet", "まだ記録がありません"],
  "纸页收藏": ["Collected pages", "集めた紙片"],

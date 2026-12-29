@@ -49,7 +49,7 @@ func finish(ui, aborted := false) -> void:
 	if not aborted and arrival == ui.game.arrival:
 		if not visible:
 			ui.game.controls.taps[tap] = true
-		elif selected >= 0 and ui.game.roster.leader() != ui.game.roster.member(selected):
+		elif selected >= 0 and ui.game.roster.member(selected) not in [ui.game.roster.leader(),ui.game.helpers.partner]:
 			ui.game.controls.taps["slot"+str(selected)] = true
 	cancel()
 
@@ -259,8 +259,8 @@ func draw(ui) -> void:
 	var hub: Vector2 = ui.bounds.get_center()
 	var fit := scale_for(ui)
 	var now := Time.get_ticks_msec()
-	var progress := 1.0 if SettingsManager.reduced_motion else smoothstep(0,115,now-opened_at)
-	var lift := 1.0 if SettingsManager.reduced_motion else smoothstep(0,85,now-picked_at)
+	var progress := 1.0 if SettingsManager.reduced_motion else smoothstep(0,194,now-opened_at)
+	var lift := 1.0 if SettingsManager.reduced_motion else smoothstep(0,132,now-picked_at)
 	ui.draw_rect(ui.bounds,Color(DARK,0.44+progress*0.12))
 	ui.draw_set_transform(hub,0,Vector2.ONE*fit)
 	var hex := PackedVector2Array()
@@ -278,8 +278,7 @@ func draw(ui) -> void:
 	if mate:
 		var diff := mate.position-leader.position
 		var state: String = ui.LABELS[selected]
-		if game.helpers.partner==mate: state = "P2"
-		elif game.abilities.owner==mate: state = "维持绳索"
+		if game.abilities.owner==mate: state = "维持绳索"
 		elif mate.armed: state = "已蓄力"
 		elif mate.hidden_body(): state = "隐没"
 		elif mate.gravity_dir<0: state = "倒挂"
@@ -288,7 +287,8 @@ func draw(ui) -> void:
 			if part.kind in ["pad","relay","scale","keys"] and (part.occupants & (1<<selected)) and absf(part.midpoint().x-mate.position.x)<part.width/2+0.3 and absf(part.global_position.y-mate.position.y)<0.8:
 				state = "踏板上"
 		var color: Color = INKS[selected].lightened(0.25)
-		Ink.center(ui,Vector2(0,-48),"松开切换" if mate!=leader else "当前同伴",15,color,true,112)
+		var action := "P2" if mate==game.helpers.partner else ("当前同伴" if mate==leader else "松开切换")
+		Ink.center(ui,Vector2(0,-48),action,15,color,true,112)
 		Ink.center(ui,Vector2(0,-14),state,24,CREAM,true,150)
 		ui.draw_line(Vector2(-36,8),Vector2(36,8),Color(CREAM,0.3),1)
 		Ink.center(ui,Vector2(0,30),"%.1f m"%diff.length(),18,CREAM)

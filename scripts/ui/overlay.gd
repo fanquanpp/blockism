@@ -15,6 +15,8 @@ var swipe_from := {}
 var pad_idle := 0.0
 var pointer_anchor := Vector2(-200,-200)
 var help_from := "title"
+var travel := preload("res://scripts/ui/fast_travel.gd").new()
+var pair_deck := preload("res://scripts/ui/pair_deck.gd").new()
 var book_from := "title"
 var expedition:
 	get: return game.expedition
@@ -29,6 +31,7 @@ var rt_down := {}
 
 var focus := 0
 var elapsed := 0.0
+var idle_draw := 0.0
 var next_sky_refresh := 0
 const FIBRES = preload("res://assets/ink/stock.png")
 var age := 0.0
@@ -163,6 +166,7 @@ func adjust() -> void:
 			position.x += rail_extra*fit*0.5
 
 func open(next: String) -> void:
+	pair_deck.clear()
 	game.helpers.second.clear()
 	game.helpers.report = false
 	if game.duet.active and next in ["book","atlas","assist"]: return
@@ -266,6 +270,7 @@ func back() -> void:
 			open(leave_from)
 			if screen=="title" and actions()[focus]=="exit":
 				focus = 0
+		"travel": open(travel.source)
 		"atlas": open(game.wells.map_from)
 		"pause": open("play")
 		"play": open("pause")
@@ -293,6 +298,15 @@ func over(at: Vector2) -> String:
 	return ""
 
 func trigger(action: String, step := 1) -> void:
+	if screen=="travel":
+		match action:
+			"travel_back": back()
+			"travel_go": travel.go(self)
+			"travel_prev": travel.turn(self,-1)
+			"travel_next": travel.turn(self,1)
+			_:
+				if action.begins_with("stop_"): travel.select(self,int(action.trim_prefix("stop_")))
+		return
 	if action=="team_exit":
 		game.to_title()
 		return
@@ -362,6 +376,7 @@ func trigger(action: String, step := 1) -> void:
 				game.wells.selected = game.wells.district()
 				game.wells.map_from = screen
 				open("atlas")
+		"travel": travel.begin(self)
 		"frontier":
 			var destination := game.frontier()
 			if destination!=game.index:
@@ -452,6 +467,9 @@ func _notification(what: int) -> void:
 		game.settings.mix()
 
 func _on_pad(_id: int,connected: bool) -> void:
+	if not connected and game.helpers.pad1==_id:
+		game.helpers.pad1 = -1
+		game.controls.axis = 0
 	if not connected and game.helpers.pad2==_id:
 		game.helpers.pad2 = -1
 		game.helpers.second.clear()
@@ -512,7 +530,7 @@ func pointer(at: Vector2, dragged := false) -> void:
 		aim(index)
 
 func ease_in() -> float:
-	return 1.0 if SettingsManager.reduced_motion else smoothstep(0.0,0.16,moved)
+	return 1.0 if SettingsManager.reduced_motion else smoothstep(0.0,0.26,moved)
 
 func joystick(e: InputEventJoypadMotion) -> void:
 	if e.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y,JOY_AXIS_TRIGGER_RIGHT]:
@@ -565,9 +583,14 @@ func button_source(e: InputEvent) -> String:
 func _input(e: InputEvent) -> void:
 	if not game:
 		return
+	if screen=="play" and game.helpers.local_pair() and (e is InputEventScreenTouch or e is InputEventScreenDrag):
+		if pair_deck.input(self,e): return
+		if e is InputEventScreenTouch and e.pressed and not over(to_local(e.position)): return
 	if screen=="play" and game.helpers.input(e):
+		if e is InputEventKey or e is InputEventJoypadButton:
+			if not e.pressed: blocked_keys.erase(button_source(e))
 		return
-	if screen=="play" and not game.duet.active and wheel.handle(self,e):
+	if screen=="play" and not game.duet.active and not (game.helpers.local_pair() and e is InputEventScreenTouch) and wheel.handle(self,e):
 		return
 	if e is InputEventMouseButton or (e is InputEventMouseMotion and not e.relative.is_zero_approx()):
 		cursor.idle = 0
@@ -613,6 +636,8 @@ func _input(e: InputEvent) -> void:
 		elif e.button_index != MOUSE_BUTTON_LEFT:
 			if screen=="gallery" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				gallery.turn(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
+			if screen=="travel" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				travel.turn(self,1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 			if screen=="chapter" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				game.chapter.turn_page(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 			if screen == "book" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -630,7 +655,7 @@ func _input(e: InputEvent) -> void:
 				Sfx.play("key_press",-13 if screen=="play" else -9)
 			if screen=="settings" and (prefs.slider or prefs.grab(self,action,id,point)):
 				return
-			if screen in ["book","gallery","chapter"] and e is InputEventScreenTouch:
+			if screen in ["book","gallery","chapter","travel"] and e is InputEventScreenTouch:
 				swipe_from[id] = point
 			if action:
 				held[id] = action
@@ -645,6 +670,10 @@ func _input(e: InputEvent) -> void:
 			if swipe_from.has(id):
 				var origin: Vector2 = swipe_from[id]
 				swipe_from.erase(id)
+				if not e.canceled and screen=="travel" and absf(point.x-origin.x)>maxf(70,absf(point.y-origin.y)*1.4):
+					travel.turn(self,1 if point.x<origin.x else -1)
+					held.erase(id)
+					return
 				if not e.canceled and screen=="chapter" and game.chapter.mode=="book" and absf(point.x-origin.x)>maxf(64,absf(point.y-origin.y)*1.4):
 					game.chapter.turn_page(1 if point.x<origin.x else -1)
 					held.erase(id)
@@ -702,7 +731,7 @@ func _input(e: InputEvent) -> void:
 		elif key==KEY_ESCAPE:
 			prefs.capture(self,KEY_ESCAPE)
 		return
-	if screen in ["chapter","assist"]:
+	if screen in ["chapter","assist","travel"]:
 		if key==KEY_ESCAPE:
 			back()
 		else:
@@ -727,6 +756,9 @@ func _input(e: InputEvent) -> void:
 		back()
 		return
 	if using_pad and screen=="play":
+		if e.button_index==JOY_BUTTON_DPAD_DOWN and game.wells.port>=0 and not game.chapter.active and not expedition.active:
+			trigger("passage")
+			return
 		action = controller.play_action(e.button_index,game.settings)
 		if action in ["undo","advice"]:
 			if game.helpers.available() and not game.duet.active:
@@ -794,6 +826,9 @@ func _input(e: InputEvent) -> void:
 	navigate(key)
 
 func navigate(key: int) -> void:
+	if screen=="travel":
+		travel.key(self,key)
+		return
 	if screen in ["assist","chapter"]:
 		game.chapter.navigate(self,key)
 		return
@@ -864,7 +899,11 @@ func navigate(key: int) -> void:
 		if expedition:
 			expedition.key(self,key)
 		return
-	if screen in ["help","ending","layout"]:
+	if screen=="ending":
+		if key in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D,KEY_TAB]: aim(1-focus)
+		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]: trigger("travel" if focus==1 else "title")
+		return
+	if screen in ["help","layout"]:
 		if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 			back()
 		elif screen=="layout" and key in [KEY_LEFT,KEY_RIGHT]:
@@ -909,7 +948,8 @@ func actions() -> Array:
 			menu.insert(2,"assist")
 		if expedition.active:
 			menu.insert(2,"expedition")
-		if not game.chapter.active and game.frontier()!=game.index:
+		if travel.allowed(game): menu.insert(2,"travel")
+		if travel.allowed(game) and game.frontier()!=game.index:
 			menu.insert(2,"frontier")
 		return menu
 	if screen=="settings":
@@ -967,7 +1007,11 @@ func _process(dt: float) -> void:
 				encounter.tick(game,dt)
 		if not SettingsManager.reduced_motion:
 			elapsed += dt
-		queue_redraw()
+		# Idle menus have only slow paper drift. Input, gameplay and entry stay full rate.
+		idle_draw += dt
+		if screen in ["play","title","layout","gallery","expedition"] or (screen=="ending" and age<2.4) or (screen=="chapter" and game.chapter.mode=="puzzle") or age<0.6 or moved<0.4 or not taps.is_empty() or not held.is_empty() or prefs.slider or idle_draw>=1.0/40.0:
+			idle_draw = 0
+			queue_redraw()
 
 func _draw() -> void:
 	if not game:
@@ -990,6 +1034,7 @@ func _draw() -> void:
 			if game.chapter.active and not wheel.visible:
 				game.chapter.hud(self)
 			wheel.draw(self)
+		"travel": travel.draw(self)
 		"atlas": game.well_art.atlas(self)
 		"book": guide.draw(self)
 		"pause": pause_panel()
@@ -1015,7 +1060,7 @@ func _draw() -> void:
 		"ending":
 			draw_rect(Rect2(-600,-500,2480,1720),Color(DARK,0.96))
 			var t := 8.0 if SettingsManager.reduced_motion else age
-			var petals := mini(6,1+floori(t*4))
+			var petals := mini(6,1+floori(t*3))
 			var center := Vector2(640,229)
 			for i in 3:
 				draw_arc(center,134+13*i,0,TAU,128,Color(Ink.GOLD,0.26-0.06*i),1,true)
@@ -1023,11 +1068,13 @@ func _draw() -> void:
 			for i in petals:
 				var angle := PI/3*i-PI/2
 				var pos := center+Vector2.from_angle(angle)*174
-				Ink.actor(self,i,pos,42)
+				var bloom := smoothstep(0,0.38,t-i/3.0)
+				Ink.actor(self,i,center.lerp(pos,0.8+0.2*bloom),42,Color(Color.WHITE,bloom))
 			Ink.center(self,Vector2(640,456),"纸边开出了一朵花。",42,PAPER,true,960)
 			var marks := SettingsManager.Save.count(game.settings.cfg,"marks")
 			Ink.center(self,Vector2(640,519),"六位同行者     /     %d 枚刻印     /     谢谢你接住了它" % marks,20,Ink.GOLD,false,860)
-			chip(Rect2(495,575,290,72),"返回标题","title",true)
+			chip(Rect2(330,575,294,72),"返回标题","title",focus==0)
+			chip(Rect2(656,575,294,72),"快速到达","travel",focus==1)
 	controller.hints(self)
 	draw_taps()
 	if screen=="play" and not expedition.active and not game.settings.failed and Time.get_ticks_msec()-game.settings.saved_at<950:
@@ -1039,6 +1086,8 @@ func facet(r: Rect2, bg: Color, raised := false) -> void:
 	var v := r.position
 	var w := r.end
 	var c := minf(r.size.y*0.34,16)
+	if raised and not SettingsManager.reduced_motion:
+		c *= 0.88+0.12*cos(elapsed*2.6)+0.28*(1-ease_in())
 	var points := PackedVector2Array([v,Vector2(w.x-c,v.y),Vector2(w.x,v.y+c),w,Vector2(v.x,w.y)])
 	if raised:
 		draw_set_transform(Vector2(5,6))
@@ -1062,10 +1111,11 @@ func chip(r: Rect2, name_text: String, action: String, selected := false) -> voi
 		bg = Color("384456")
 	var visible_rect := r
 	if not SettingsManager.reduced_motion:
-		var enter := 1.0-smoothstep(0,0.18,age)
-		visible_rect.position.y += roundf(6*enter)
+		var delay := clampf(r.position.y/720.0,0,1)*0.09
+		var enter := 1.0-smoothstep(delay,delay+0.3,age)
+		visible_rect.position.y += 9.0*enter
 		if selected and not down:
-			visible_rect.position.y -= roundf(3*ease_in())
+			visible_rect.position.y -= 4.0*ease_in()
 	if down:
 		visible_rect.position += Vector2(2,2)
 	facet(visible_rect,bg,not down and (selected or over_button))
@@ -1074,9 +1124,20 @@ func chip(r: Rect2, name_text: String, action: String, selected := false) -> voi
 	Ink.center(self,visible_rect.get_center(),name_text,22,DARK if selected or down else PAPER,true,r.size.x-22)
 	register(r,action)
 
+func paper_orbit(center: Vector2, radius: float, ink: Color) -> void:
+	var phase := 0.0 if SettingsManager.reduced_motion else elapsed*0.38
+	for i in 3:
+		var a := (phase if i!=1 else -phase)+i*2.1
+		var r := radius*(0.6+0.18*i)
+		draw_arc(center,r,a,a+3.56,30,Color(ink,0.15),1.3,true)
+		var p := center+Vector2.from_angle(a)*r
+		var v := Vector2.from_angle(a)*5
+		draw_colored_polygon(PackedVector2Array([p+v,p-v,p+v.orthogonal()*1.6]),Color(ink,0.45))
+
 func paper_header(name_text: String, english: String) -> void:
 	draw_rect(Rect2(-1300,-1000,3900,2800),DARK)
 	draw_colored_polygon(PackedVector2Array([Vector2(-10,-20),Vector2(1180,-20),Vector2(890,130),Vector2(-10,130)]),Color("1a1e28"))
+	paper_orbit(Vector2(923,43),78,Ink.MINT)
 	draw_rect(Rect2(63-rail_extra,46,7,56),PrintArt.RED)
 	Ink.text(self,Vector2(86-rail_extra,80),name_text,36,PAPER,true,215 if screen=="book" else 410)
 	Ink.text(self,Vector2(88-rail_extra,107),english,14,Ink.MUTED)
@@ -1201,27 +1262,31 @@ func pause_panel() -> void:
 	if game.chapter.active:
 		location = game.section.landmark
 	Ink.text(self,Vector2(left,171),location,21,Ink.MUTED,false,438)
-	var labels := {"assist":"同行工具","resume":"继续行走","recall":"召回全队","expedition":"挑战路线","settings":"游戏设置","title":"返回标题"}
-	var icons := {"assist":"knot","resume":"play","recall":"recall","frontier":"jump","settings":"settings","title":"exit","expedition":"knot"}
+	var labels := {"travel":"快速到达","assist":"同行工具","resume":"继续行走","recall":"召回全队","expedition":"挑战路线","settings":"游戏设置","title":"返回标题"}
+	var icons := {"travel":"atlas","assist":"knot","resume":"play","recall":"recall","frontier":"jump","settings":"settings","title":"exit","expedition":"knot"}
 	if game.duet.active: labels.recall = "重开本折"
 	var list := actions()
 	if "frontier" in list:
 		labels.frontier = "回到最远处  ·  "+game.Chapters.data[game.frontier()].title
-	var y := 210.0
+	var y := 196.0
 	for i in list.size():
 		var key: String = list[i]
 		if key=="settings":
 			draw_line(Vector2(left,y+8),Vector2(left+438,y+8),Color(PAPER,0.2))
 			y += 28
-		var r := Rect2(left,y,438,82 if i==0 else 66)
+		var hit := Rect2(left,y,438,72 if i==0 else (54 if list.size()>6 else 62))
+		var r := hit
 		var active := focus==i
+		if not SettingsManager.reduced_motion:
+			r.position.x -= 24*(1-smoothstep(0,0.32,age-i*0.024))
+			if active: r.position.x += 7*ease_in()
 		var ink := DARK if active else (Ink.MUTED if key=="title" else PAPER)
 		if active or hot==key or i==0:
 			facet(r,(Ink.GOLD if held.values().has(key) else PAPER) if active else Color("303847"),active)
 			draw_rect(Rect2(r.position,Vector2(6,r.size.y)),PrintArt.RED if active else Ink.GOLD)
 		Ink.stamp(self,icons[key],Vector2(left+39,r.get_center().y),29,ink)
 		Ink.text(self,Vector2(left+76,r.get_center().y+8),labels[key],26 if i==0 else 22,ink,true,340)
-		register(r,key)
+		register(hit,key)
 		y += r.size.y+10
 
 func preferences() -> void:
@@ -1282,7 +1347,14 @@ func play() -> void:
 	var v := bounds
 	var at := v.position + Vector2(36,34)
 	var color := p.def.color.lightened(0.32)
-	if touch():
+	var split := touch() and game.helpers.local_pair()
+	if split:
+		pair_deck.draw(self)
+		if game.duet.active:
+			story_strip.hide()
+			hint_strip.hide()
+			return
+	elif touch():
 		deck.draw(self,false)
 	else:
 		for i in game.roster.slots.size():
@@ -1292,7 +1364,9 @@ func play() -> void:
 			var pos := at + Vector2((i%3)*74,floori(i/3.0)*60)
 			deck.Keys.tab(self,pos+Vector2(28,25),30,geo.color,p==mate,0.96 if not mate.dying else 0.57)
 			Ink.actor(self,geo.index,pos+Vector2(28,25),36,Color(Color.WHITE,0.5 if mate.dying else 1.0))
-			if not pad:
+			if game.helpers.partner==mate or (game.duet.active and p==mate):
+				Ink.text(self,pos+Vector2(49,18),"P1" if (p==mate)!=game.duet.guest else "P2",15,PAPER,true,26)
+			elif not pad:
 				Ink.text(self,pos+Vector2(49,18),game.settings.binding("slot"+str(id)),15,PAPER,false,26)
 			if p == mate:
 				draw_rect(Rect2(pos+Vector2(2,51),Vector2(46,3)),color)
@@ -1314,10 +1388,21 @@ func play() -> void:
 			label += "     "+("RT" if pad else s.binding("sprint"))+"   "+("按住慢走" if s.option("pad_run" if pad else "key_run") else "按住疾跑")
 			if game.roster.slots.size()>1 and not game.duet.active:
 				label += "     "+controller.binding(self,"prev")+" / "+controller.binding(self,"next")+"   长按轮盘" if pad else "     "+s.binding("prev")+" "+s.binding("next")+"   长按轮盘"
-			Ink.text(self,Vector2(v.position.x+38,v.end.y-26),controller.legend(self,label) if pad else label,17,Ink.MUTED,false,v.size.x-80)
+			if game.helpers.local_pair():
+				var half := v.size.x*0.5
+				Ink.text(self,Vector2(v.position.x+28,v.end.y-26),"P1   "+label,17,Ink.MINT,true,half-54)
+				var other := game.chapter.partner_legend()
+				if game.duet.active:
+					other = "P2   %s / %s   移动    %s   跳跃    %s   能力    %s   疾跑"%[s.binding("p2_left"),s.binding("p2_right"),s.binding("p2_jump"),s.binding("p2_skill"),s.binding("p2_sprint")]
+				if game.helpers.pad2>=0: other = "P2   "+controller.legend(self,"左摇杆   移动    "+controller.binding(self,"jump")+"   跳跃    "+controller.binding(self,"skill")+"   能力")
+				Ink.text(self,Vector2(v.position.x+half+16,v.end.y-26),other,17,Ink.GOLD,true,half-44)
+			else:
+				Ink.text(self,Vector2(v.position.x+38,v.end.y-26),controller.legend(self,label) if pad else label,17,Ink.MUTED,false,v.size.x-80)
 	var text_size: float = game.settings.option("text_scale")
 	var x := v.get_center().x
 	var subtitle := deck.subtitle_area(game.players.size()) if touch() else Rect2(x-400,v.end.y-154,800,100)
+	if split:
+		subtitle = Rect2(x-390,v.end.y-pair_deck.boxes[0].size.y-166,780,100)
 	if game.chapter.dialogue.visible(game):
 		story_strip.hide()
 		hint_strip.hide()

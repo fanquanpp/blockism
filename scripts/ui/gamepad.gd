@@ -141,6 +141,13 @@ func hints(ui) -> void:
 				marks[ui.actions()[ui.focus]] = "A"
 			else:
 				marks.defaults = "Y"
+		"ending":
+			marks["travel" if ui.focus else "title"] = "A"
+		"travel":
+			marks.travel_go = "A"
+			marks.travel_back = "B"
+			marks.travel_prev = "LB"
+			marks.travel_next = "RB"
 		"atlas":
 			marks.locate = "Y"
 			marks.room = "X"
