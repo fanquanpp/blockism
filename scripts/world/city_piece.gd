@@ -169,6 +169,9 @@ func midpoint() -> Vector3:
 func inside(p: Player, margin := 0.0) -> bool:
 	var delta := p.global_position - global_position
 	var half := p.def.size * 0.005
+	# Fog occupies the entire column, including open sky and the fall zone.
+	if kind=="veil":
+		return delta.x> -half.x-margin and delta.x<width+half.x+margin
 	if kind in ["mark","chime","ghost"]:
 		var x := maxf(0,absf(delta.x-width/2)-half.x-margin)
 		var y := maxf(0,absf(delta.y-height/2)-half.y-margin)

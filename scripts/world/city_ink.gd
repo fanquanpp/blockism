@@ -101,7 +101,7 @@ func _process(dt: float) -> void:
 		bloom = 0
 	var shift := Vector2.ZERO if quiet else Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
 	# A narrow overlap at a mist edge must not flash the entire skyline.
-	veil_alpha = move_toward(veil_alpha,1.0 if game.devices.veiled else 0.0,dt*4.0)
+	veil_alpha = move_toward(veil_alpha,1.0 if game.devices.veiled else 0.0,1.0 if quiet else dt*3.1)
 	move_sky(shift.x,shift.y,game.city_time,veil_alpha>=1.0)
 	tram.modulate.a = 1.0-veil_alpha
 	scale_px = extent.y / game.camera.size
@@ -351,19 +351,21 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			if item.pigment>=0 and not item.lit:
 				Ink.actor(self,item.pigment,glyph+Vector2(w*0.28,h*0.26),minf(icon*0.65,24))
 		"floor","mover":
-			if not game.devices.veiled or high:
+			var dissolve := 0.0 if high else smoothstep(0,1,veil_alpha)
+			if dissolve<1:
 				if quality>0 and not high:
 					var dx := clampf((mid.x-sun_at.x)*0.024,-13,13)
 					var drift := Vector2(dx,scale_px*0.19)
 					for i in 3:
 						var extra := 2.0+i*1.8
-						draw_rect(Rect2(at+drift+Vector2(0,extra),r.size).grow(extra),Color("060913",0.09))
-				PrintArt.slab(self,r,item.dye(accent),item.joined_left,item.joined_right)
-			else:
-				Ink.dash(self,at,at+Vector2(w,0),PAPER)
+						draw_rect(Rect2(at+drift+Vector2(0,extra),r.size).grow(extra),Color("060913",0.09*(1-dissolve)))
+				var folded := Rect2(at,Vector2(w,maxf(1.0,h*(1-dissolve))))
+				PrintArt.slab(self,folded,item.dye(accent),item.joined_left,item.joined_right)
+			if dissolve>0:
+				Ink.dash(self,at,at+Vector2(w,0),Color(PAPER,dissolve))
 				for side in 2:
 					var corner := at+Vector2(w*side,0)
-					draw_line(corner,corner+Vector2(0,minf(12,h)),PAPER,2,true)
+					draw_line(corner,corner+Vector2(0,minf(12,h)),Color(PAPER,dissolve),2,true)
 			if item.kind == "mover":
 				var origin := screen(item.get_parent().position+item.base)+r.size*0.5
 				var far := origin + Vector2(item.travel.x,-item.travel.y)*scale_px

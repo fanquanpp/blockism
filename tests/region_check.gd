@@ -75,7 +75,19 @@ func run() -> void:
 			g.camera.reset_physics_interpolation()
 			g.captions.clear()
 			await snap(tile.kind)
-			if tile.kind=="veil": check(g.devices.veiled,"fog state")
+			if tile.kind=="veil":
+				check(g.devices.veiled,"fog state")
+				var base := p.position
+				for height in [tile.height+1.5,-2.0]:
+					p.position.y = height
+					g.devices.step(0.0)
+					check(g.devices.veiled,"full fog column at "+str(height))
+				for x in [-1.5,tile.width+1.5]:
+					p.position = Vector3(tile.global_position.x+x,base.y,base.z)
+					g.devices.step(0.0)
+					check(not g.devices.veiled,"clear outside fog")
+				p.recall_to(base)
+				g.devices.step(0.0)
 			if tile.kind=="grey": check(p.forced_phase,"phase state")
 			SettingsManager.reduced_motion = true
 			await snap(tile.kind+"_quiet")

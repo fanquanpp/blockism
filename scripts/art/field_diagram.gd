@@ -158,10 +158,16 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 				for k in range(0,int(h)-9,14):
 					g.draw_line(Vector2(-15,-74+k),Vector2(15,-83+k),GOLD,1.5,true)
 			elif key=="veil":
-				g.draw_rect(Rect2(-92,-109,184,206),Color(Ink.NIGHT,0.70))
+				for row in 10:
+					var y := -99.0+row*20
+					var crest := 58*sin(t*TAU+row*2.4)
+					var fade := Color(PAPER,0)
+					var ridge := Vector2(crest,y-9)
+					var keel := Vector2(crest+19,y+12)
+					g.draw_polygon(PackedVector2Array([Vector2(-151,y),ridge,keel]),PackedColorArray([fade,Color(PAPER,0.32),fade]))
+					g.draw_polygon(PackedVector2Array([ridge,Vector2(151,y-3),keel]),PackedColorArray([fade,fade,Color(PAPER,0.26)]))
 				Ink.dash(g,Vector2(-92,70),Vector2(92,70),PAPER,3)
-				for y in range(-105,64,10):
-					g.draw_line(Vector2(-92,y),Vector2(92,y),Color(PAPER,0.18),1)
+				point.y -= arch*65
 				Ink.stamp(g,key,Vector2(0,-60),44)
 				v = 1
 			else:
