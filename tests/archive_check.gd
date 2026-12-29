@@ -81,6 +81,18 @@ func run() -> void:
 		cfg.set_value("chapter1","finished",true)
 		ch.menu()
 		await render("cover")
+		ch.choose(ui,ch.options(ui).size()-1)
+		check(ch.mode=="quests","open quest journal")
+		for page in ch.ROOMS.data.size():
+			await render("task"+str(page))
+			ch.choose(ui,1)
+		ch.choose(ui,3)
+		check(ch.side_view,"side tab")
+		for i in ch.side_tasks.size():
+			await render("goal"+str(i))
+			ch.choose(ui,1)
+		ch.back(ui)
+		check(ch.mode=="menu","close journal")
 		ch.choose(ui,3)
 		await render("shelf")
 		for i in 6:

@@ -4,7 +4,31 @@ extends RefCounted
 const STYLE = preload("res://data/ui/presentation.tres")
 const Print = preload("res://scripts/art/story_print.gd")
 const NAMES := "红黄蓝紫白橙灰"
-var pending: Array[String] = []
+const PLATES := ["roof","letter","seed","shoot","bloom","sea","mill","fold","ticket","trace","fibres","city","ring","layers"]
+# Keep metadata with its translated fragment even when the street changes.
+class Card:
+	var name_id: int
+	var source: String
+	var text: String
+	var stage: int
+	var art: int
+	var entrance: String
+	var pace: float
+
+	func _init(who: int, original: String, row: String, page: int, cue: Dictionary) -> void:
+		name_id = who
+		source = original
+		text = row
+		stage = page
+		art = PLATES.find(cue.get("plate","auto"))
+		entrance = cue.get("motion","still")
+		pace = clampf(cue.get("pace",1.0),0.7,2.0)
+
+var current: Card
+var variation := 0
+var plate := -1
+var motion := ""
+var pending: Array[Card] = []
 var speaker := -1
 var words := ""
 var age := 0.0
@@ -16,17 +40,20 @@ var occluded := false
 
 func clear() -> void:
 	pending.clear()
+	current = null
+	age = 0
 	occluded = false
 	words = ""
 	speaker = -1
 	elapsed = 0
 	lane = Rect2()
 
-func enqueue(utterance: String) -> void:
+func enqueue(utterance: String,stage := 0,cue := {}) -> void:
+	if utterance.length()<3 or not NAMES.contains(utterance[0]): return
 	var source := utterance.substr(2).trim_prefix("“").trim_suffix("”")
 	var body := Ui.Lang.text(source)
 	for row in wrap_lines(body,38 if Ui.Lang.language==1 else 23,1,true):
-		pending.append(utterance[0]+row+"\n"+source)
+		pending.append(Card.new(NAMES.find(utterance[0]),source,row,stage,cue))
 
 static func wrap_lines(body: String, width: int, size: int, by_count := false) -> Array[String]:
 	var rows: Array[String] = []
@@ -52,11 +79,14 @@ func advance(factor: float) -> void:
 		words = ""
 		speaker = -1
 		return
-	var entry: String = pending.pop_front()
-	speaker = NAMES.find(entry[0])
-	original = entry.get_slice("\n",1)
-	words = entry.get_slice("\n",0).substr(1)
-	duration = maxf(2.3,STYLE.reading_time(words,1.0))*factor
+	current = pending.pop_front()
+	variation = current.stage
+	plate = current.art
+	motion = current.entrance
+	speaker = current.name_id
+	original = current.source
+	words = current.text
+	duration = maxf(2.3,STYLE.reading_time(words,1.0))*factor*current.pace
 
 func idle() -> bool:
 	return muted or (not words and pending.is_empty())
@@ -121,7 +151,14 @@ func draw(ui, band: Rect2) -> void:
 	var tint := ink.darkened(0.23) if speaker not in [1,4] else (Color("916007") if speaker==1 else Print.BLACK)
 	Print.sheet(ui,lane,ink,18*scale)
 	var image_rect := Rect2(pos+Vector2(border,(h-art_w/1.6)*0.5),Vector2(art_w,art_w/1.6))
-	Print.plate(ui,image_rect,Print.motif(g.chapter.stage,original),g.chapter.stage)
+	if not SettingsManager.reduced_motion:
+		var ease_out: float = pow(1.0-clampf(age/0.65,0,1),3)
+		if motion=="lift": image_rect.position.y += border*ease_out
+		if motion=="unfold":
+			var inset := image_rect.size.x*0.12*ease_out
+			image_rect.position.x += inset
+			image_rect.size.x -= inset
+	Print.plate(ui,image_rect,plate if plate>=0 else Print.motif(variation,original),variation)
 	var crease := pos.x+art_w+border*2
 	for i in 9:
 		var t := Vector2(crease,pos.y+(i+0.45)*h/9)

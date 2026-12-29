@@ -57,6 +57,7 @@ func draw(ui, ch) -> void:
 	var title := "错页册"
 	var close := 2
 	match ch.mode:
+		"quests": title = ["任务簿","Objectives","目標帳"][Ui.Lang.language]
 		"book":
 			if ch.log_view: title = "对话记录"
 			close = 0 if ch.empty_book() else 3
@@ -76,7 +77,12 @@ func draw(ui, ch) -> void:
 	button(ui,close,Rect2(right-162,frame.position.y,162,64))
 	var foot := Rect2(frame.position.x,frame.end.y-72,frame.size.x,72)
 	match ch.mode:
-		"menu": cover(ui,ch)
+		"menu":
+			button(ui,labels.size()-1,Rect2(right-397,frame.position.y,217,64))
+			cover(ui,ch)
+		"quests":
+			journal(ui,ch)
+			bar(ui,[0,3,1],foot)
 		"book":
 			if ch.empty_book():
 				bar(ui,[1,2],Rect2(right-580,frame.position.y,404,64))
@@ -100,6 +106,39 @@ func draw(ui, ch) -> void:
 			else:
 				button(ui,3,Rect2(right-378,frame.position.y,202,64))
 				bar(ui,[0,2,1],foot)
+
+func journal(ui,ch) -> void:
+	var i: int = ch.quest_page
+	var total: int = ch.side_tasks.size() if ch.side_view else ch.ROOMS.data.size()
+	var room: Dictionary = {} if ch.side_view else ch.ROOMS.data[i]
+	var task: Dictionary = ch.side_tasks[i] if ch.side_view else ch.EVENTS.data[room.id].quest
+	var lang := Ui.Lang.language
+	var done: bool = ch.task_done(i)
+	var known: bool = ch.side_view or done or i<=ch.read_count() or i==ch.stage
+	var color := Print.VERMILION if done else Print.COBALT
+	Print.sheet(ui,body,color,34)
+	var w := minf(body.size.x*0.36,(body.size.y-88)*1.6)
+	var mid := body.get_center()
+	var x := body.position.x+w+64
+	var span := body.end.x-x-38
+	var art := Rect2(body.position.x+24,mid.y-w/3.2,w,w/1.6)
+	var motif: int = Wrap.PLATES.find(task.plate) if ch.side_view else Print.STAGES[i]
+	Print.plate(ui,art,motif if known else Print.FOLD,i)
+	var state: String = ["已完成","Complete","達成済み"][lang] if done else ["未完成","Open","未達成"][lang]
+	Ink.text(ui,Vector2(x,mid.y-81),"%02d / %02d    %s"%[i+1,total,state],20,color,true,span)
+	Ink.text(ui,Vector2(x,mid.y-30),task.title[lang] if known else "···",31,Print.BLACK,true,span)
+	if known:
+		var hint: String = ch.Quests.objective(task.source) if ch.side_view else Ui.Lang.text(room.hint)
+		paragraph(ui,hint,Rect2(x,mid.y-12,span,91))
+		if ch.side_view:
+			var current := mini(ch.side_counts[task.source],int(task.goal))
+			Ink.text(ui,Vector2(x,mid.y+100),"%d / %d"%[current,task.goal],21,color,true,span)
+		if task.has("optional"):
+			var stamp := "◆  " if ch.earned(i,"/seat") else "◇  "
+			Ink.text(ui,Vector2(x,mid.y+100),stamp+str(task.optional.seat[lang]),19,color,true,span)
+	for j in total:
+		var step := (body.size.x-64)/total
+		ui.draw_rect(Rect2(body.position.x+32+j*step,body.end.y-25,step-6,9 if j==i else 4),Print.VERMILION if ch.task_done(j) else Print.COBALT if j==i else Color("bcb5a5"))
 
 func cover(ui,ch) -> void:
 	var n: int = ch.read_count()
@@ -164,6 +203,9 @@ func contents(ui,ch) -> void:
 			Ink.center(ui,mid+Vector2(0,81),"重玩折页" if done else "玩折页",18,color,false,r.size.x-30)
 			Ink.text(ui,r.position+Vector2(22,33),"%02d"%(i+1),18,color,true)
 		else:
+			if i<ch.ROOMS.data.size() and ch.earned(i):
+				var tip := Vector2(r.position.x+61,mid.y)
+				ui.draw_colored_polygon(PackedVector2Array([tip+Vector2.UP*7,tip+Vector2.RIGHT*5,tip+Vector2.DOWN*7,tip+Vector2.LEFT*5]),color)
 			var start: int = ch.section_start(i)
 			var last := mini(ch.section_start(i+1),ch.pages.size())
 			Ink.text(ui,Vector2(r.position.x+24,mid.y+8),"%02d"%(i+1),21,color,true)

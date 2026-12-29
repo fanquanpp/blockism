@@ -32,7 +32,13 @@ func _ready() -> void:
 func inspect() -> Dictionary:
 	var body := game.roster.leader()
 	if not body: return {}
-	return {"street":Main.INDEX.data[Main.STREET_IDS.data[game.index]].id,
+	var samples := {}
+	for piece in game.section.pieces:
+		if piece.kind in ["grey","ice","veil","eye","catch","timed","mover","bellows","trace","cinder"]:
+			samples[str(piece.name)] = {"kind":piece.kind,"timer":piece.timer,"phase":piece.progress,
+				"active":piece.enabled,"occupants":piece.occupants,"exposure":piece.exposure.duplicate()}
+	return {"environment":samples,"fog":game.devices.veiled,"ice":body.skiing,"grey":body.forced_phase,
+		"street":Main.INDEX.data[Main.STREET_IDS.data[game.index]].id,
 		"actor":body.def.slug,"position":[body.position.x,body.position.y],
 		"velocity":[body.velocity.x,body.velocity.y],"life":Player.Life.keys()[body.life],
 		"epoch":game.arrival,"loaded":game.city.resident.size(),"pool":game.roster.pool.size(),
@@ -56,6 +62,7 @@ func _process(dt: float) -> void:
 	info.text += "XY  %.2f   %.2f     V  %.2f   %.2f\n"%[s.position[0],s.position[1],s.velocity[0],s.velocity[1]]
 	info.text += "Epoch %d    Rooms %d    Pool %d    Devices %d\n"%[s.epoch,s.loaded,s.pool,s.devices]
 	info.text += "Circuits  "+str(s.circuits.keys())+"\n"
+	info.text += "Fog %s    Ice %s    Grey %s    Fields %d\n"%[s.fog,s.ice,s.grey,s.environment.size()]
 	info.text += "F2 HUD    F3/F4 Prev/Next    F5 Reset\nF6 Save    F7 Restore    F8 Death    F9 Log\nF10  "+("0.25x" if slow else "1.00x")
 
 func _input(event: InputEvent) -> void:

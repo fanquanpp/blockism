@@ -1,5 +1,7 @@
 """Local Godot workbench and regression runner. Run from any directory."""
 import argparse
+import html
+import production
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,8 @@ import shutil
 import subprocess
 import sys
 import time
+import tempfile
+import zipfile
 
 from device_templates import ROOT, sync
 
@@ -16,9 +20,11 @@ if hasattr(sys.stdout, "reconfigure"):
 
 CHECKS = {
     "template_check": "TEMPLATES roles=6 devices=33 errors=0",
+    "production_check": "PRODUCTION errors=0",
     "architecture_check": "ARCHITECTURE failures=0",
     "save_fault_check": "SAVE FAULTS PASS",
     "workbench": "WORKBENCH smoke=true",
+    "rehearsal_check": "REHEARSAL keys=true",
     "seat_check": "SEATS errors=0",
     "wheel_check": "WHEEL errors=0",
     "team_check": "TEAM errors=0",
@@ -37,7 +43,7 @@ CHECKS = {
     "relay_check": "RELAY 0 failed",
     "traverse": "ROUTE 108 strips, 0 failed, 0 forced restarts",
 }
-UI = {"page_audit":"AUDIT 2 ", "gamepad_check":"GAMEPAD errors=0",
+UI = {"archive_check":"ARCHIVE pages=","dialogue_layout":"DIALOGUE errors=0","scan_check":"SCAN 0 failures","page_audit":"AUDIT 2 ", "gamepad_check":"GAMEPAD errors=0",
       "layout_check":"LAYOUT errors=0","locale_check":"LOCALE 0 failures",
       "sky_clock_check":"SKY 14 states errors=0","guide_check":"assertions, 0 failures"}
 LOGS = ROOT/"build"/"workbench"/f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
@@ -61,16 +67,20 @@ def run(name, target, marker, args=(), graphical=False, interactive=False, realt
     cmd = [engine(),"--path",str(ROOT),"--log-file",str(log)]
     if not graphical:
         cmd.append("--headless")
-    if not realtime and target.startswith("tests/"):
+    if not realtime and (target.startswith("tests/") or (name in ("rehearse","storyboard") and not interactive)):
         cmd.extend(["--fixed-fps","60"])
     if graphical and not interactive:
         cmd.extend(["--resolution","1280x720"])
     cmd.extend(["--script","res://"+target,"--",*args])
+    started = time.monotonic()
     result = subprocess.run(cmd,cwd=ROOT,timeout=None if interactive else 1200,
                             stdout=None if interactive else subprocess.DEVNULL,
                             creationflags=0 if interactive else getattr(subprocess,"CREATE_NO_WINDOW",0))
     output = log.read_text("utf8",errors="replace") if log.exists() else ""
-    if result.returncode or not output.startswith("Godot Engine v4.8.") or marker not in output or BAD.search(output):
+    passed = not result.returncode and output.startswith("Godot Engine v4.8.") and marker in output and not BAD.search(output)
+    with (LOGS/"results.jsonl").open("a",encoding="utf8") as stream:
+        print(json.dumps(dict(check=name,passed=passed,exit=result.returncode,log=log.name,seconds=round(time.monotonic()-started,3))),file=stream)
+    if not passed:
         raise ValueError(f"{name} failed or did not finish. See {log}")
     print(f"PASS {name}",flush=True)
     return output
@@ -106,12 +116,69 @@ def validate():
     if not (ROOT/".godot/global_script_class_cache.cfg").exists():
         subprocess.run([engine(),"--path",str(ROOT),"--headless","--import"],check=True,timeout=300)
     subprocess.run([sys.executable,"tests/test_device_templates.py"],cwd=ROOT,check=True)
+    subprocess.run([sys.executable,"tests/test_production.py"],cwd=ROOT,check=True)
     run("template_check","tests/template_check.gd",CHECKS["template_check"])
+
+
+def storyboard(cues, every_line):
+    validate()
+    shots = []
+    cards = []
+    for cue in cues:
+        for line in range(cue["start"]+1,cue["end"]+1):
+            title = html.escape(f'{cue["page"]} / {cue["trigger"]} · {line}   {cue["plate"]}   ×{cue["pace"]}')
+            cards.append(f"<section><h2>{title}</h2>")
+            for language,lang in enumerate(("中文","English","日本語")):
+                name = f"{len(shots):03d}.jpg"
+                shots.append(dict(street=cue["street"],language=language,line=line))
+                cards.append(f'<a href="{name}"><img loading="lazy" src="{name}" alt="{lang}">{lang}</a>')
+            cards.append("</section>")
+            if not every_line: break
+    (LOGS/"shots.json").write_text(json.dumps(shots),"utf8")
+    run("storyboard","tools/workbench.gd",f"STORYBOARD {len(shots)}",
+        [shots[0]["street"],"-","--storyboard",LOGS.name],graphical=True)
+    report = LOGS/"index.html"
+    report.write_text("""<!doctype html><html lang="zh"><meta charset="utf-8"><title>纸城 · 排练</title>
+<style>body{background:#1e222c;color:#f6edda;font:16px system-ui;margin:3vw}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:1rem;margin-bottom:3rem}
+img{width:100%;display:block;margin-bottom:8px}a{color:#8ee1ce}h2{grid-column:1/-1;font:18px monospace}
+h1{border-left:8px solid #ce3927;padding-left:1rem}</style><h1>纸城 · 三语排练</h1>"""+"".join(cards)+"</html>","utf8")
+    print(report)
+
+
+def check_packs():
+    """Inspect real exported archives without signing or installing a build."""
+    validate()
+    required = {"data/environment.json","data/side_tasks.json","data/story_events.json",
+                "data/story_rooms.json","data/rule_id.json","scripts/journey/chapter_one.json"}
+    print(LOGS,flush=True)
+    for preset in ("Windows Desktop","Android"):
+        log = LOGS/(preset.split()[0]+"-pack.log")
+        with tempfile.TemporaryDirectory(dir=LOGS) as tmp:
+            archive = Path(tmp)/"game.zip"
+            result = subprocess.run([engine(),"--headless","--path",str(ROOT),"--log-file",str(log),
+                                     "--export-pack",preset,str(archive)],cwd=ROOT,timeout=300,
+                                    stdout=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            output = log.read_text("utf8",errors="replace") if log.exists() else ""
+            if result.returncode or BAD.search(output) or not archive.is_file():
+                raise ValueError(f"{preset} export failed. See {log}")
+            with zipfile.ZipFile(archive) as pack:
+                files = set(pack.namelist())
+                leaked = [n for n in files if n.startswith(("tools/","tests/","docs/","build/"))]
+                missing = required-files
+                if leaked or missing:
+                    raise ValueError(f"{preset} unexpected {leaked[:6]}, missing {sorted(missing)}")
+                for name in required:
+                    if json.loads(pack.read(name))!=production.read(ROOT/name):
+                        raise ValueError(f"{preset} stale {name}")
+                print(f"PASS {preset} {len(files)} entries, {len(required)} content files verified",flush=True)
+                (LOGS/(preset.split()[0]+"-files.json")).write_text(json.dumps(sorted(files),indent=2),"utf8")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command",required=True)
+    commands.add_parser("pack-check",help="Audit Windows and Android exported data and tool exclusions")
     commands.add_parser("validate",help="Verify graph, dependencies, fingerprint and resources")
     commands.add_parser("network",help="Test real-time loopback co-op and race in paired processes")
     commands.add_parser("sync",help="Compile device traits and refresh LAN fingerprint")
@@ -124,7 +191,69 @@ def main():
         sub.add_argument("--device")
         if action!="find":
             sub.add_argument("--street")
+    commands.add_parser("studio",help="Open the desktop task, cue and environment inspector")
+    catalog = commands.add_parser("catalog",help="Export validated objectives, cue sheet and behaviour parameters")
+    catalog.add_argument("--page")
+    edit = commands.add_parser("edit",help="Validate and atomically edit page/trigger, page/quest, goal/id or env/kind")
+    edit.add_argument("target")
+    edit.add_argument("fields",nargs="+",help="field=value or field=JSON")
+    board = commands.add_parser("storyboard",help="Capture three languages in one engine run and build an offline review sheet")
+    board.add_argument("--page")
+    board.add_argument("--every-line",action="store_true")
+    play = commands.add_parser("rehearse",help="Rehearse a page starting at a one-based line number")
+    play.add_argument("page")
+    play.add_argument("--line",type=int,default=1)
+    play.add_argument("--language",choices=["zh","en","ja"],default="zh")
+    play.add_argument("--capture",action="store_true")
+    pipeline = commands.add_parser("production",help="Run story, save, gameplay and visual checks and export a report")
+    pipeline.add_argument("--headless",action="store_true",help="Omit desktop forms and rendering checks on CI")
     opts = parser.parse_args()
+    if opts.command=="pack-check":
+        check_packs()
+        return
+    if opts.command=="studio":
+        import studio
+        studio.main()
+        return
+    if opts.command=="edit":
+        changes = {}
+        for field in opts.fields:
+            key,sep,value = field.partition("=")
+            if not sep or key in changes: parser.error("Expected unique field=value")
+            try: changes[key] = json.loads(value)
+            except json.JSONDecodeError: changes[key] = value
+        production.edit(opts.target,changes)
+        opts.command = "sync"
+    if opts.command in ("catalog","rehearse","production","storyboard"):
+        cues,env = production.load()
+        if getattr(opts,"page",None):
+            cues = [c for c in cues if c["page"]==opts.page]
+            if not cues: parser.error("Unknown page")
+        if opts.command=="storyboard":
+            storyboard(cues,opts.every_line)
+            return
+        if opts.command=="catalog":
+            print(json.dumps(dict(cues=cues,environment=env,goals=production.read(production.SIDE)),ensure_ascii=False,indent=2))
+            return
+        if opts.command=="production":
+            if not opts.headless:
+                subprocess.run([sys.executable,"tests/studio_check.py"],cwd=ROOT,check=True,timeout=45)
+            opts.command = "test"
+            opts.all = False
+            opts.checks = ["production_check","rehearsal_check","chapter_check","chapter_traverse","interaction_check",
+                           "save_fault_check","checkpoint_check"]
+            if not opts.headless:
+                opts.checks.extend(["dialogue_layout","scan_check","archive_check","locale_check"])
+            LOGS.mkdir(parents=True,exist_ok=True)
+            (LOGS/"catalog.json").write_text(json.dumps(dict(cues=cues,environment=env,goals=production.read(production.SIDE)),ensure_ascii=False,indent=2),"utf8")
+        else:
+            if not 1<=opts.line<=cues[-1]["end"]: parser.error("Line outside page")
+            validate()
+            args = [cues[0]["street"],"-","--rehearse",str(opts.line),str(["zh","en","ja"].index(opts.language))]
+            if opts.capture: args.append("--capture")
+            output = run("rehearse","tools/workbench.gd","CAPTURE " if opts.capture else "CUE ",args,True,not opts.capture)
+            if opts.capture: print(ROOT/output.split("CAPTURE res://")[-1].splitlines()[0])
+            return
     if opts.command=="network":
         validate()
         network()
@@ -136,14 +265,20 @@ def main():
         if opts.command=="test" and opts.all and opts.checks: parser.error("Use --all or individual checks")
         validate()
         if opts.command!="test": return
-        names = [*CHECKS,*UI] if opts.all else (opts.checks or list(CHECKS)[:8])
+        names = [*CHECKS,*UI] if opts.all else (opts.checks or list(CHECKS)[:10])
+        manifest = dict(checks=names,network=opts.all,rule=production.read(ROOT/"data/rule_id.json"),
+                        engine=(LOGS/"template_check.log").read_text("utf8").splitlines()[0])
+        (LOGS/"run.json").write_text(json.dumps(manifest,indent=2),"utf8")
         if any(n in UI for n in names):
             (ROOT/".shots").mkdir(exist_ok=True)
         print(LOGS,flush=True)
         for name in names:
             if name=="template_check": continue
             if name not in CHECKS and name not in UI: parser.error("Unknown test "+name)
-            if name=="workbench":
+            if name=="rehearsal_check":
+                finale = next(p for p in production.read(ROOT/"data/story_rooms.json") if p["event"]=="connection")
+                run(name,"tools/workbench.gd",CHECKS[name],[finale["entry"],"-","--rehearse","1","0","--check-keys"])
+            elif name=="workbench":
                 run(name,"tools/workbench.gd",CHECKS[name],["ch01.s01","dash","--smoke"])
             else:
                 run(name,"tests/"+name+".gd",(CHECKS|UI)[name],graphical=name in UI)

@@ -1,6 +1,7 @@
 """Run from the project root before export."""
 from pathlib import Path
 import json
+import production
 import re
 import subprocess
 import sys
@@ -44,15 +45,12 @@ lines = data("scripts/journey/chapter_one.json")
 require(len({p["id"] for p in pages})==len(pages),"Duplicate page")
 for p in pages:
     require(p["entry"] in seen and 0<=p["dialogue"]<len(lines),p["id"])
-    require(0<=p["opening"]<=len(lines[p["dialogue"]]["lines"]),p["id"])
     require(all(k["kind"] in kinds for k in p["pieces"]),p["id"])
     require(all(k["width"]>0 and k["height"]>0 and k["role"] in range(-1,6) for k in p["pieces"]),p["id"])
-events = data("data/story_events.json")
-require(set(events)=={page["id"] for page in pages},"Missing or orphan story event")
-for page in pages:
-    event = events[page["id"]]
-    require(event["handler"]==page["event"] and 0<event["exit_x"]<=20,page["id"])
-    require(all(0<=line<=len(lines[page["dialogue"]]["lines"]) for line in event.get("lines",[])),page["id"])
+try:
+    production.load()
+except ValueError as error:
+    sys.exit(str(error))
 duets = data("data/duet_rooms.json")
 require(len({room["id"] for room in duets})==len(duets),"Duplicate duet")
 for room in duets:

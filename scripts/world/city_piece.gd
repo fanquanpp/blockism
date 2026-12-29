@@ -34,7 +34,8 @@ var occupants := 0
 var preview: MeshInstance3D
 var caption: Label3D
 var last_stamp := ""
-const LOCK_TIME := 0.75
+static var LOCK_TIME: float:
+	get: return preload("res://data/environment.json").data.eye.lock
 const CATCH_RADIUS := 0.28
 const CATCH_START := 0.62
 var exposure := {}

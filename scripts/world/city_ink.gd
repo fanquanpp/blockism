@@ -114,7 +114,7 @@ func _process(dt: float) -> void:
 		bloom = 0
 	var shift := Vector2.ZERO if quiet else Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
 	# A narrow overlap at a mist edge must not flash the entire skyline.
-	veil_alpha = move_toward(veil_alpha,1.0 if game.devices.veiled else 0.0,1.0 if quiet else dt*3.1)
+	veil_alpha = move_toward(veil_alpha,1.0 if game.devices.veiled else 0.0,1.0 if quiet else dt/float(Mechanisms.EnvironmentRules.RULES.data.veil.fade))
 	move_sky(shift.x,shift.y,game.city_time,veil_alpha>=1.0)
 	tram.modulate.a = 1.0-veil_alpha
 	scale_px = extent.y / game.camera.size
@@ -422,12 +422,12 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 							var a := at+Vector2(w*(j+0.5)/6,8+f*16)
 							Regions.cut(self,a,a+Vector2(6,3),a+Vector2(2,7),Color(PAPER,1-f))
 				if item.kind == "timed":
-					var fraction := clampf(1-item.progress/(0.85 if game.expedition.has(2) else 0.7),0,1)
+					var fraction := clampf(1-item.progress/Mechanisms.EnvironmentRules.duty(game),0,1)
 					draw_rect(Rect2(at,Vector2(w*fraction,4)),Ink.GOLD if fraction>0.2 else PrintArt.RED)
 			else:
 				Ink.dash(self,at,at+Vector2(w,0),Color(c if item.role()>=0 else PAPER,0.8))
 				if item.kind=="timed":
-					var threshold := 0.85 if game.expedition.has(2) else 0.7
+					var threshold := Mechanisms.EnvironmentRules.duty(game)
 					var remaining := clampf((1-item.progress)/(1-threshold),0,1)
 					draw_line(at,at+Vector2(w*(1-remaining),0),Color(Ink.MINT,0.8),2)
 				elif item.kind=="trace" and actor and actor.index==4 and game.abilities.distance(actor,item)<=game.abilities.brush():
@@ -497,7 +497,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			Inlays.tile(self,item,at,scale_px,c,0.0 if quiet else game.city_time,idx==33)
 			if item.kind in ["water","speed","ice"]:
 				Regions.surface(self,item,at,game.roster.leader())
-			if item.kind=="water" and game.roster.leader().index==2 and game.abilities.nearest(game.roster.leader(),["water"],2.4)==item:
+			if item.kind=="water" and game.roster.leader().index==2 and game.abilities.nearest(game.roster.leader(),["water"],game.roster.leader().def.ability.water_reach)==item:
 				draw_line(at,at+Vector2(w,0),Ink.MINT,3,true)
 				Ink.stamp(self,"tide",mid-Vector2(0,25),24,Ink.MINT)
 		"negative":

@@ -1,0 +1,20 @@
+{
+  "ch01.seals": {
+    "title": ["沿街拾印", "Ink along the streets", "街角の刻印"],
+    "source": "marks",
+    "goal": 6,
+    "plate": "ticket"
+  },
+  "ch01.folds": {
+    "title": ["折回记忆", "Return to the folds", "記憶の折り目"],
+    "source": "folds",
+    "goal": 6,
+    "plate": "fold"
+  },
+  "ch01.weave": {
+    "title": ["十页成册", "Bind the ten pages", "十枚を一冊に"],
+    "source": "pages",
+    "goal": 10,
+    "plate": "fibres"
+  }
+}

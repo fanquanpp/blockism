@@ -187,6 +187,7 @@ func run() -> void:
 					await settle()
 		await settle()
 		check(g.section.opened("A"),"unlock "+str(i))
+		check(ch.earned(i),"task stamp "+str(i))
 		if i==9:
 			check(not g.section.opened("seat"),"optional fold starts closed")
 			place(g.roster.leader().index,13.0,3.49)
@@ -196,6 +197,7 @@ func run() -> void:
 			g.helpers.restore()
 			await settle()
 			check(not g.section.opened("seat"),"undo seventh landing")
+			check(ch.earned(i,"/seat"),"keep earned optional stamp")
 			place(g.roster.leader().index,11.3,3.49)
 			await settle()
 			place(g.roster.leader().index,13.0,3.49)

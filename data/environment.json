@@ -1,0 +1,7 @@
+{
+  "eye": {"lock": 0.75, "decay": 2.0, "slow_gain": 0.55, "beats": 5},
+  "veil": {"exit_margin": 0.12, "fade": 0.32},
+  "timed": {"on": 0.7, "slow_on": 0.85, "stagger": 0.5},
+  "bellows": {"recharge": 1.6, "height": 5.0},
+  "catch": {"first": 1.15, "next": 0.82, "fall": 1.8, "rest": 0.42}
+}

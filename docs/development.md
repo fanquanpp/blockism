@@ -248,4 +248,52 @@ python tools/blockism.py network
 python tools/blockism.py test --all
 ```
 
-快速测试覆盖模板、架构、存档故障、GM、双席位、轮盘、本地合作和连摆。--all 追加连续主线、反向接缝、剧情、挑战、会话、图形页面巡检和双进程联机等已登记套件。network 在本机启动两端，不能替代手机测试。每次执行的日志都在 build/workbench 的独立子目录。缺少结束标记、脚本错误、断言失败及文字巡检异常会返回非零退出码。
+快速测试覆盖模板、制作数据、架构、存档故障、GM、双席位、轮盘、本地合作和连摆。--all 追加连续主线、反向接缝、剧情、挑战、会话、图形页面巡检和双进程联机等已登记套件。network 在本机启动两端，不能替代手机测试。每次执行的日志都在 build/workbench 的独立子目录。缺少结束标记、脚本错误、断言失败及文字巡检异常会返回非零退出码。
+
+## v0.99.20 纸城制作台
+
+在仓库根目录运行 `python tools/blockism.py studio`。桌面表单使用 Python 自带的 Tkinter。排练和回归使用 Godot 4.8 stable，可通过环境变量 `GODOT` 指定程序路径。命令行与桌面表单共用数据校验。制作台、排练入口和测试脚本均排除在发行包外。
+
+### 编辑与排练
+
+1. 在左侧选择主线任务，修改中、英、日三种标题。展开任务可以选择入场、折回、分步和完成事件。各事件的末句序号从 1 开始，指向本场景累计读完的最后一句。与上一事件相同表示本次无新增台词。首个事件设为 0 会同时取消街道上的开场预告。
+2. 选择插画与入场动作。auto 根据台词选择图案，lift 轻抬纸片，unfold 展开折页，still 保持静止。阅读倍率越大停留越久。玩家开启减少动态效果后保持静止。演出沿用游戏的字幕避让、轮盘暂停、对白隐藏和跨街区续读。
+3. 按 Ctrl+S 校验并保存。若文件被外部修改，先重新读取。选择台词和语言后点排练。F3 和 F4 切换台词，F5 重播，F6 切换语言。排练在临时存档中重建目标事件对应的纸层、折痕与开门状态，角色从房间入口出发。真实解法由 chapter_traverse 实走验证。
+4. 点三语分镜生成离线审阅页。默认每个有台词的事件取第一句。命令行可展开到每一句，长句分段时只截图第一段。点击缩略图查看大图。
+5. 在环境行为里选择参数和关联街区，保存后点击调试环境。GM 的 F9 输出场内环境、角色状态、机关计时、占用、巡查曝光与回路。修改环境参数后重新启动调试进程。
+
+### 数据与存档
+
+| 文件 | 使用方式 |
+|---|---|
+| `data/story_events.json` | 用稳定纸页 ID 关联任务、触发事件和插画。原文留在 `scripts/journey/chapter_one.json`，翻译位于 `data/ui/locales.json`。 |
+| `data/side_tasks.json` | 每条旅程任务有独立键、三语标题、插画、计数来源和目标量。marks 统计不同街区刻印，folds 统计已解折页，pages 统计已完成主线任务。 |
+| `data/environment.json` | 统一巡查灯锁定和衰减、雾幕退出余量和淡化时间、平台通电比例、风箱冷却与默认高度、追光等待和下落节奏。时间单位为秒，距离单位为格。 |
+
+游戏中从错页册进入任务簿。房间临时进度跟随机关撤销，已经获得的印记留在当前旅程。给灰留位置是可选目标，走下层出口依旧可以通关。旧档的阅读上限不能证明中间每页都通关，迁移只补记能确认的最高页和留位记录。阅读解锁保持原样。
+
+### 自动化流程
+
+```powershell
+python tools/blockism.py catalog --page ch01.page.connection
+python tools/blockism.py rehearse ch01.page.connection --line 12 --language ja --capture
+python tools/blockism.py storyboard --page ch01.page.layers
+python tools/blockism.py storyboard --every-line
+python tools/blockism.py production --headless
+python tools/blockism.py production
+python tools/blockism.py pack-check
+```
+
+下面的命令会修改源码数据并运行 sync。手工改动 JSON 后也要执行 sync 更新联机规则指纹。校验失败的字段不会写入。若保存后的引擎检查失败，按日志修正后重新执行 sync。
+
+```powershell
+python tools/blockism.py edit ch01.page.fold/fold motion=unfold pace=1.1
+python tools/blockism.py edit goal/ch01.seals goal=8
+python tools/blockism.py edit env/veil fade=0.4
+```
+
+production --headless 适用于无桌面的构建机，覆盖数据校验、三语台词队列、剧情实走、机关交互、存档故障与检查点。完整 production 还会在临时文件上操作制作台表单，并运行对白、巡查、任务簿和语言界面检查。要复验全部街区可以另跑 `python tools/blockism.py test traverse`。
+
+pack-check 使用 Windows Desktop 与 Android 两套预设分别导出临时资源包，逐份比对六个运行时 JSON，检查工具、测试、文档与构建目录是否误入包内。命令只保留文件清单和日志，不签名、不安装。
+
+每次测试在 `build/workbench` 下生成独立目录。production 保存 catalog.json、run.json、results.jsonl 和 Godot 日志。run.json 标明引擎、规则指纹与预期项目，results.jsonl 逐项记录进程结果和耗时。任一检查出错即返回非零状态。分镜批次的 index.html 和 JPG 放在同一目录，可整体拷贝离线审阅。

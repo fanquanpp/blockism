@@ -13,7 +13,7 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 	var refill := 1.0
 	if k.kind=="bellows" and g.game and g.game.roster.leader():
 		var times: Dictionary = g.game.devices.launch_times.get(k,{})
-		refill = clampf((g.game.city_time-times.get(g.game.roster.leader().index,-2.0))/1.6,0,1)
+		refill = Mechanisms.EnvironmentRules.refill(times,g.game.city_time,g.game.roster.leader().index)
 		active = refill>=1
 	var ink := Ink.MINT if active else (Ink.BLUE if k.kind in ["ice","speed","water"] else c)
 	if k.role()>=0:

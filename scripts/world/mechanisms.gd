@@ -1,5 +1,6 @@
 class_name Mechanisms
 extends RefCounted
+const EnvironmentRules = preload("res://scripts/world/environment.gd")
 const Effects = preload("res://scripts/journey/run_effects.gd")
 
 # Contacts accumulate during one physics generation, before any door moves.
@@ -51,7 +52,7 @@ func step(dt: float) -> void:
 	var section := game.section
 	patrols.clear()
 	insight = game.expedition.has(Effects.Id.INSIGHT)
-	var veil_margin := 0.12 if veiled else 0.0
+	var veil_margin := float(EnvironmentRules.RULES.data.veil.exit_margin) if veiled else 0.0
 	veiled = false
 	for p in game.players:
 		if p.dying:
@@ -62,19 +63,8 @@ func step(dt: float) -> void:
 		if p.position.x < section.position.x - 1.8:
 			p.position.x = section.position.x - 1.8
 			p.velocity.x = maxf(p.velocity.x, 0)
-		p.forced_phase = false
-		p.skiing = false
-		for zone in section.zones:
-			match zone.kind:
-				"grey":
-					if zone.inside(p):
-						p.forced_phase = true
-				"ice":
-					if zone.touches(p):
-						p.skiing = true
-				"veil":
-					if p.is_active and zone.inside(p,veil_margin):
-						veiled = not game.expedition.has(Effects.Id.INSIGHT)
+		if EnvironmentRules.zones_for(p,section.zones,veil_margin):
+			veiled = not game.expedition.has(Effects.Id.INSIGHT)
 		game.abilities.resolve_phase(p)
 		# On flat seams allow a reversal through the waiting formation.
 		# Keep jumping onto a companion and stacking elsewhere unchanged.
@@ -246,11 +236,10 @@ func update_fold(item: CityPiece) -> void:
 				if not launch_times.has(item):
 					launch_times[item] = {}
 				var last: Dictionary = launch_times[item]
-				if not (before & (1 << p.index)) and game.city_time-last.get(p.index,-2.0)>1.6:
-					last[p.index] = game.city_time
+				if EnvironmentRules.launch(last,game.city_time,p.index,bool(before & (1 << p.index))):
 					item.lit=true
 					item.sparked=game.city_time
-					p.velocity.y=GeometryDef.jump_v_for(item.travel.y if item.travel.y>0 else 5.0)*p.gravity_dir/Geometries.UNIT_PX
+					p.velocity.y=GeometryDef.jump_v_for(item.travel.y if item.travel.y>0 else EnvironmentRules.RULES.data.bellows.height)*p.gravity_dir/Geometries.UNIT_PX
 					p.spring_jump = true
 					p.rider_of = null
 					signals.pulse(item)
@@ -269,74 +258,35 @@ func update_fold(item: CityPiece) -> void:
 		"relay": signals.supply(item,count>0)
 
 func scan(item: CityPiece, dt: float) -> void:
-	var before := item.occupants
-	var stage := int(item.timer*5)
-	item.timer = 0
-	item.occupants = 0
-	if item.lit or game.section.opened(item.circuit):
-		item.exposure.clear()
-		return
-	item.progress = sin(game.clock*TAU/item.period)
-	var gain := dt*(0.55 if game.expedition.has(Effects.Id.SLOW_TIME) else 1.0)
-	for p in game.players:
-		var elapsed: float = item.exposure.get(p.index,0.0)
-		if p.dying:
-			item.exposure.erase(p.index)
-			continue
-		if not p.hidden_body() and not p.locked() and (item.pigment<0 or item.pigment==p.index) and item.illuminated(p):
-			item.occupants |= 1 << p.index
-			elapsed += gain
-			if elapsed > CityPiece.LOCK_TIME:
-				p.die()
-				elapsed = 0
-		else:
-			elapsed = maxf(0,elapsed-dt*2)
-		item.exposure[p.index] = elapsed
-		item.timer = maxf(item.timer,elapsed)
-	if item.occupants and (not before or int(item.timer*5)>stage):
-		game.sound.play("lamp",item.midpoint().x,-15.0+item.timer*7,0.8+item.timer)
+	EnvironmentRules.scan(game,item,dt)
 
 func update_device(item: CityPiece, dt: float) -> void:
-	var t := game.clock
-	var period := item.period
-	var angle := t * TAU / period
-	match item.kind:
-		"mover":
-			if item.circuit != "":
-				item.progress = move_toward(item.progress, 1 if game.section.opened(item.circuit) else 0, dt / period)
-			else:
-				item.progress = 0.5 - 0.5 * cos(angle)
-			item.position = item.base + Vector3(item.travel.x,item.travel.y,0) * item.progress
-		"timed":
-			item.progress = fposmod(t + item.order * 0.5,period) / period
-			item.set_solid(item.progress < (0.85 if game.expedition.has(Effects.Id.SLOW_TIME) else 0.7))
-		"trace","cinder":
-			item.timer = maxf(0,item.timer - dt)
-			if not item.lit and item.timer <= 0 and not item.occupants:
-				item.set_solid(false)
-		"catch":
-			if item.lit or item.order!=lights+1:
-				return
-			item.timer += dt
-			var hang := 1.15 if lights==0 else 0.82
-			item.progress = clampf((item.timer-hang)/1.8,0,1)
-			var target := item.catch_center()
-			for p in game.players:
-				if not item.catches(p):
-					continue
-				lights += 1
-				item.lit = true
-				item.sparked = game.city_time
-				game.sound.play("flutter",target.x,-15)
-				Sfx.play("arrive",-5,0.87+lights*0.08)
-				if lights==3:
-					caught = true
-					game.section.seal(item.circuit)
-					game.captions.post(game.story_line(32),Main.Track.Kind.STORY)
-				break
-			if item.timer>=hang+2.22:
-				item.timer = 0
-				item.progress = 0
+	if item.kind!="catch":
+		EnvironmentRules.update_device(game,item,dt)
+		return
+	var rule: Dictionary = EnvironmentRules.RULES.data.catch
+	if item.lit or item.order!=lights+1:
+		return
+	item.timer += dt
+	var hang: float = rule.first if lights==0 else rule.next
+	item.progress = clampf((item.timer-hang)/rule.fall,0,1)
+	var target := item.catch_center()
+	for p in game.players:
+		if not item.catches(p):
+			continue
+		lights += 1
+		item.lit = true
+		item.sparked = game.city_time
+		game.sound.play("flutter",target.x,-15)
+		Sfx.play("arrive",-5,0.87+lights*0.08)
+		if lights==3:
+			caught = true
+			game.section.seal(item.circuit)
+			game.captions.post(game.story_line(32),Main.Track.Kind.STORY)
+		break
+	if item.timer>=hang+rule.fall+rule.rest:
+		item.timer = 0
+		item.progress = 0
 
 func remember(p: Player) -> void:
 	if p.position.x-game.section.position.x < 5 or p.position.y>4.65 or p.velocity.y>0.06:

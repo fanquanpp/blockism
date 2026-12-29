@@ -40,6 +40,7 @@ static func valid(c: ConfigFile) -> bool:
 
 
 static func migrate(c: ConfigFile) -> void:
+	preload("res://scripts/journey/quest_log.gd").migrate(c)
 	for section in ["passages","wells","cover","bindings","together","relay95"]:
 		if not c.has_section(section): continue
 		for k in c.get_section_keys(section):

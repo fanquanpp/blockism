@@ -374,6 +374,31 @@ func universal_motion() -> void:
 	g.section.pieces.erase(tile)
 	tile.queue_free()
 
+func environment_edges() -> void:
+	await visit(1)
+	var p := g.roster.leader()
+	var zone := CityPiece.new()
+	zone.kind = "veil"
+	zone.width = 3
+	g.section.add_child(zone)
+	g.section.zones.append(zone)
+	zone.position.x = 2
+	var margin: float = Mechanisms.EnvironmentRules.RULES.data.veil.exit_margin
+	for y in [-3.0,6.5]:
+		place(p,3,y)
+		verify(Mechanisms.EnvironmentRules.zones_for(p,[zone],0),"full-height veil at "+str(y))
+	place(p,5+p.def.size.x*0.005+maxf(0.01,margin/2))
+	verify(not Mechanisms.EnvironmentRules.zones_for(p,[zone],0),"outside veil entry")
+	if margin>0.02:
+		verify(Mechanisms.EnvironmentRules.zones_for(p,[zone],margin),"veil exit hysteresis")
+	place(p,3)
+	await frames(2)
+	verify(g.devices.veiled,"veil enters through normal step")
+	g.section.zones.erase(zone)
+	zone.queue_free()
+	await frames(2)
+	verify(not g.devices.veiled and not p.skiing and not p.forced_phase,"zone exit clears actor and scene")
+
 func wind_rail() -> void:
 	await visit(1)
 	var rail := item("speed")
@@ -465,6 +490,7 @@ func run() -> void:
 	verify(g.roster.leader().index==0,"forward wrap")
 	await wall_contacts()
 	await universal_motion()
+	await environment_edges()
 	await wind_rail()
 	await input_and_respawn()
 	await twin()

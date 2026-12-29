@@ -13,6 +13,7 @@ func _init() -> void:
 func event() -> String:
 	return EVENTS.data[ROOMS.data[stage].id].handler
 
+const Quests = preload("res://scripts/journey/quest_log.gd")
 const EVENTS = preload("res://data/story_events.json")
 var game: Main
 var active: bool:
@@ -61,7 +62,11 @@ func approach(n: int) -> void:
 	if preview<0 or game.returning or game.wells.inside: return
 	stage = preview
 	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
-	dialogue.enqueue(SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines[0])
+	var opening: Dictionary = EVENTS.data[ROOMS.data[stage].id].cues.enter
+	if opening.end>0:
+		dialogue.enqueue(SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines[0],stage,opening)
+	else:
+		preview = -1
 
 func cross(n: int, resume := false) -> bool:
 	var next := STREETS.find(n)
@@ -85,9 +90,9 @@ func start() -> void:
 
 func continue_street() -> void:
 	var n := Main.following(STREETS[stage])
-	var left: Array[String] = dialogue.pending.duplicate()
+	var left := dialogue.pending.duplicate()
 	if dialogue.words:
-		left.push_front(dialogue.NAMES[dialogue.speaker]+dialogue.words+"\n"+dialogue.original)
+		left.push_front(dialogue.current)
 	var before := game.arrival
 	game.enter(n,false)
 	if before==game.arrival: return
@@ -105,20 +110,23 @@ func begin(carry := false) -> void:
 	game.session.submit(game,game.arrival,_begin.bind(carry))
 
 func _begin(carry: bool) -> void:
-	game.settings.cfg.set_value("chapter1","stage",stage)
-	game.settings.cfg.set_value("chapter1","page_id",ROOMS.data[stage].id)
+	var cfg := game.settings.cfg
+	cfg.set_value("chapter1","stage",stage)
+	cfg.set_value("chapter1","page_id",ROOMS.data[stage].id)
 	game.settings.commit()
 	if not carry: dialogue.clear()
-	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
+	dialogue.muted = cfg.get_value("access","quiet_story",false)==true
 	spoken = 1 if carry else 0
 	collected = false
 	_build()
-	say_until(int(ROOMS.data[stage].opening))
+	perform("enter")
 
-func say_until(end: int) -> void:
+func perform(trigger: String) -> void:
+	var cue: Dictionary = EVENTS.data[ROOMS.data[stage].id].cues[trigger]
+	var end := int(cue.end)
 	var script: Array = SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines
 	for i in range(spoken,mini(end,script.size())):
-		dialogue.enqueue(script[i])
+		dialogue.enqueue(script[i],stage,cue)
 	spoken = maxi(spoken,mini(end,script.size()))
 
 func stop() -> void:
@@ -213,6 +221,7 @@ func restore(data: Dictionary) -> void:
 		set(k,data[k].duplicate() if data[k] is Array else data[k])
 
 func step(_dt: float) -> void:
+	var cfg := game.settings.cfg
 	var p := game.roster.leader()
 	var x := p.position.x-room.position.x
 	var rule: Dictionary = EVENTS.data[ROOMS.data[stage].id]
@@ -224,14 +233,15 @@ func step(_dt: float) -> void:
 	if room.opened("A") and not game.helpers.checkpoint and p.is_on_floor():
 		game.helpers.remember(true)
 	if room.opened("A") and not collected:
-		say_until(SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines.size())
+		perform("clear")
+		Quests.record(cfg,ROOMS.data[stage].id,"clear")
 		collected = true
-		game.settings.cfg.set_value("chapter1","read",maxi(stage+1,int(game.settings.cfg.get_value("chapter1","read",0))))
+		cfg.set_value("chapter1","read",maxi(stage+1,int(cfg.get_value("chapter1","read",0))))
 		game.settings.save_progress()
 	if x>rule.exit_x and p.is_on_floor() and not p.hidden_body() and p.gravity_dir>0 and room.opened("A"):
 		if event()=="connection":
-			game.settings.cfg.set_value("chapter1","seat",room.opened("seat"))
-			game.settings.cfg.set_value("chapter1","finished",true)
+			cfg.set_value("chapter1","seat",room.opened("seat"))
+			cfg.set_value("chapter1","finished",true)
 			Sfx.play("complete",-6)
 		continue_street()
 
@@ -242,7 +252,7 @@ func _fold(p: Player,x: float,rule: Dictionary) -> void:
 			p.recall_to(p.spawn_pos)
 			game.follow.reset()
 			folded = true
-			say_until(int(rule.resume_line))
+			perform("fold")
 			game.toast("同一座门牌。检收记录写着「结构未稳定」。")
 		elif folded and pads[0].occupants and fold_time<0:
 			fold_time = game.clock
@@ -276,6 +286,7 @@ func _layers() -> void:
 	if progress<3 and pads[progress].occupants:
 		game.toast(["不同颜色的细纤维沉积下来。","工序模型把薄薄的纤维压成纸。","街道的剖面里，也是层层叠叠的纸。"][progress])
 		progress += 1
+		perform("step"+str(progress))
 		if progress==3:
 			room.seal("A")
 
@@ -286,7 +297,7 @@ func _connection(p: Player,x: float,rule: Dictionary) -> void:
 			game.helpers.connect_pair(game.roster.member(i),game.roster.member(i+1))
 			room.seal("layer"+str(progress))
 			progress+=1
-			say_until(int(rule.lines[progress-1]))
+			perform("step"+str(progress))
 			game.toast(["细丝在透光台上聚拢。","纤维交织，纸面有了厚度。","六种颜色汇进同一张原纸。"][progress-1])
 			if progress==3:
 				room.seal("A")
@@ -302,11 +313,24 @@ func _connection(p: Player,x: float,rule: Dictionary) -> void:
 			Sfx.play("paper")
 		if seat_time>=0 and (SettingsManager.reduced_motion or game.clock-seat_time>=0.55):
 			room.seal("seat")
+			if Quests.record(game.settings.cfg,ROOMS.data[stage].id,"seat"):
+				game.settings.save_progress()
 			game.toast("这里还可以站一位。")
 
 var archive := preload("res://scripts/ui/archive_view.gd").new()
 var bookmarks := [0,0]
 var shelf := false
+var quest_page := 0
+var side_view := false
+var side_counts := {}
+var side_tasks: Array = Quests.SIDE.data.values()
+
+func task_done(i: int) -> bool:
+	if not side_view: return earned(i)
+	return side_counts[side_tasks[i].source]>=side_tasks[i].goal
+
+func earned(i: int, suffix := "") -> bool:
+	return game.settings.cfg.get_value("quests",ROOMS.data[i].id+suffix,false)==true
 
 func read_count() -> int:
 	return clampi(int(game.settings.cfg.get_value("chapter1","read",0)),0,SCRIPT.data.size())
@@ -377,6 +401,9 @@ func back(ui) -> void:
 	elif mode=="puzzle":
 		show("shelf" if shelf else "book")
 		ui.focus = puzzle.id if shelf else 6
+	elif mode=="quests":
+		menu()
+		ui.focus = options(ui).size()-1
 	elif mode=="shelf":
 		menu()
 		ui.focus = 3
@@ -418,7 +445,12 @@ func options(ui) -> Array:
 			var entries := ["纸页收藏","查看纪念页" if finished() else "对话记录","返回"]
 			if read_count()>0: entries.append("折页集")
 			if finished() and read_count()>0: entries.append("对话记录")
+			entries.append(["任务簿","Objectives","目標帳"][Ui.Lang.language])
 			return entries
+		"quests":
+			var lang := Ui.Lang.language
+			var tab: String = ["主线任务","Main goals","メイン目標"][lang] if side_view else ["旅程任务","Journey goals","旅の目標"][lang]
+			return ["上一张","下一张","返回",tab]
 		"shelf":
 			var entries := Array(puzzle.TITLES).duplicate()
 			entries.append("返回")
@@ -490,8 +522,21 @@ func choose(ui, i: int) -> void:
 			5: h.request_hint()
 		return
 	match mode:
-		"menu":
+		"quests":
 			if i==2: back(ui)
+			elif i==3:
+				side_view = not side_view
+				quest_page = 0
+			else:
+				quest_page = posmod(quest_page+(1 if i==1 else -1),side_tasks.size() if side_view else ROOMS.data.size())
+		"menu":
+			if i==options(ui).size()-1:
+				side_view = false
+				side_counts = Quests.counters(game.settings.cfg)
+				quest_page = clampi(stage,0,ROOMS.data.size()-1)
+				show("quests")
+				ui.focus = 1
+			elif i==2: back(ui)
 			elif i==1 and finished(): show("poster")
 			elif i==3 and read_count()>0: show("shelf")
 			else:
@@ -623,13 +668,11 @@ func hud(ui) -> void:
 		game.duet.hud(ui)
 		return
 	var hub: Vector2 = ui.bounds.get_center()
-	var msg := room.landmark+"  ·  已收录" if collected else room.landmark
+	var msg := Quests.label(ROOMS.data[stage].id,folded,progress,room.opened("A"),room.opened("seat"))
 	if event()=="echo" and not room.opened("A"):
 		msg = "复写  %.1f s    /    5 s"%(past.size()/float(Engine.physics_ticks_per_second))
 		if frame>0 and frame<playback.size():
 			Ink.actor(ui,int(last_echo),game.camera.unproject_position(ghost),46,Color(Ink.MINT,0.7))
-	elif event() in ["layers","connection"]:
-		msg += "   %d / 3"%progress
 	Ink.center(ui,Vector2(hub.x,ui.bounds.position.y+42),msg,20,Ink.PAPER,true,340)
 
 func draw(ui) -> void:

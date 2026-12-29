@@ -1,54 +1,342 @@
 {
   "ch01.page.intro": {
     "handler": "intro",
-    "exit_x": 19.0
+    "exit_x": 19.0,
+    "quest": {
+      "title": [
+        "敲响屋顶的铃",
+        "Ring the rooftop bell",
+        "屋根の鈴を鳴らす"
+      ],
+      "steps": [
+        "clear"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 1,
+        "plate": "roof",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 3,
+        "plate": "city",
+        "pace": 1.0,
+        "motion": "unfold"
+      }
+    }
   },
   "ch01.page.spring": {
     "handler": "spring",
-    "exit_x": 19.0
+    "exit_x": 19.0,
+    "quest": {
+      "title": [
+        "借力越过高墙",
+        "Bounce over the wall",
+        "弾んで壁を越える"
+      ],
+      "steps": [
+        "clear"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 3,
+        "plate": "letter",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 3,
+        "plate": "seed",
+        "pace": 1.0,
+        "motion": "unfold"
+      }
+    }
   },
   "ch01.page.gravity": {
     "handler": "gravity",
-    "exit_x": 19.0
+    "exit_x": 19.0,
+    "quest": {
+      "title": [
+        "点亮反面的蓝印",
+        "Light the blue seal",
+        "裏の青い印を灯す"
+      ],
+      "steps": [
+        "clear"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 4,
+        "plate": "shoot",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 4,
+        "plate": "bloom",
+        "pace": 1.0,
+        "motion": "unfold"
+      }
+    }
   },
   "ch01.page.shadow": {
     "handler": "shadow",
-    "exit_x": 19.0
+    "exit_x": 19.0,
+    "quest": {
+      "title": [
+        "穿过影墙",
+        "Cross the shadow wall",
+        "影の壁を抜ける"
+      ],
+      "steps": [
+        "clear"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 4,
+        "plate": "sea",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 4,
+        "plate": "letter",
+        "pace": 1.0,
+        "motion": "unfold"
+      }
+    }
   },
   "ch01.page.ink": {
     "handler": "ink",
-    "exit_x": 19.0
+    "exit_x": 19.0,
+    "quest": {
+      "title": [
+        "描出旧水印",
+        "Trace the watermark",
+        "透かしをなぞる"
+      ],
+      "steps": [
+        "clear"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 5,
+        "plate": "mill",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 5,
+        "plate": "ticket",
+        "pace": 1.0,
+        "motion": "unfold"
+      }
+    }
   },
   "ch01.page.fold": {
     "handler": "fold",
     "exit_x": 19.0,
     "fold_x": 7.2,
-    "resume_line": 4
+    "quest": {
+      "title": [
+        "合拢折痕",
+        "Close the fold",
+        "折り目を重ねる"
+      ],
+      "steps": [
+        "fold",
+        "clear"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 0,
+        "plate": "fold",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "fold": {
+        "end": 4,
+        "plate": "fold",
+        "pace": 1.0,
+        "motion": "unfold"
+      },
+      "clear": {
+        "end": 4,
+        "plate": "ring",
+        "pace": 1.12,
+        "motion": "still"
+      }
+    }
   },
   "ch01.page.bridge": {
     "handler": "bridge",
-    "exit_x": 19.0
+    "exit_x": 19.0,
+    "quest": {
+      "title": [
+        "接通雾港",
+        "Bridge the fog port",
+        "霧の港をつなぐ"
+      ],
+      "steps": [
+        "clear"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 4,
+        "plate": "ticket",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 4,
+        "plate": "sea",
+        "pace": 1.0,
+        "motion": "unfold"
+      }
+    }
   },
   "ch01.page.echo": {
     "handler": "echo",
-    "exit_x": 19.0
+    "exit_x": 19.0,
+    "quest": {
+      "title": [
+        "同时压住两端",
+        "Hold both ends",
+        "両端を同時に押す"
+      ],
+      "steps": [
+        "clear"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 0,
+        "plate": "trace",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 4,
+        "plate": "trace",
+        "pace": 1.0,
+        "motion": "unfold"
+      }
+    }
   },
   "ch01.page.layers": {
     "handler": "layers",
-    "exit_x": 19.0
+    "exit_x": 19.0,
+    "quest": {
+      "title": [
+        "叠合三层纸",
+        "Stack three layers",
+        "紙を三層重ねる"
+      ],
+      "steps": [
+        "step1",
+        "step2",
+        "step3"
+      ]
+    },
+    "cues": {
+      "enter": {
+        "end": 2,
+        "plate": "fibres",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "step1": {
+        "end": 3,
+        "plate": "mill",
+        "pace": 1.0,
+        "motion": "unfold"
+      },
+      "step2": {
+        "end": 4,
+        "plate": "layers",
+        "pace": 1.0,
+        "motion": "still"
+      },
+      "step3": {
+        "end": 5,
+        "plate": "city",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 5,
+        "plate": "layers",
+        "pace": 1.0,
+        "motion": "unfold"
+      }
+    }
   },
   "ch01.page.connection": {
     "handler": "connection",
     "exit_x": 19.0,
-    "lines": [
-      6,
-      10,
-      18
-    ],
     "seat": [
       12.4,
       13.83,
       3.49
-    ]
+    ],
+    "quest": {
+      "title": [
+        "让六色汇合",
+        "Unite six colours",
+        "六色を集める"
+      ],
+      "steps": [
+        "step1",
+        "step2",
+        "step3"
+      ],
+      "optional": {
+        "seat": [
+          "为灰留一个位置",
+          "Leave a place for Grey",
+          "灰の居場所を残す"
+        ]
+      }
+    },
+    "cues": {
+      "enter": {
+        "end": 3,
+        "plate": "ring",
+        "pace": 1.12,
+        "motion": "lift"
+      },
+      "step1": {
+        "end": 6,
+        "plate": "fibres",
+        "pace": 1.0,
+        "motion": "unfold"
+      },
+      "step2": {
+        "end": 10,
+        "plate": "layers",
+        "pace": 1.0,
+        "motion": "still"
+      },
+      "step3": {
+        "end": 18,
+        "plate": "city",
+        "pace": 1.0,
+        "motion": "lift"
+      },
+      "clear": {
+        "end": 19,
+        "plate": "ring",
+        "pace": 1.12,
+        "motion": "unfold"
+      }
+    }
   }
 }
