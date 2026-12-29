@@ -20,6 +20,8 @@ func prepare(g: Main, dt: float) -> bool:
 		g.roster.rotate(-1)
 	g.controls.take("sprint") # Only a press on the swap tick belongs to the new actor.
 	g.abilities.tick(dt)
+	# Collision data belongs to the previous move_and_slide. All seats consume
+	# the same contact generation. Circuit changes apply before the next move.
 	g.devices.step(dt)
 	if g.expedition.active:
 		g.expedition.observe()

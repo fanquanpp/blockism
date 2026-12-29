@@ -14,6 +14,8 @@ static func _number(v, maximum := 1.0e10) -> bool:
 static func valid(c: ConfigFile) -> bool:
 	if not (c.has_section("story") or c.has_section("access") or c.has_section("marks")):
 		return false
+	var revision = c.get_value("version","revision",0)
+	if not revision is int or revision<0 or revision>9007199254740991: return false
 	var index = c.get_value("story", "next", 0)
 	if not index is int or index < 0 or index >= BOOK.data.size():
 		return false
@@ -38,6 +40,22 @@ static func valid(c: ConfigFile) -> bool:
 
 
 static func migrate(c: ConfigFile) -> void:
+	for section in ["passages","wells","cover","bindings","together","relay95"]:
+		if not c.has_section(section): continue
+		for k in c.get_section_keys(section):
+			var v = c.get_value(section,k)
+			var ok := true
+			match section:
+				"passages": ok = v is bool
+				"bindings": ok = v is int and v>0 and v<=0x1FFFFFF
+				"cover": ok = v is int and v>=-1 and v<=6
+				"together": ok = v is int and v>=0
+				"relay95": ok = (v is String if k=="date" else v is int and v>=0)
+				"wells":
+					if k=="at": ok = v is Vector2i and v.x>=0 and v.x<18 and v.y>=0 and v.y<=8
+					elif k=="legacy": ok = v is int and v>=-1 and v<STREETS.data.size()
+					else: ok = v is bool
+			if not ok: c.erase_section_key(section,k)
 	var street: int = c.get_value("story","next",0)
 	if c.has_section("resume"):
 		var key: String = STREETS.data[street]

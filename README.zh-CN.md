@@ -1,6 +1,6 @@
 # 方块主义 · 存在与连接
 
-[首页 / Home](README.md) · [English](README.en.md) · 版本 **0.99.17** · Godot 4.8 · Windows x64 / Android ARM64
+[首页 / Home](README.md) · [English](README.en.md) · 版本 **0.99.18** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[在 GodotHub 查看《方块主义》](https://godothub.com/zh/1535934/blockism)**
 
@@ -21,6 +21,10 @@
 **《方块主义》（BLOCKISM）** 是一款构成主义风格的横版平台解谜游戏，以纸张、几何形体、色彩与声音呈现「存在与连接」。主线可完全离线游玩，无账号、无内购，可使用键盘、手柄或横屏触控。
 
 ![印刷厂屋顶](docs/images/roof.jpg)
+
+## 0.99.18 更新
+
+纸城按需加载附近分区。局域网联机需要双方同时更新。体验新版本前请备份存档，旧版 0.99.17 无法读取升级到格式 7 的存档。
 
 ## 新版玩法
 

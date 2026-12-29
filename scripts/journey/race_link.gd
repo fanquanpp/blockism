@@ -131,6 +131,7 @@ func send(kind: int, pos: Vector2, actor: int, strip: int, value: int) -> void:
 	b.encode_u32(12,value)
 	b.encode_float(16,pos.x)
 	b.encode_float(20,pos.y)
+	b.encode_u32(24,int(Protocol.RULES.data.id))
 	peer.set_target_peer(remote)
 	peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED if kind==STATE else MultiplayerPeer.TRANSFER_MODE_RELIABLE
 	if peer.put_packet(b)==OK and kind in [HELLO,START,DONE,AID]:
@@ -170,7 +171,7 @@ func poll(dt: float) -> void:
 		var b := peer.get_packet()
 		if who!=remote or b.size()!=Protocol.RACE_BYTES:
 			continue
-		if b.decode_u32(0)!=MAGIC or b[7]!=(Main.Chapters.data.size() & 255):
+		if b.decode_u32(0)!=MAGIC or b.decode_u32(24)!=int(Protocol.RULES.data.id) or b[7]!=(Main.Chapters.data.size() & 255):
 			if not connected:
 				if host:
 					remote = -1

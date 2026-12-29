@@ -267,6 +267,10 @@ func _arrive(n: int,stop: int) -> void:
 	game.session.hub = n
 	game.session.location = game.session.Place.SHAFT
 	game.reset_room(room)
+	for id in rooms.keys():
+		if id!=n:
+			rooms[id].queue_free()
+			rooms.erase(id)
 	var team := PackedInt32Array([0])
 	if route[0]==n and met(role):
 		team.append(role)

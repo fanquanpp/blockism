@@ -177,7 +177,8 @@ func simulate(delta: float) -> void:
 	var holding := driven and controls.held("skill")
 	if index == 1 and not locked() and not hidden_body() and is_on_floor() and holding:
 		charging += dt*(2.0 if game.expedition.has(Effects.Id.CHARGE) else 1.0)
-		if charging >= 1.0:
+		if charging >= 1.0 and not armed:
+			game.abilities.succeeded(self)
 			armed = true
 			Sfx.play("buff")
 	else:

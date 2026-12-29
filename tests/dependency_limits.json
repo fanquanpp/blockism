@@ -1,0 +1,33 @@
+{
+  "\\bMain\\.I\\b": {
+    "scripts/art/daylight.gd": 2,
+    "scripts/art/inlays.gd": 7,
+    "scripts/core/roster_controller.gd": 11,
+    "scripts/fx/paper_sound.gd": 2,
+    "scripts/ui/touch_deck.gd": 3,
+    "scripts/world/city_section.gd": 3
+  },
+  "\\bsettings\\.cfg\\b": {
+    "scripts/art/well_ink.gd": 2,
+    "scripts/core/companions.gd": 1,
+    "scripts/core/journey_checkpoint.gd": 3,
+    "scripts/core/journey_slots.gd": 4,
+    "scripts/core/journey_stats.gd": 2,
+    "scripts/core/main.gd": 16,
+    "scripts/journey/duet.gd": 2,
+    "scripts/journey/expedition.gd": 1,
+    "scripts/journey/first_chapter.gd": 18,
+    "scripts/ui/archive_view.gd": 3,
+    "scripts/ui/cover_collection.gd": 2,
+    "scripts/ui/encounter.gd": 4,
+    "scripts/ui/fast_travel.gd": 2,
+    "scripts/ui/field_guide.gd": 3,
+    "scripts/ui/gamepad.gd": 2,
+    "scripts/ui/overlay.gd": 6,
+    "scripts/ui/page_router.gd": 1,
+    "scripts/ui/route_book.gd": 5,
+    "scripts/world/city_ink.gd": 1,
+    "scripts/world/mechanisms.gd": 2,
+    "scripts/world/wells.gd": 8
+  }
+}

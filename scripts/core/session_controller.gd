@@ -43,6 +43,7 @@ func submit(g: Main, expected: int, command: Callable) -> bool:
 	if changing or epoch!=expected or not command.is_valid(): return false
 	changing = true
 	command.call()
+	g.city.retain(g.nearby())
 	changing = false
 	if not g.section or g.players.is_empty() or not g.roster.leader():
 		g.to_title()

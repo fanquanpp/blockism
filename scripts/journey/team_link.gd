@@ -60,6 +60,7 @@ func frame(kind: int) -> PackedByteArray:
 	b.resize(SIZE)
 	b.encode_u32(0,MAGIC)
 	b[4] = kind
+	b.encode_u32(56,int(Protocol.RULES.data.id))
 	if kind in [3,4]:
 		sent_seq = (sent_seq+1)&0xffffffff
 		b.encode_u32(52,sent_seq)
@@ -115,7 +116,7 @@ func poll(g: Main, dt: float) -> void:
 			error = "连接已断开"
 			return
 		var b: PackedByteArray = result[1]
-		if b.decode_u32(0)!=MAGIC:
+		if b.decode_u32(0)!=MAGIC or b.decode_u32(56)!=int(Protocol.RULES.data.id):
 			error = "两台设备需要使用相同的游戏版本"
 			return
 		if ready:
@@ -231,38 +232,9 @@ func receive_state(g: Main,b: PackedByteArray) -> void:
 	var points := Protocol.positions(b)
 	if points.is_empty(): return
 	targets.assign(points)
-	if b.decode_u16(50)!=epoch or b[5]!=g.duet.index or (g.section.opened("A") and not b[6]&1) or (g.section.opened("B") and not b[6]&2):
-		epoch = b.decode_u16(50)
-		g.duet.enter(g,b[5])
+	var rebuild := incoming!=epoch or b[5]!=g.duet.index or (g.section.opened("A") and not b[6]&1) or (g.section.opened("B") and not b[6]&2)
+	if rebuild:
+		epoch = incoming
 		taps = 0
 	previous = b[5]
-	g.duet.charge = b[7]/255.0
-	g.duet.away = bool(b[6]&8)
-	if g.duet.away: g.controls.clear()
-	if b[6]&4 and not g.duet.finished: g.duet.complete(g)
-	g.duet.finished = bool(b[6]&4)
-	if b[6]&1: g.section.seal("A")
-	if b[6]&2: g.section.seal("B")
-	for i in 2:
-		var p := g.players[i]
-		var bits := b[16+i*12]
-		p.gravity_dir = -1 if bits&1 else 1
-		p.up_direction = Vector3.UP*p.gravity_dir
-		var movement := b[18+i*12]
-		p.facing = 1 if movement&1 else -1
-		p.rush_direction = 1 if movement&8 else -1
-		p.sprinting = bool(movement&4)
-		p.velocity = Vector3(b.decode_s16(34+4*i),b.decode_s16(36+4*i),0)*0.01
-		p.motion_phase = b[44+i]/255.0
-		p.remote_status = b[46+i]
-		p.dash_ready = bool(p.remote_status&1)
-		p.silence = b[48+i]*3.0/255
-		p.rush_time = b[42+i]*0.17/255.0
-		p.dash = 0.06 if movement&2 else 0.0
-		p.charging = b[19+i*12]/255.0
-		p.phase = bool(bits&2)
-		p.armed = bool(bits&4)
-		p.visible = not bits&8
-		g.chapter.pads[i].occupants = b[17+i*12]
-	for part in g.section.pieces:
-		if part.kind=="trace" and part.enabled!=(b[32]!=0): part.set_solid(b[32]!=0)
+	g.duet.apply_authority(g,b,rebuild)

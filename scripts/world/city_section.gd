@@ -2,6 +2,7 @@
 class_name CitySection
 extends Node3D
 
+var definition := {}
 var has_cinder := false
 
 @export var upper_limit := 10.8
@@ -23,6 +24,20 @@ var mistakes := 0
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
+	index_pieces()
+
+func unload() -> void:
+	for item in pieces: item.free()
+	pieces.clear()
+	zones.clear()
+	landings.clear()
+	buses.clear()
+	by_kind.clear()
+	circuits.clear()
+	paint_layers = [[],[],[]]
+	has_cinder = false
+
+func index_pieces() -> void:
 	for child in get_children():
 		if child is CityPiece:
 			pieces.append(child)
@@ -105,7 +120,8 @@ func seal(id: String, silent := false) -> void:
 		if piece.kind in ["door","wall"]:
 			Main.I.sound.play("latch",piece.midpoint().x,-12)
 
-func resolve_circuits(power: Dictionary, pairs: Dictionary, returning: bool) -> void:
+func resolve_circuits(power: Dictionary, pairs: Dictionary, returning: bool, pulses: Dictionary) -> void:
+	for id in pulses: seal(id)
 	if not returning:
 		for id in power:
 			if opened(id)==power[id]: continue

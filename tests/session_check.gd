@@ -24,6 +24,7 @@ func run() -> void:
 		var epoch := g.arrival
 		g.enter(rng.randi_range(0,107),false)
 		assert(g.arrival==epoch+1)
+		assert(g.city.resident.size()<=3 and not g.section.pieces.is_empty())
 		var leader := g.roster.leader()
 		g.roster.rotate(1)
 		g.helpers.remember()

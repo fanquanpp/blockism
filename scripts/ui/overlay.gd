@@ -141,15 +141,35 @@ func touch() -> bool:
 
 # Extra logical width goes to navigation lists and longer localized labels.
 var rail_extra := 0.0
+var safe_until := 0
+var safe_view := Vector2.ZERO
+var safe_bounds := Rect2()
+var layout_screen := ""
+var layout_fit := -1.0
+var layout_bounds := Rect2()
+var layout_rail := false
 
 func adjust() -> void:
 	var v := get_viewport_rect().size
 	bounds = Rect2(Vector2.ZERO,v)
 	if OS.has_feature("mobile"):
-		var safe := Rect2(DisplayServer.get_display_safe_area())
-		var ratio := v / Vector2(DisplayServer.window_get_size()).maxf(1.0)
-		if safe.has_area():
-			bounds = bounds.intersection(Rect2(safe.position*ratio,safe.size*ratio))
+		var now := Time.get_ticks_msec()
+		if v!=safe_view or now>=safe_until or screen!=layout_screen:
+			safe_view = v
+			safe_until = now+250
+			var safe := Rect2(DisplayServer.get_display_safe_area())
+			var ratio := v / Vector2(DisplayServer.window_get_size()).maxf(1.0)
+			safe_bounds = bounds.intersection(Rect2(safe.position*ratio,safe.size*ratio))
+		if safe_bounds.has_area(): bounds = safe_bounds
+	var preferred := float(game.settings.option("ui_scale")) if screen not in ["play","layout","gallery"] else 1.0
+	var rail: bool = screen in ["settings","book","help","pad_layout"] or (screen=="expedition" and expedition.phase in ["home","files"])
+	if layout_screen==screen and layout_bounds==bounds and layout_fit==preferred and rail==layout_rail and not prefs.slider:
+		if screen in ["play","layout"]: deck.layout(bounds)
+		return
+	layout_screen = screen
+	layout_fit = preferred if not prefs.slider else -1.0
+	layout_bounds = bounds
+	layout_rail = rail
 	rail_extra = 0.0
 	if screen in ["play","layout"]:
 		position = Vector2.ZERO
@@ -161,12 +181,11 @@ func adjust() -> void:
 		if prefs.slider=="ui_scale":
 			fit = scale.x
 		elif screen!="gallery":
-			var preferred := float(game.settings.option("ui_scale"))
 			# Maintain safe margins for the outer controls on 4:3 and cutout devices.
 			fit = minf(fit*preferred,minf(bounds.size.x/1216.0,bounds.size.y/698.0))
 		scale = Vector2.ONE*fit
 		position = bounds.get_center() - Vector2(640,360)*fit
-		if screen in ["settings","book","help","pad_layout"] or (screen=="expedition" and expedition.phase in ["home","files"]):
+		if rail:
 			rail_extra = clampf(roundf((bounds.size.x/fit-1280)*0.5),0,164)
 			position.x += rail_extra*fit*0.5
 

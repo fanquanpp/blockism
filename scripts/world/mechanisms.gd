@@ -72,6 +72,7 @@ func step(dt: float) -> void:
 			insight = true
 		if p.rider_of and (p.rider_of.dying or p.rider_of.collision_layer == 0):
 			p.rider_of = null
+	var pulses := {}
 	var pairs := {}
 	var power := {}
 	for item in section.pieces:
@@ -135,15 +136,7 @@ func step(dt: float) -> void:
 						Sfx.play("arrive")
 						game.toast("拾到刻印  ·  " + game.title_text())
 				"keys":
-					if before == 0 and item.occupants==bit:
-						Sfx.play_note(item.note, true, 0.67)
-						var expected: int = sequence.get(item.circuit, 0) + 1
-						if item.order == expected:
-							item.sparked = game.city_time
-							sequence[item.circuit] = expected
-							item.lit = true
-						elif not item.lit and item.order>expected:
-							game.toast("先去点亮第 %d 枚琴砖" % expected)
+					if before==0 and item.occupants==bit: key_edge(item)
 				"trace":
 					if p.index == 4 and item.enabled and not item.lit:
 						item.lit = true
@@ -153,14 +146,14 @@ func step(dt: float) -> void:
 					if p.gravity_dir>0:
 						item.occupants &= ~bit
 					elif item.order==0:
-						section.seal(item.circuit)
+						pulses[item.circuit] = true
 				"cinder":
 					if item.enabled and not item.lit:
 						section.seal(item.circuit)
 						game.sound.play("flutter",item.midpoint().x,-16)
 				"pad","pigment":
 					if item.order == 0:
-						section.seal(item.circuit)
+						pulses[item.circuit] = true
 				"ice":
 					if before == 0 and item.occupants==bit:
 						Sfx.play("ski",-8)
@@ -170,7 +163,17 @@ func step(dt: float) -> void:
 		if item.occupants and not before and item.kind in ["speed","pad","ice","gravity","negative","pigment"]:
 			item.sparked = game.city_time
 		update_device(item,dt)
-	section.resolve_circuits(power,pairs,game.returning)
+	section.resolve_circuits(power,pairs,game.returning,pulses)
+
+func key_edge(item: CityPiece) -> void:
+	Sfx.play_note(item.note, true, 0.67)
+	var expected: int = sequence.get(item.circuit, 0) + 1
+	if item.order == expected:
+		item.sparked = game.city_time
+		sequence[item.circuit] = expected
+		item.lit = true
+	elif not item.lit and item.order>expected:
+		game.toast("先去点亮第 %d 枚琴砖" % expected)
 
 func fold_to(p: Player, item: CityPiece, base: Vector3) -> void:
 	if game.abilities.owner==p:
@@ -323,8 +326,8 @@ func remember(p: Player) -> void:
 	var direction := -1 if game.returning else 1
 	if (p.position.x-prev.x)*direction < 3.8:
 		return
-	for piece in game.section.pieces:
-		if piece.kind!="floor" or not piece.touches(p):
+	for piece: CityPiece in game.section.by_kind.get("floor",[]):
+		if not piece.touches(p):
 			continue
 		var x := p.position.x-piece.global_position.x
 		if minf(x,piece.width-x) < 0.74:

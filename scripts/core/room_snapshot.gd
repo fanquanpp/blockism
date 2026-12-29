@@ -83,7 +83,7 @@ func decode(g: Main, stored: Dictionary) -> Dictionary:
 		if not body.velocity is Vector3 or not body.velocity.is_finite(): return {}
 	for item in g.section.pieces:
 		var part = data.parts.get(item)
-		if not part is Array or part.size()!=2 or not part[0] is Dictionary or not checked(item,part[0],PIECE) or not part[1] is bool or part[0].occupants not in range(64): return {}
+		if not part is Array or part.size()!=2 or not part[0] is Dictionary or not checked(item,part[0],PIECE) or not part[1] is bool or part[0].occupants<0 or part[0].occupants>63: return {}
 	if data.line and (not data.skills.owner is Player or not data.skills.anchor is CityPiece): return {}
 	return data
 

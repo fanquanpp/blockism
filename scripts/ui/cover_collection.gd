@@ -56,9 +56,9 @@ func refresh(g: Main) -> void:
 		if act not in available and (act!=6 or complete):
 			available.append(act)
 		var room: CitySection = g.street(id)
-		for piece in room.pieces:
-			if not known.has(piece.kind):
-				known[piece.kind] = room.landmark
+		for kind in room.definition.kinds:
+			if not known.has(kind):
+				known[kind] = room.landmark
 	available.sort()
 	for i in KEYS.size():
 		var value = cfg.get_value("cover",KEYS[i],-1)

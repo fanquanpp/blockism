@@ -262,7 +262,7 @@ func draw(g) -> void:
 	elif tab==1:
 		FieldDiagram.draw(g,key,center,play_time)
 	else:
-		Atlas.memory(g,center,g.game.street(memory),play_time,badge,seen,data.has_section_key("marks",str(memory)))
+		Atlas.memory(g,center,g.game.illustration(memory),play_time,badge,seen,data.has_section_key("marks",str(memory)))
 	Ink.text(g,origin+Vector2(25,39),label,18,ink,true,206)
 	Ink.text(g,origin+Vector2(240,37),"FIG.   %02d" % (page+1),15,Color(ink,0.78),false,133,HORIZONTAL_ALIGNMENT_RIGHT)
 	Ink.center(g,origin+Vector2(196,339),stat,16,ink,false,360)

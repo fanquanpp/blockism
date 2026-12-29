@@ -54,7 +54,8 @@ func run() -> void:
 	root.add_child(game)
 	game.play()
 	for i in Main.itinerary():
-		var strip: CitySection = game.city.get_child(i)
+		game.enter(i,false)
+		var strip: CitySection = game.street(i)
 		for item in strip.pieces:
 			inspect(strip,item)
 	for id in Geometries.PATHS.size():

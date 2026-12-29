@@ -8,7 +8,7 @@ const ShapeArt = preload("res://scripts/art/chapter_geometry.gd")
 var STREETS: Array[int] = []
 
 func _init() -> void:
-	for page in ROOMS.data: STREETS.append(int(page.street))
+	for page in ROOMS.data: STREETS.append(Main.content_id(page.entry))
 
 func event() -> String:
 	return ROOMS.data[stage].event
@@ -45,7 +45,7 @@ var seat_armed := true
 func menu() -> void:
 	log_view = false
 	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
-	stage = clampi(int(game.settings.cfg.get_value("chapter1","stage",0)),0,9)
+	stage = clampi(int(game.settings.cfg.get_value("chapter1","stage",0)),0,ROOMS.data.size()-1)
 	show("menu")
 
 func approach(n: int) -> void:
@@ -54,7 +54,7 @@ func approach(n: int) -> void:
 	if preview<0 or game.returning or game.wells.inside: return
 	stage = preview
 	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
-	dialogue.enqueue(SCRIPT.data[stage].lines[0])
+	dialogue.enqueue(SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines[0])
 
 func cross(n: int, resume := false) -> bool:
 	var next := STREETS.find(n)
@@ -100,10 +100,10 @@ func begin(carry := false) -> void:
 	spoken = 1 if carry else 0
 	collected = false
 	build()
-	say_until([1,3,4,4,5,0,4,0,5,3][stage])
+	say_until(int(ROOMS.data[stage].opening))
 
 func say_until(end: int) -> void:
-	var script: Array = SCRIPT.data[stage].lines
+	var script: Array = SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines
 	for i in range(spoken,mini(end,script.size())):
 		dialogue.enqueue(script[i])
 	spoken = maxi(spoken,mini(end,script.size()))
@@ -152,10 +152,10 @@ func _build() -> void:
 	seat_armed = true
 
 	room = CitySection.new()
-	room.position.x = -65
+	room.position.x = preload("res://scripts/journey/lan_protocol.gd").FIELD.position.x
 	room.cast = PackedInt32Array(ROOMS.data[stage].cast)
 	room.length = 20
-	room.landmark = SCRIPT.data[stage].title
+	room.landmark = SCRIPT.data[int(ROOMS.data[stage].dialogue)].title
 	room.hint = ROOMS.data[stage].hint
 	if event()=="intro" and (game.overlay.touch() or game.overlay.pad):
 		room.hint = "起跳后再跳一次，冲过屋脊，碰响旗上的铃。"
@@ -163,8 +163,8 @@ func _build() -> void:
 		game.duet.build(self)
 	else:
 		for row in ROOMS.data[stage].pieces:
-			var part := piece(row[0],row[1],row[2],row[3],row[4],row[5],int(row[6]))
-			if row[7]: pads.append(part)
+			var part := piece(row.kind,row.x,row.y,row.width,row.height,row.circuit,int(row.role))
+			if row.trigger: pads.append(part)
 	piece("door",17.5,6.5,0.5,6.5,"A")
 	game.add_child(room)
 	game.index = int(ROOMS.data[game.duet.index+1].scenery) if game.duet.active else STREETS[stage]
@@ -266,7 +266,7 @@ func step(_dt: float) -> void:
 	if room.opened("A") and not game.helpers.checkpoint and p.is_on_floor():
 		game.helpers.remember(true)
 	if room.opened("A") and not collected:
-		say_until(SCRIPT.data[stage].lines.size())
+		say_until(SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines.size())
 		collected = true
 		game.settings.cfg.set_value("chapter1","read",maxi(stage+1,int(game.settings.cfg.get_value("chapter1","read",0))))
 		game.settings.save_progress()
@@ -290,13 +290,13 @@ func finished() -> bool:
 func section_start(n: int) -> int:
 	var total := 0
 	for i in n:
-		total += SCRIPT.data[i].lines.size() if log_view else SCRIPT.data[i].notes.size()
+		total += SCRIPT.data[int(ROOMS.data[i].dialogue)].lines.size() if log_view else SCRIPT.data[int(ROOMS.data[i].dialogue)].notes.size()
 	return total
 
 func section_at(at: int) -> int:
 	var end := 0
 	for i in SCRIPT.data.size():
-		end += SCRIPT.data[i].lines.size() if log_view else SCRIPT.data[i].notes.size()
+		end += SCRIPT.data[int(ROOMS.data[i].dialogue)].lines.size() if log_view else SCRIPT.data[int(ROOMS.data[i].dialogue)].notes.size()
 		if at<end: return i
 	return SCRIPT.data.size()-1
 
@@ -312,11 +312,11 @@ func load_pages() -> void:
 	pages = []
 	for i in read_count():
 		if log_view:
-			pages.append_array(SCRIPT.data[i].lines)
+			pages.append_array(SCRIPT.data[int(ROOMS.data[i].dialogue)].lines)
 		else:
-			pages.append_array(SCRIPT.data[i].notes)
+			pages.append_array(SCRIPT.data[int(ROOMS.data[i].dialogue)].notes)
 	if log_view and active and stage>=int(game.settings.cfg.get_value("chapter1","read",0)):
-		pages.append_array(SCRIPT.data[stage].lines.slice(0,spoken))
+		pages.append_array(SCRIPT.data[int(ROOMS.data[stage].dialogue)].lines.slice(0,spoken))
 	flip = false
 	if pages.is_empty():
 		page = 0
@@ -399,7 +399,7 @@ func options(ui) -> Array:
 		"index":
 			var entries := []
 			for i in section_at(pages.size()-1)+1:
-				entries.append(SCRIPT.data[i].title)
+				entries.append(SCRIPT.data[int(ROOMS.data[i].dialogue)].title)
 			entries.append("返回")
 			return entries
 		"poster": return ["返回标题" if active else "返回","对话记录","错页册"]

@@ -159,3 +159,37 @@ func poll(g: Main, dt: float) -> void:
 		g.overlay.open("expedition")
 	g.expedition.book.page(g.overlay,"network")
 	g.expedition.message = msg
+
+# Only validated frames reach the simulation owner.
+func apply_authority(g: Main,b: PackedByteArray,rebuild: bool) -> void:
+	if rebuild: enter(g,b[5])
+	charge = b[7]/255.0
+	away = bool(b[6]&8)
+	if away: g.controls.clear()
+	if b[6]&4 and not finished: complete(g)
+	finished = bool(b[6]&4)
+	if b[6]&1: g.section.seal("A")
+	if b[6]&2: g.section.seal("B")
+	for i in 2:
+		var p := g.players[i]
+		var bits := b[16+i*12]
+		p.gravity_dir = -1 if bits&1 else 1
+		p.up_direction = Vector3.UP*p.gravity_dir
+		var movement := b[18+i*12]
+		p.facing = 1 if movement&1 else -1
+		p.rush_direction = 1 if movement&8 else -1
+		p.sprinting = bool(movement&4)
+		p.velocity = Vector3(b.decode_s16(34+4*i),b.decode_s16(36+4*i),0)*0.01
+		p.motion_phase = b[44+i]/255.0
+		p.remote_status = b[46+i]
+		p.dash_ready = bool(p.remote_status&1)
+		p.silence = b[48+i]*3.0/255
+		p.rush_time = b[42+i]*0.17/255.0
+		p.dash = 0.06 if movement&2 else 0.0
+		p.charging = b[19+i*12]/255.0
+		p.phase = bool(bits&2)
+		p.armed = bool(bits&4)
+		p.visible = not bits&8
+		g.chapter.pads[i].occupants = b[17+i*12]
+	for part in g.section.pieces:
+		if part.kind=="trace" and part.enabled!=(b[32]!=0): part.set_solid(b[32]!=0)

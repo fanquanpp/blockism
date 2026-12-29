@@ -25,7 +25,7 @@ func render(g: Main) -> void:
 		"street":g.index, "mode":g.session.mode(g), "screen":g.overlay.screen,
 		"frame_us_p50":percentile(frames,0.50),"frame_us_p95":percentile(frames,0.95),
 		"logic_us_p95":percentile(ticks,0.95),"write_us":g.settings.write_us,
-		"actors":g.players.size(),"pool":g.roster.pool.size(),
+		"resident":g.city.resident.size(),"actors":g.players.size(),"pool":g.roster.pool.size(),
 		"temporary":g.abilities.trails.size()+int(g.abilities.line!=null),
 		"nodes":g.get_tree().get_node_count(),"static_bytes":OS.get_static_memory_usage(),
 		"draws":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)}))

@@ -114,16 +114,34 @@ func can_ink(p: Player) -> bool:
 			return true
 	return false
 
-func activate(p: Player) -> void:
+enum Result { SUCCESS, NO_TARGET, COOLDOWN, BLOCKED, CHARGING }
+
+func succeeded(p: Player) -> Result:
 	if game.expedition.active:
 		game.expedition.abilities_used[p.index] = true
+	else:
+		game.helpers.note("cast%d"%p.index)
+	return Result.SUCCESS
+
+func activate(p: Player) -> Result:
+	if p.dying or p.silence>0 or p not in game.players: return Result.BLOCKED
 	match p.index:
-		0: cast_dash(p)
-		1: cast_disarm(p)
+		0:
+			if not p.dash_ready and not (p.wind and p.dash<=0): return Result.COOLDOWN
+			cast_dash(p)
+		1:
+			if not p.armed: return Result.CHARGING
+			cast_disarm(p)
 		2: cast_invert(p)
 		3: cast_phase(p)
-		4: cast_outline(p)
-		5: cast_tether(p)
+		4:
+			if not cast_outline(p): return Result.NO_TARGET
+		5:
+			var releasing := owner!=null
+			cast_tether(p)
+			if not releasing and not owner: return Result.NO_TARGET
+		_: return Result.BLOCKED
+	return succeeded(p)
 
 func cast_dash(p: Player) -> void:
 	if p.dash_ready or (p.wind and p.dash<=0):
@@ -183,7 +201,7 @@ func cast_phase(p: Player) -> void:
 	resolve_phase(p)
 	Sfx.play("switch", -3, 0.83 if p.phase else 1.12)
 
-func cast_outline(p: Player) -> void:
+func cast_outline(p: Player) -> bool:
 	var found := false
 	if game.helpers.available():
 		if line and line.enabled and distance(p,line)<=brush():
@@ -213,6 +231,7 @@ func cast_outline(p: Player) -> void:
 		PlayerCosmetics.swap_burst(p)
 	else:
 		game.toast("靠近虚线或隐没的同伴，再描边")
+	return found
 
 func cast_tether(p: Player) -> void:
 	if owner:

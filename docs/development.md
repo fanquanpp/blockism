@@ -1,5 +1,21 @@
 # 纸城的编辑、打包与复验
 
+## 0.99.18 构建与按需加载
+
+测试、编辑和导出使用 Godot 4.8 stable，提交 6b1d9928d，标准模板 4.8.stable。用同一可执行文件运行以下命令。发布前检查生成文件差异并与地图一起提交。
+
+```sh
+godot --version
+godot --headless --import
+godot --headless --script res://tools/index_rooms.gd
+python tools/rule_id.py
+python tools/check_architecture.py
+```
+
+City.tscn 继续用于编辑。运行时从 room_index.json 建立轻量目录，当前街区与前后街区持有真实机关。跨区时先准备新场景，完成转场再回收离开窗口的机关。竞速沿赛段列表选择窗口。地图与手记共用一份不进入场景树的预览。远距离跳转仍会同步加载，测试转场要同时记录入口耗时和渲染帧时间。
+
+新增直接访问 Main.I 或 settings.cfg 会触发 tests/dependency_limits.json 的逐文件检查。降低依赖后同步收紧对应上限。
+
 ## 会话与分区维护
 
 - `data/streets.json` 的下标兼容已有存档。新增分区只追加，保留场景节点名。用 `Main.street(id)` 读取分区。旧存档没有 street 字段时沿用原索引，标识冲突时跳过旧落点。
@@ -15,8 +31,8 @@
 | 固定物理步 | Main 先调用 PhysicsPipeline.prepare 处理换人、能力计时和机关接触，再判定通行，最后按阵容顺序执行 simulate。换房后丢弃旧步。客机仅插值。 |
 | 起步 | movement_tuning.gd 中的 launch_ratio 默认 0.30，按摇杆输入后的目标速度计算。只影响静止地面起步。冰面、起跳帧、空中和已有动量继续走加速曲线。 |
 | 机关和回响 | DeviceCatalog 对应检查器的 33 种机关。CitySection 按类型、落点和回路建索引。RunEffects.Id 的 19 个编号与原有种子选项一一对应。 |
-| 记录 | RoomSnapshot 仅用于同一房间内撤销。角色和机关以角色编号和局部节点名引用。SaveSchema 校验持久进度、迁移旧落点。SaveJob 在后台写入独立副本，保留 schema 6 和原有备份流程。 |
-| 剧情 | data/story_rooms.json 的每行机关按种类、横坐标、纵坐标、宽、高、回路、角色编号、是否加入剧情踏板列表排列。event 选择剧情行为，street 对应主线稳定编号，顺序与 chapter_one.json 一致。 |
+| 记录 | RoomSnapshot 仅用于同一房间内撤销。角色和机关以角色编号和局部节点名引用。SaveSchema 校验持久进度、迁移旧落点。SaveJob 在后台写入独立副本，写入 schema 7。读取旧档时迁移字段。主档和备份中选有效提交序号较大的一份，临时文件不参与恢复。 |
+| 剧情 | data/story_rooms.json 的机关使用具名字段。event 选择剧情行为，entry 对应街区内容 ID，dialogue 指定 chapter_one.json 中的文本组。 |
 | 页面 | PageRouter 管理页面进出、来源、焦点、暂停和控件清理。新增页面同时检查返回路径和非法入口。 |
 | 联机 | LanProtocol 独立定义合作与竞速协议。双方都需使用本次更新后的程序。合作按序号和房间代次接收整帧，竞速保留独立计分和断线续跑。 |
 

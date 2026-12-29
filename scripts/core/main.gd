@@ -4,6 +4,20 @@ extends Node3D
 const Chapters = preload("res://scripts/journey/chapters.json")
 # Append only. Save IDs refer to this registry, not the order of scene children.
 const STREET_IDS = preload("res://data/streets.json")
+const INDEX = preload("res://data/room_index.json")
+static var content_ids := {}
+
+static func content_id(key: String) -> int:
+	if content_ids.is_empty():
+		for i in STREET_IDS.data.size(): content_ids[INDEX.data[STREET_IDS.data[i]].id] = i
+	return content_ids.get(key,-1)
+
+static func edge(id: int,direction: String) -> int:
+	return content_id(INDEX.data[STREET_IDS.data[id]][direction])
+
+func illustration(id: int) -> CitySection:
+	return city.illustration(id,street(id))
+
 var streets: Array[CitySection] = []
 
 func street(id: int) -> CitySection:
@@ -20,8 +34,7 @@ static func itinerary() -> Array[int]:
 	return order
 
 static func following(n: int) -> int:
-	var rank := int(Chapters.data[n].rank)+1
-	return itinerary()[rank] if rank<itinerary().size() else -1
+	return edge(n,"east")
 
 func era() -> int:
 	return int(Chapters.data[index].get("after",index+1))-1
@@ -44,6 +57,7 @@ var settings := SettingsManager.new()
 var abilities := Abilities.new()
 var devices := Mechanisms.new()
 var index := 0
+var window_ids := []
 var section: CitySection
 var crossed_seam := false
 var returning := false
@@ -67,7 +81,7 @@ var save_path := SettingsManager.PATH
 var players: Array[Player]:
 	get: return roster.players
 @onready var roster: RosterController = $Roster
-@onready var city: Node3D = $City
+@onready var city = $City
 @onready var camera: Camera3D = $Camera
 @onready var overlay = $Interface/Overlay
 @onready var paper = $Print/CityInk
@@ -173,12 +187,13 @@ func to_title() -> void:
 	abilities.reset()
 	session.home()
 	roster.clear_team()
+	city.retain([])
 	paper.speed_ink.update(paper,players)
 	overlay.open("title")
 
 func previous_strip() -> int:
 	var rank := int(Chapters.data[index].rank)
-	return itinerary()[rank-1] if not chapter.active and rank>0 and not expedition.active and not wells.inside else -1
+	return edge(index,"west") if not chapter.active and rank>0 and not expedition.active and not wells.inside else -1
 
 func frontier() -> int:
 	if not expedition.active and not chapter.active:
@@ -193,6 +208,11 @@ func reset_room(room: CitySection) -> void:
 
 func enter(n: int, seamless: bool, backwards := false, via_well := false, restoring := false) -> void:
 	if session.changing or n<0 or n>=streets.size() or n>=Chapters.data.size() or duet.active: return
+	var window := [edge(n,"west"),n,edge(n,"east")]
+	if expedition.active and n==expedition.route[expedition.cursor]: window = expedition.neighbors()
+	window.erase(-1)
+	if not city.prepare(self,window): return
+	window_ids = window
 	session.submit(self,arrival,_enter_street.bind(n,seamless,backwards,via_well,restoring))
 
 func _enter_street(n: int,seamless: bool,backwards: bool,via_well: bool,restoring: bool) -> void:
@@ -363,7 +383,6 @@ func _process(dt: float) -> void:
 func nearby() -> Array:
 	if wells.inside or chapter.active:
 		return []
-	if expedition.active:
+	if expedition.active and index==expedition.route[expedition.cursor]:
 		return expedition.neighbors()
-	var rank := int(Chapters.data[index].rank)
-	return itinerary().slice(maxi(0,rank-1),rank+2)
+	return window_ids
