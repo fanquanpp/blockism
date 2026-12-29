@@ -3,8 +3,16 @@
 [ext_resource type="Script" path="res://scripts/data/geometry_def.gd" id="1"]
 [ext_resource type="ArrayMesh" path="res://assets/models/phase.res" id="2"]
 
+[ext_resource type="Script" path="res://scripts/data/ability_def.gd" id="ability_script"]
+
+[sub_resource type="Resource" id="ability"]
+script = ExtResource("ability_script")
+kind = 3
+memory_seconds = 5.0
+
 [resource]
 script = ExtResource("1")
+ability = SubResource("ability")
 index = 3
 shape = 1
 name = "紫"

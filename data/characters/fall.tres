@@ -3,8 +3,16 @@
 [ext_resource type="Script" uid="uid://d20u0smprrbr0" path="res://scripts/data/geometry_def.gd" id="1"]
 [ext_resource type="ArrayMesh" path="res://assets/models/fall.res" id="2"]
 
+[ext_resource type="Script" path="res://scripts/data/ability_def.gd" id="ability_script"]
+
+[sub_resource type="Resource" id="ability"]
+script = ExtResource("ability_script")
+kind = 2
+water_reach = 2.4
+
 [resource]
 script = ExtResource("1")
+ability = SubResource("ability")
 index = 2
 name = "蓝"
 full_name = "蓝色镜像正方形"

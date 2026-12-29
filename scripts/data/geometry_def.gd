@@ -12,6 +12,8 @@ const NOTCH_X := 0.1
 const NOTCH_Y := 0.18
 
 
+const Ability = preload("res://scripts/data/ability_def.gd")
+@export var ability: Ability
 @export var index: int = 0
 @export var name: String = ""
 @export var full_name: String = ""

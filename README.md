@@ -35,7 +35,7 @@ Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. 
 <a id="downloads"></a>
 ## 下载与升级 · Download & upgrade
 
-**源码 / Source v0.99.18** · **下载 / Downloads v0.99.18**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
+**源码 / Source v0.99.19-dev** · **下载 / Downloads v0.99.18**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
 
 | 平台 · Platform | 下载 · Download | 适用情况 · Which one? |
 | --- | --- | --- |
@@ -116,3 +116,5 @@ Import [project.godot](project.godot) in **Godot 4.8** and press F5 once the ass
 [zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.18/Blockism-0.99.18-Windows-x64.zip
 [apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.18/Blockism-0.99.18-Android-arm64.apk
 [sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.18/SHA256SUMS.txt
+
+[开发工作台 · 模板、GM 与回归测试](docs/development.md#v09919-开发工作台)

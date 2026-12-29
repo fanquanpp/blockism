@@ -176,8 +176,8 @@ func simulate(delta: float) -> void:
 	if driven and controls.take("skill") and silence <= 0:
 		game.abilities.activate(self)
 	var holding := driven and controls.held("skill")
-	if index == 1 and not locked() and not hidden_body() and is_on_floor() and holding:
-		charging += dt*game.expedition.modified(Effects.Id.CHARGE,1.0)
+	if def.ability.kind==GeometryDef.Ability.Kind.SPRING and not locked() and not hidden_body() and is_on_floor() and holding:
+		charging += dt*game.expedition.modified(Effects.Id.CHARGE,1.0)/def.ability.charge_seconds
 		if charging >= 1.0 and not armed:
 			game.abilities.succeeded(self)
 			armed = true

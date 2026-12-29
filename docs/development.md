@@ -205,3 +205,47 @@ godot --headless --script tests/lan_check.gd -- guest 47483
 - 旅程保留原路径、.1 和 .2。全局按键、布局和偏好使用基础路径加 .preferences，.profile 保存当前档位。主档与备份按有效 revision 选择，.tmp 不参与恢复。备份时复制整组文件。
 - 在独立检出中运行 `--headless --fixed-fps 60 --script res://tests/session_mix.gd` 及 session_check、architecture_check、save_fault_check、chapter_traverse、relay_check、backtrack_check。查看日志最后的通过计数和错误行，避免把提前退出当成通过。
 - 运行图形测试前创建 .shots 目录。设备回环转发可以验证跨平台帧，不能验证无线局域网发现、路由和丢包。
+
+## v0.99.19 开发工作台
+
+在仓库根目录使用 Python 3.10 以上和 Godot 4.8 stable。用环境变量 `GODOT` 指向可执行文件，或将 godot4 / godot 加入 PATH。初次检出先执行 validate 导入资源。
+
+### 从角色和机关找到实机关卡
+
+```powershell
+python tools/blockism.py validate
+python tools/blockism.py find --character knot --device swing
+python tools/blockism.py preview --street ch01.s26 --character knot
+python tools/blockism.py gm --street ch01.s26 --character knot
+python tools/blockism.py profile --character knot --device swing
+```
+
+省略街区 ID 时选中第一个符合条件的街区。find 返回稳定 ID、地标、原生阵容及机关种类。预览 PNG 保存在 build/workbench 下。profile 关闭调试面板，运行桌面图形场景，输出三个 300 帧采样窗口。采样包含启动后的首个窗口，不能推断手机帧率。
+
+GM 仅通过编辑器脚本启动，使用独立临时目录。退出后清理本次测试旅程。GM 快捷键只在主线街区的游玩界面生效，轮盘打开时停用。联机、挑战、井道和剧情内不接受调试命令。
+
+| 按键 | 操作 |
+|---|---|
+| F2 | 显示或隐藏状态面板 |
+| F3 / F4 | 沿西 / 东出口进入相邻街区 |
+| F5 | 召回全队 |
+| F6 / F7 | 记录和恢复本房间快照 |
+| F8 | 触发主控死亡，观察复活与跨角色释放 |
+| F9 | 输出包含房间、席位主控、速度、生命状态、回路和常驻房间数的 JSON 行 |
+| F10 | 切换四分之一速度，过门或暂停后恢复 |
+
+### 调整模板
+
+角色资源位于 data/characters。按现有存档顺序，dash、spring、fall、phase、chalk、knot 对应红、黄、蓝、紫、白、橙。灰只参与叙事。打开对应 .tres 的 ability 子资源可以调整冲刺时间、蓄力时间、静水范围、残影时间、描边范围与时长、系线范围与松索滞空时间。距离使用格，时间使用秒。能力种类与现有阵容保持一致，改动后同步联机指纹。
+
+data/devices.json 定义机关的碰撞、单向穿透、环境区域、组合检测、图层和关联角色。编辑后执行 sync，生成 device_catalog.gd 和 CityPiece 的检查器枚举，并更新联机指纹。新增特殊行为仍需在机关逻辑中实现，并添加验证样本。sync 会写文件，validate 只检查源码和资源的一致性。
+
+```powershell
+python tools/blockism.py sync
+python tools/blockism.py test
+python tools/blockism.py test interaction_check geometry_check chapter_traverse
+python tools/blockism.py network
+python tools/blockism.py test --all
+```
+
+快速测试覆盖模板、架构、存档故障、GM、双席位、轮盘、本地合作和连摆。--all 追加连续主线、反向接缝、剧情、挑战、会话、图形页面巡检和双进程联机等已登记套件。network 在本机启动两端，不能替代手机测试。每次执行的日志都在 build/workbench 的独立子目录。缺少结束标记、脚本错误、断言失败及文字巡检异常会返回非零退出码。

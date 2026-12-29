@@ -1,16 +1,17 @@
 class_name Abilities
 extends RefCounted
 ## Abilities change the very same bodies and platforms that handle locomotion.
+const Skill = GeometryDef.Ability.Kind
 const Effects = preload("res://scripts/journey/run_effects.gd")
 var game: Main
 var anchor: CityPiece
 var owner: Player
 var line: CityPiece
 func reach() -> float:
-	return game.expedition.modified(Effects.Id.TETHER,8.0)
+	return game.expedition.modified(Effects.Id.TETHER,Geometries.get_def(5).ability.tether_reach)
 
 func brush() -> float:
-	return 6.0 if game.expedition.has(Effects.Id.INK) else 4.0
+	return Geometries.get_def(4).ability.brush_reach + (2.0 if game.expedition.has(Effects.Id.INK) else 0.0)
 
 var radius := 0.0
 var glide := 0.0
@@ -39,7 +40,7 @@ func tick(dt: float) -> void:
 	fading = maxf(0,fading-dt)
 	var violet := game.roster.member(3)
 	if violet and violet.phase and not violet.dying:
-		fading = 5
+		fading = violet.def.ability.memory_seconds
 		if violet_path.is_empty() or violet_path.back().distance_to(violet.position)>0.38:
 			violet_path.append(violet.position)
 			if violet_path.size()>22:
@@ -125,18 +126,18 @@ func succeeded(p: Player) -> Result:
 
 func activate(p: Player) -> Result:
 	if p.dying or p.silence>0 or p not in game.players: return Result.BLOCKED
-	match p.index:
-		0:
+	match p.def.ability.kind:
+		Skill.DASH:
 			if not p.dash_ready and not (p.wind and p.dash<=0): return Result.COOLDOWN
 			cast_dash(p)
-		1:
+		Skill.SPRING:
 			if not p.armed: return Result.CHARGING
 			cast_disarm(p)
-		2: cast_invert(p)
-		3: cast_phase(p)
-		4:
+		Skill.INVERT: cast_invert(p)
+		Skill.PHASE: cast_phase(p)
+		Skill.OUTLINE:
 			if not cast_outline(p): return Result.NO_TARGET
-		5:
+		Skill.TETHER:
 			var releasing := owner!=null
 			cast_tether(p)
 			if not releasing and not owner: return Result.NO_TARGET
@@ -153,7 +154,7 @@ func cast_dash(p: Player) -> void:
 		p.dash_ready = false
 		p.rush_direction = p.facing
 		p.motion_phase = 0
-		p.dash = 0.16
+		p.dash = p.def.ability.dash_seconds
 		if game.helpers.available():
 			for point in violet_path:
 				if point.distance_to(p.position)<0.7:
@@ -178,7 +179,7 @@ func cast_invert(p: Player) -> void:
 		owner.velocity.y *= -1
 		game.helpers.connect_pair(p,owner)
 		return
-	var pool := nearest(p, ["water"], 2.4)
+	var pool := nearest(p, ["water"], p.def.ability.water_reach)
 	if pool or still_water:
 		still_water = not still_water
 		for mate in game.players:
@@ -203,6 +204,7 @@ func cast_phase(p: Player) -> void:
 
 func cast_outline(p: Player) -> bool:
 	var found := false
+	var duration := p.def.ability.ink_seconds*(2.0 if game.expedition.has(Effects.Id.INK) else 1.0)
 	if game.helpers.available():
 		if line and line.enabled and distance(p,line)<=brush():
 			game.helpers.connect_pair(p,owner)
@@ -218,12 +220,12 @@ func cast_outline(p: Player) -> bool:
 	for item in game.section.pieces:
 		if item.kind == "trace" and not item.lit and distance(p, item) <= brush():
 			item.sparked = game.city_time
-			item.timer = 8 if game.expedition.has(Effects.Id.INK) else 4
+			item.timer = duration
 			item.set_solid(true)
 			found = true
 	for mate in game.players:
 		if mate.hidden_body() and mate.position.distance_to(p.position) < brush():
-			mate.outlined = 8 if game.expedition.has(Effects.Id.INK) else 4
+			mate.outlined = duration
 			found = true
 	if found:
 		game.sound.play("brush",p.position.x,-13)
@@ -236,7 +238,7 @@ func cast_outline(p: Player) -> bool:
 func cast_tether(p: Player) -> void:
 	if owner:
 		if anchor.kind=="swing" and not p.is_on_floor():
-			glide = 0.48
+			glide = p.def.ability.glide_seconds
 		if game.expedition.has(Effects.Id.FIX_LINE):
 			fix_line(4)
 		unbind()

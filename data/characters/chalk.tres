@@ -3,8 +3,17 @@
 [ext_resource type="Script" path="res://scripts/data/geometry_def.gd" id="1"]
 [ext_resource type="ArrayMesh" path="res://assets/models/chalk.res" id="2"]
 
+[ext_resource type="Script" path="res://scripts/data/ability_def.gd" id="ability_script"]
+
+[sub_resource type="Resource" id="ability"]
+script = ExtResource("ability_script")
+kind = 4
+brush_reach = 4.0
+ink_seconds = 4.0
+
 [resource]
 script = ExtResource("1")
+ability = SubResource("ability")
 index = 4
 shape = 2
 name = "白"
