@@ -22,6 +22,8 @@ Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. 
 
 The city now loads nearby streets on demand. Update both devices before joining a LAN session. Back up save files before trying the new build. Version 0.99.17 cannot read a save upgraded to schema 7.
 
+On high-resolution phones, try Standard quality under display settings for smoother play. Include the shared `.preferences` file alongside the journey files when moving saves.
+
 ## New in 0.99.17
 
 In Field Guide → Scenery Gallery, choose an unlocked scene. Cycle Cover time, Sun style and Moon style independently. The preview shows the celestial body being edited. The title follows the selected cover time. These choices belong to the current save slot and leave gameplay lighting unchanged.
