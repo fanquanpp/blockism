@@ -49,7 +49,7 @@ func finish(ui, aborted := false) -> void:
 	if not aborted and arrival == ui.game.arrival:
 		if not visible:
 			ui.game.controls.taps[tap] = true
-		elif selected >= 0:
+		elif selected >= 0 and ui.game.roster.leader() != ui.game.roster.member(selected):
 			ui.game.controls.taps["slot"+str(selected)] = true
 	cancel()
 
@@ -84,7 +84,7 @@ func aim(ui, delta: Vector2) -> void:
 	var choice := -1
 	if delta.length() > (0.23 if selected>=0 else 0.34):
 		for p in ui.game.players:
-			if p.dying or p.index==ui.game.roster.leader().index:
+			if p.dying:
 				continue
 			var score := delta.normalized().dot(Vector2.UP.rotated(p.index*TAU/6))
 			# A small angular margin prevents chatter between adjacent folds.

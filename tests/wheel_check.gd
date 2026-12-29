@@ -38,8 +38,13 @@ func run() -> void:
 	key(KEY_RIGHT)
 	key(KEY_RIGHT,false)
 	check(w.selected==1 or w.selected==2,"direction")
-	w.aim(ui,Vector2.UP)
-	check(w.selected==-1,"current slot cancels")
+	for i in range(7):
+		w.aim(ui,Vector2.UP.rotated(i*TAU/6))
+		check(w.selected==i%6,"full sweep through slot %d"%(i%6))
+	key(KEY_Q,false)
+	check(not w.visible and Engine.time_scale==1 and game.controls.taps.is_empty(),"keep leader without swap")
+	key(KEY_Q)
+	w.tick(ui,0.26)
 	w.aim(ui,Vector2.RIGHT.rotated(-0.04))
 	w.aim(ui,Vector2.RIGHT.rotated(0.02))
 	check(w.selected==1,"stable boundary")
@@ -69,6 +74,16 @@ func run() -> void:
 	button.pressed=false
 	ui._input(button)
 	check(game.controls.take("slot"+str(wanted)),"pad release")
+	button.pressed=true
+	ui._input(button)
+	w.tick(ui,0.25)
+	stick.axis=JOY_AXIS_RIGHT_Y
+	stick.axis_value=-1
+	ui._input(stick)
+	check(w.selected==0,"stick selects leader")
+	button.pressed=false
+	ui._input(button)
+	check(not w.visible and game.controls.taps.is_empty(),"stick keeps leader")
 	ui.pad=false
 	ui.detected=true
 	ui.adjust()
@@ -91,6 +106,17 @@ func run() -> void:
 	touch.pressed=false
 	ui._input(touch)
 	check(game.controls.take("slot1"),"touch release")
+	touch.pressed=true
+	ui._input(touch)
+	w.tick(ui,0.3)
+	for i in [5,0,1,0]:
+		drag.position=ui.to_global(ui.bounds.get_center()+Vector2.UP.rotated(i*TAU/6)*150*w.scale_for(ui))
+		ui._input(drag)
+		check(w.selected==i,"touch sweep through slot %d"%i)
+	touch.pressed=false
+	touch.position=drag.position
+	ui._input(touch)
+	check(not w.visible and Engine.time_scale==1 and game.controls.taps.is_empty(),"touch keeps leader")
 	key(KEY_Q)
 	w.tick(ui,0.3)
 	ui.open("pause")
