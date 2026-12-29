@@ -47,6 +47,7 @@ var seat_time := -1.0
 var seat_armed := true
 
 func menu() -> void:
+	log_view = false
 	dialogue.muted = game.settings.cfg.get_value("access","quiet_story",false)==true
 	stage = clampi(int(game.settings.cfg.get_value("chapter1","stage",0)),0,9)
 	show("menu")
@@ -92,6 +93,8 @@ func continue_street() -> void:
 func show(kind: String) -> void:
 	mode = kind
 	game.overlay.open("chapter")
+	if kind=="book": game.overlay.focus = 2 if pages.size()>1 else 0
+	if kind=="puzzle": game.overlay.focus = 1
 
 func begin(carry := false) -> void:
 	game.settings.cfg.set_value("chapter1","stage",stage)
@@ -322,26 +325,66 @@ func step(_dt: float) -> void:
 			Sfx.play("complete",-6)
 		continue_street()
 
+var archive := preload("res://scripts/ui/archive_view.gd").new()
+var bookmarks := [0,0]
+var shelf := false
+
+func read_count() -> int:
+	return clampi(int(game.settings.cfg.get_value("chapter1","read",0)),0,SCRIPT.data.size())
+
+func finished() -> bool:
+	return game.settings.cfg.get_value("chapter1","finished",false)
+
+func section_start(n: int) -> int:
+	var total := 0
+	for i in n:
+		total += SCRIPT.data[i].lines.size() if log_view else SCRIPT.data[i].notes.size()
+	return total
+
+func section_at(at: int) -> int:
+	var end := 0
+	for i in SCRIPT.data.size():
+		end += SCRIPT.data[i].lines.size() if log_view else SCRIPT.data[i].notes.size()
+		if at<end: return i
+	return SCRIPT.data.size()-1
+
 func read_book() -> void:
 	from_poster = game.overlay.screen=="chapter" and mode=="poster"
 	from_menu = game.overlay.screen=="pause"
 	log_view = false
+	bookmarks = [0,-1]
 	load_pages()
 	show("book")
 
 func load_pages() -> void:
 	pages = []
-	for i in clampi(int(game.settings.cfg.get_value("chapter1","read",0)),0,10):
+	for i in read_count():
 		if log_view:
 			pages.append_array(SCRIPT.data[i].lines)
 		else:
 			pages.append_array(SCRIPT.data[i].notes)
 	if log_view and active and stage>=int(game.settings.cfg.get_value("chapter1","read",0)):
 		pages.append_array(SCRIPT.data[stage].lines.slice(0,spoken))
-	if not pages:
-		pages.append("屋顶   先碰碰旗子上的铃，看看风送来了什么。")
 	flip = false
-	page = pages.size()-1 if log_view and active else 0
+	if pages.is_empty():
+		page = 0
+		return
+	var saved: int = bookmarks[int(log_view)]
+	page = pages.size()-1 if saved<0 and active else clampi(saved,0,pages.size()-1)
+
+func empty_book() -> bool:
+	return pages.is_empty()
+
+func turn_page(step: int) -> void:
+	if mode!="book" or pages.size()<2: return
+	page = posmod(page+step,pages.size())
+	flip = false
+	Sfx.play("paper",-8)
+
+func puzzle_id() -> int:
+	# Later fragments revisit a related mechanic (tide, imprint, ticket, blank space).
+	const LINKS := [0,1,2,3,4,5,2,5,2,4,3,0,5,4,1,3]
+	return LINKS[clampi(page,0,LINKS.size()-1)]
 
 func back(ui) -> void:
 	if ui.screen=="assist" and game.helpers.report:
@@ -353,7 +396,14 @@ func back(ui) -> void:
 	elif mode=="menu":
 		ui.open("title")
 	elif mode=="puzzle":
+		show("shelf" if shelf else "book")
+		ui.focus = puzzle.id if shelf else 6
+	elif mode=="shelf":
+		menu()
+		ui.focus = 3
+	elif mode=="index":
 		show("book")
+		ui.focus = options(ui).size()-1
 	elif mode=="book" and from_poster:
 		show("poster")
 	elif mode=="book" and not active:
@@ -362,7 +412,8 @@ func back(ui) -> void:
 		mode = "play"
 		ui.open("pause" if from_menu else "play")
 	elif mode=="poster":
-		game.to_title()
+		if game.running: game.to_title()
+		else: menu()
 	else:
 		ui.ask_leave(false)
 
@@ -375,22 +426,52 @@ func options(ui) -> Array:
 		if game.helpers.report: return ["返回"]
 		return ["撤销上一步","单人复位","记录全队","返回记录点","关闭双人" if game.helpers.coop else "本地双人","提示","同行记录","返回"]
 	if mode=="puzzle":
-		return puzzle.options()
+		var actions: Array = puzzle.options()
+		if not puzzle.done:
+			actions[0] = "向左一步"
+			actions[1] = "向右一步"
+		if shelf: actions[0 if puzzle.done else 4] = "返回折页集"
+		return actions
 	match mode:
 		"menu":
-			if game.settings.cfg.get_value("chapter1","finished",false):
-				return ["错页册","查看纪念页","返回"]
-			return ["错页册","对话记录","返回"]
-		"poster": return ["返回标题","对话记录","错页册"]
-	var actions := ["上一张",("从头回看" if log_view else "翻面"),"下一张","合上","错页册" if log_view else "对话记录","显示对白" if dialogue.muted else "隐藏对白"]
-	if not log_view and game.settings.cfg.get_value("chapter1","read",0)>0:
-		actions.append("重玩折页" if game.settings.cfg.get_value("chapter1","fold%d"%(page%6),false) else "玩折页")
+			var entries := ["纸页收藏","查看纪念页" if finished() else "对话记录","返回"]
+			if read_count()>0: entries.append("折页集")
+			if finished() and read_count()>0: entries.append("对话记录")
+			return entries
+		"shelf":
+			var entries := Array(puzzle.TITLES).duplicate()
+			entries.append("返回")
+			return entries
+		"index":
+			var entries := []
+			for i in section_at(pages.size()-1)+1:
+				entries.append(SCRIPT.data[i].title)
+			entries.append("返回")
+			return entries
+		"poster": return ["返回标题" if active else "返回","对话记录","错页册"]
+	if empty_book(): return ["合上","错页册" if log_view else "对话记录","显示对白" if dialogue.muted else "隐藏对白"]
+	var actions := ["上一张",("从头回看" if log_view else ("正面" if flip else "翻面")),"下一张","合上","错页册" if log_view else "对话记录","显示对白" if dialogue.muted else "隐藏对白"]
+	if not log_view and read_count()>0:
+		var id := puzzle_id()
+		var play := "重玩折页" if game.settings.cfg.get_value("chapter1","fold%d"%id,false) else "玩折页"
+		actions.append(play+"  ·  "+puzzle.TITLES[id])
+	actions.append("分段目录")
 	return actions
 
 func navigate(ui, key: int) -> void:
 	if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 		choose(ui,ui.focus)
+	elif ui.screen=="chapter" and mode=="book" and key in [KEY_Q,KEY_E,KEY_PAGEUP,KEY_PAGEDOWN]:
+		turn_page(-1 if key in [KEY_Q,KEY_PAGEUP] else 1)
+	elif ui.screen=="chapter" and mode=="puzzle" and not puzzle.done and key in [KEY_A,KEY_D,KEY_F]:
+		choose(ui,[KEY_A,KEY_D,KEY_F].find(key))
 	elif key in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_A,KEY_D,KEY_W,KEY_S,KEY_TAB]:
+		if ui.screen=="chapter" and key==KEY_TAB and ui.widgets.size()>0:
+			var ids: Array = ui.widgets.keys()
+			var next: String = ids[(ids.find("sheet_"+str(ui.focus))+1)%ids.size()]
+			ui.aim(int(next.trim_prefix("sheet_")))
+			return
+		if ui.screen=="chapter" and archive.move_focus(ui,key): return
 		ui.aim(posmod(ui.focus+(-1 if key in [KEY_LEFT,KEY_UP,KEY_A,KEY_W] else 1),options(ui).size()))
 
 func choose(ui, i: int) -> void:
@@ -427,34 +508,60 @@ func choose(ui, i: int) -> void:
 		return
 	match mode:
 		"menu":
-			match i:
-				0: read_book()
-				1:
-					if game.settings.cfg.get_value("chapter1","finished",false):
-						show("poster")
-					else:
-						read_book()
-						log_view = true
-						load_pages()
-				2: back(ui)
+			if i==2: back(ui)
+			elif i==1 and finished(): show("poster")
+			elif i==3 and read_count()>0: show("shelf")
+			else:
+				read_book()
+				if i!=0:
+					log_view = true
+					load_pages()
+		"index":
+			if i==options(ui).size()-1: back(ui)
+			else:
+				page = section_start(i)
+				flip = false
+				show("book")
+				ui.focus = 2
+		"shelf":
+			if i==6: back(ui)
+			else:
+				shelf = true
+				puzzle.reset(i)
+				show("puzzle")
 		"puzzle":
 			if i==4 or (puzzle.done and i==0):
 				back(ui)
+			elif puzzle.done:
+				puzzle.act(i)
+				ui.focus = 1
+				ui.widgets.clear()
 			elif puzzle.act(i):
+				ui.focus = 1
+				ui.widgets.clear()
 				game.settings.cfg.set_value("chapter1","fold%d"%puzzle.id,true)
 				game.settings.commit()
 				Sfx.play("paper")
 		"book":
+			if empty_book(): i += 3
+			elif i==options(ui).size()-1:
+				show("index")
+				ui.focus = section_at(page)
+				return
 			if i==6:
-				puzzle.reset(page%6)
+				shelf = false
+				puzzle.reset(puzzle_id())
 				show("puzzle")
 			elif i==5:
 				dialogue.muted = not dialogue.muted
 				game.settings.cfg.set_value("access","quiet_story",dialogue.muted)
 				game.settings.commit()
 			elif i==4:
+				bookmarks[int(log_view)] = page
 				log_view = not log_view
 				load_pages()
+				ui.widgets.clear()
+				ui.focus = 1 if empty_book() else 4
 			elif i==3:
 				if from_poster:
 					show("poster")
@@ -465,11 +572,10 @@ func choose(ui, i: int) -> void:
 			elif i==1:
 				flip = not flip
 			else:
-				page = posmod(page+(-1 if i==0 else 1),pages.size())
-				flip = false
+				turn_page(-1 if i==0 else 1)
 		"poster":
 			if i==0:
-				game.to_title()
+				back(ui)
 			else:
 				read_book()
 				from_poster = true
@@ -543,11 +649,6 @@ func hud(ui) -> void:
 		msg += "   %d / 3"%progress
 	Ink.center(ui,Vector2(hub.x,ui.bounds.position.y+42),msg,20,Ink.PAPER,true,340)
 
-func lines(ui, s: String, start: Vector2, count: int, size: int, color := Ink.PAPER) -> void:
-	var rows := preload("res://scripts/ui/street_dialogue.gd").wrap_lines(Ui.Lang.text(s),count*size,size)
-	for j in rows.size():
-		ui.draw_string(Ui.BODY,start+Vector2(0,j*(size+15)),rows[j],HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
-
 func draw(ui) -> void:
 	ui.draw_rect(Rect2(-1800,-1000,5000,3000),Ink.NIGHT)
 	PrintArt.face(ui,[-1400,740,1750,-150,2650,-150,2650,840,-1400,840],Color("21242c"))
@@ -556,91 +657,19 @@ func draw(ui) -> void:
 	for i in 4:
 		ui.draw_arc(Vector2(1048,240),156+i*21,0,TAU,96,Color(Ink.PAPER,0.1),1.2,true)
 	Print.grain(ui,Rect2(0,0,1280,720),0.047)
+	if ui.screen=="chapter":
+		archive.draw(ui,self)
+		return
 	ui.draw_rect(Rect2(76,70,48,6),Ink.GOLD)
-	var assist: bool = ui.screen=="assist"
-	var title: String = "同行工具" if assist else SCRIPT.data[stage].title
-	if assist and game.helpers.report: title = "同行记录"
-	if not assist and mode=="menu":
-		title = "错页册"
-	if not assist and mode=="poster":
-		title = "存在与连接   /   第一章"
-	if not assist and mode=="puzzle":
-		title = "错页册   /   "+puzzle.title()
-	if not assist and mode=="book":
-		title = ("对话记录" if log_view else "错页册")+"   /   %02d · %02d"%[page+1,pages.size()]
-	Ink.text(ui,Vector2(76,128),title,34,Ink.PAPER,true,980)
-	if assist and game.helpers.report:
+	Ink.text(ui,Vector2(76,128),"同行记录" if game.helpers.report else "同行工具",34,Ink.PAPER,true,980)
+	if game.helpers.report:
 		game.helpers.stats.draw(ui)
-	elif assist:
+	else:
 		Ink.text(ui,Vector2(76,205),"长按换人键或头像，指向同伴后松开。回到中心取消。",25)
 		Ink.text(ui,Vector2(76,274),partner_legend(),24,Ink.MINT,false,1090)
 		Ink.text(ui,Vector2(76,340),"自动记录换人、使用能力前的状态。手动记录可重复返回，离开本段后清除。",21,Ink.MUTED)
 		Ink.text(ui,Vector2(76,475),"开启双人后，在另一只手柄上按 Start 加入。",21,Ink.MINT,false,1090)
 		Ink.text(ui,Vector2(76,407),"打开操作提示后，停留或失足会逐步标出机关与对应同伴。",21,Ink.MUTED)
-	elif mode=="menu":
-		Print.sheet(ui,Rect2(76,174,1126,346),Print.VERMILION,32)
-		Ink.text(ui,Vector2(130,246),"CHAPTER   01",19,Print.VERMILION,true)
-		Ink.text(ui,Vector2(130,315),"第一章 · 存在与连接",41,Print.BLACK,true,536)
-		Ink.text(ui,Vector2(130,378),"沿旅程收集纸页，在这里回看对话和折页。",21,Print.BLACK,false,521)
-		var n := clampi(int(game.settings.cfg.get_value("chapter1","read",0)),0,10)
-		for i in 10:
-			ui.draw_rect(Rect2(130+i*36,448,31,8),Print.VERMILION if i<n else Color("bcb5a5"))
-		Ink.text(ui,Vector2(510,460),"%02d / 10"%n,19,Print.BLACK)
-		Print.plate(ui,Rect2(691,197,480,300),Print.STAGES[stage])
-		Ink.text(ui,Vector2(76,562),"旅程存档   /   %d     ·     "%(game.expedition.slot+1)+SCRIPT.data[stage].title,19,Ink.MUTED,false,1030)
-	elif mode=="poster":
-		var history := game.settings.cfg
-		for a in 6:
-			for b in range(a+1,6):
-				var times := int(history.get_value("together","pair%d%d"%[a,b],0))
-				if times>0:
-					var left := Vector2(152+158*a,281)
-					var right := Vector2(152+158*b,281)
-					var path := PackedVector2Array()
-					for k in 31:
-						var f := k/30.0
-						path.append(left.lerp(right,f)+Vector2(0,sin(f*PI)*(85+8*(b-a))))
-					ui.draw_polyline(path,Color(ShapeArt.tint(a),0.62),minf(5,1+sqrt(times)),true)
-		for i in 7:
-			ShapeArt.draw(ui,i,Vector2(152+158*i,281),0.68)
-		if history.get_value("chapter1","seat",false):
-			PrintArt.face(ui,[1012,346,1120,346,1100,363,1032,363],Ink.GOLD)
-			PrintArt.face(ui,[1012,346,1091,346,1032,363],Ink.PAPER)
-		Ink.center(ui,Vector2(640,449),"我们终于知道了这座城市从哪里来。可我们自己，又从哪里来？",27,Ink.PAPER,true,1140)
-		var c := game.settings.cfg
-		Ink.center(ui,Vector2(640,521),Ui.Lang.text("换人 %d 次     黄接住同伴 %d 次     橙搭桥 %d 次")%[c.get_value("together","swap",0),c.get_value("together","catch",0),c.get_value("together","bridge",0)],21,Ink.MINT,false,1090)
-	elif mode=="puzzle":
-		puzzle.draw(ui)
-	else:
-		var s: String = pages[page]
-		var code := s.left(2)
-		Print.sheet(ui,Rect2(76,169,1126,365),Print.COBALT,33)
-		var motif := Print.motif(0 if not active else stage,s)
-		if flip and not log_view:
-			motif = Print.TRACE if code.begins_with("U") else Print.LAYERS
-		Print.plate(ui,Rect2(104,217,432,270),motif,page)
-		for j in 24:
-			ui.draw_rect(Rect2(558,184+j*14,2,7),Color(Print.BLACK,0.28))
-		if log_view:
-			var id := "红黄蓝紫白橙灰".find(s[0])
-			if id>=0:
-				if id==6:
-					ui.draw_arc(Vector2(611,224),12,0,TAU,40,Color("797c83"),6,true)
-				else:
-					Ink.actor(ui,id,Vector2(611,224),34)
-				Ink.text(ui,Vector2(648,231),s[0],23,Print.BLACK,true)
-				lines(ui,s.substr(2).trim_prefix("“").trim_suffix("”"),Vector2(596,286),24,23,Print.BLACK)
-			else:
-				lines(ui,s,Vector2(596,286),24,23,Print.BLACK)
-		else:
-			var caption := "未印页"
-			if code.begins_with("A"): caption = "《不会复写的花》"
-			if code.begins_with("B"): caption = "《没有边缘的海》"
-			if code.begins_with("C"): caption = "P-01  ·  旧运纸线"
-			Ink.text(ui,Vector2(596,248),caption,25,Print.VERMILION,true,510)
-			ui.draw_line(Vector2(596,272),Vector2(1146,272),Color(Print.BLACK,0.3),1)
-			var back_text := "透光记录   /   "+code+"   ·   "+("来源不明" if code.begins_with("U") else "纸纹沿折痕相接。")
-			lines(ui,back_text if flip else s,Vector2(596,333),22,24,Print.BLACK)
 	var buttons := options(ui)
 	var width := 1130.0/buttons.size()
 	for i in buttons.size():

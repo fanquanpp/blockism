@@ -613,6 +613,8 @@ func _input(e: InputEvent) -> void:
 		elif e.button_index != MOUSE_BUTTON_LEFT:
 			if screen=="gallery" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				gallery.turn(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
+			if screen=="chapter" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				game.chapter.turn_page(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 			if screen == "book" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 				guide.turn(1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 			return
@@ -628,7 +630,7 @@ func _input(e: InputEvent) -> void:
 				Sfx.play("key_press",-13 if screen=="play" else -9)
 			if screen=="settings" and (prefs.slider or prefs.grab(self,action,id,point)):
 				return
-			if screen in ["book","gallery"] and e is InputEventScreenTouch:
+			if screen in ["book","gallery","chapter"] and e is InputEventScreenTouch:
 				swipe_from[id] = point
 			if action:
 				held[id] = action
@@ -643,6 +645,10 @@ func _input(e: InputEvent) -> void:
 			if swipe_from.has(id):
 				var origin: Vector2 = swipe_from[id]
 				swipe_from.erase(id)
+				if not e.canceled and screen=="chapter" and game.chapter.mode=="book" and absf(point.x-origin.x)>maxf(64,absf(point.y-origin.y)*1.4):
+					game.chapter.turn_page(1 if point.x<origin.x else -1)
+					held.erase(id)
+					return
 				if not e.canceled and screen=="gallery" and absf(point.x-origin.x)>maxf(65,absf(point.y-origin.y)):
 					gallery.turn(1 if point.x<origin.x else -1)
 					held.erase(id)

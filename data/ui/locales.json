@@ -1,4 +1,16 @@
 {
+ "原纸台": ["Paper bed", "原紙台"],
+ "尚未收录": ["Nothing collected yet", "まだ記録がありません"],
+ "纸页收藏": ["Collected pages", "集めた紙片"],
+ "返回折页集": ["Puzzles", "折り紙集へ"],
+ "向左一步": ["Step left", "左へ一歩"],
+ "向右一步": ["Step right", "右へ一歩"],
+ "首段旅程结束后开放折页集。": ["Finish the first story fold to unlock paper puzzles.", "最初の物語を終えると折り紙集が開きます。"],
+ "这一段的对话会在这里留下记录。": ["As the story unfolds, its dialogue will appear here.", "旅の途中で交わした言葉がここに残ります。"],
+ "完成第一章后可查看纪念页。": ["Complete Chapter One to reveal your keepsake.", "第一章を終えると記念ページが開きます。"],
+ "分段目录": ["Contents", "目次"],
+ "折页集": ["Paper puzzles", "折り紙集"],
+ "正面": ["Front", "表に戻す"],
  "5 层": [
   "5F",
   "5階"

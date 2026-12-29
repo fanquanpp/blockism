@@ -1,0 +1,18 @@
+{
+ "A1": [0,"那杯水放在窗边。要是今天没有动静，明天还来吗？","A cup of water by the window. If nothing happens today, will she come back tomorrow?","窓辺に一杯の水。今日何も起きなかったら、明日も来るだろうか。"],
+ "U1": [13,"把纸转了半圈，还是找不到印痕的另一半。先留个空位。","Half a turn, and the other half of the mark is still missing. Leave a space for it.","半回転させても印の片割れが見つからない。場所を空けておこう。"],
+ "A2": [3,"昨天和今天的泥土看起来一样。变少的是杯子里的水。","The soil looks just as it did yesterday. Only the water in the cup has gone down.","土は昨日と同じに見える。減ったのはコップの水だけ。"],
+ "A3": [2,"试着把两片纸叶碰在一起。你听到的，跟她听到的一样吗？","Brush two paper leaves together. Do you hear what she heard?","紙の葉を二枚、触れ合わせてみる。あの子にも同じ音が聞こえたのかな。"],
+ "A4": [3,"如果把花一模一样地画下来，等它开花的那些日子该画在哪里？","If you drew the flower exactly as it was, where would you put the days spent waiting for it to bloom?","花をそっくりに描いたら、咲くのを待った日々はどこに描けばいい？"],
+ "B1": [8,"船还没回来。站在岸上的人，已经在心里走了多远？","The ship is still away. How far has the one on shore travelled in thought?","船はまだ戻らない。岸で待つ人は、心の中でどこまで旅したのだろう。"],
+ "B2": [9,"脚印不见了。潮水退下去，又留下自己的笔迹。","The footprints are gone. As the tide draws back, it leaves its own handwriting.","足跡は消えた。引いていく潮が、自分の筆跡を残した。"],
+ "B3": [7,"沿着地平线折了一次。纸上有了折痕，海上却没有。","I folded along the horizon. The crease stayed on the paper, never on the sea.","水平線に沿って折ってみた。折り目がついたのは紙だけ。海には何も残らない。"],
+ "B4": [1,"要是两岸的人同时寄出一封信，那两封信会在海上碰面吗？","If both shores sent a letter at the same time, would the letters meet at sea?","両岸から同時に手紙を出したら、二通は海の上で出会うだろうか。"],
+ "C1": [10,"水印能指向一台机器。顺着它，能找到写故事的人吗？","A watermark can point to a machine. Can it lead us to the storyteller?","透かしから機械をたどれる。物語を書いた人にもたどり着けるかな。"],
+ "C2": [6,"把运单倒过来读。纸从上游来，我们就往上游去。","Read the waybill backwards. The paper came from upstream. That is where we go.","送り状を逆に読む。紙が上流から来たなら、私たちは上流へ。"],
+ "C3": [1,"一人拿着半枚章，谁也读不全。把两张纸的边靠在一起。","Each of us held half a seal. Neither could read it alone. Bring the two edges together.","半分ずつの印は、一人では読めない。二枚の紙の端を合わせてみよう。"],
+ "U2": [5,"窗边和海边都有人在等。只凭这一点，还不能把两张纸装订在一起。","Someone waits by a window, someone by the sea. Is that enough to bind these pages together?","窓辺でも海辺でも誰かが待っている。それだけで二枚を一緒に綴じていいのだろうか。"],
+ "U3": [7,"翻过这一页，刚才的页角就在另一只手里了。","Turn this page. The corner you held is now in your other hand.","ページをめくる。さっきの紙の角が、もう片方の手にある。"],
+ "原纸台": [11,"把路、屋顶和街角一层层揭开，最下面那张纸托住了什么？","Lift away the roads, rooftops and corners, layer by layer. What rests on the very first sheet?","道も屋根も街角も一枚ずつめくったら、一番下の紙は何を支えているだろう。"],
+ "未印页": [9,"把最早那道残缺的印痕放到这里。还有一处空白，留给下一张纸。","Place the first broken mark here. There is still a space for the next sheet.","最初に見つけた欠けた印をここに置く。次の一枚のために、余白を残して。"]
+}

@@ -16,8 +16,30 @@ var pos := 0
 var phase := 0
 var done := false
 var message := ""
+var start_point := Vector2.ZERO
+var moved_at := 0
+var duration := 0.0
+
+func landing() -> Vector2:
+	var at := Vector2(205+144*pos,318 if id==2 and phase else 400)
+	if id==1 and phase and pos==5: at.y-=46
+	if done: at.y-=76
+	return at
+
+func marker() -> Vector2:
+	var target := landing()
+	if SettingsManager.reduced_motion or duration<=0: return target
+	var t := clampf((Time.get_ticks_msec()-moved_at)/duration,0,1)
+	var point := start_point.lerp(target,smoothstep(0,1,t))
+	var long_move := absf(start_point.x-target.x)>290
+	if long_move and id==5:
+		point.y += 42*sin(PI*t)
+	elif id!=2:
+		point.y -= (76 if long_move and id==1 else 12)*sin(PI*t)
+	return point
 
 func reset(which: int) -> void:
+	duration = 0
 	id = which
 	pos = 0
 	phase = 0
@@ -37,6 +59,8 @@ func act(key: int) -> bool:
 	if key==3 or done:
 		reset(posmod(id+(1 if key==1 else -1 if key==2 else 0),6))
 		return false
+	var old := landing()
+	var before := marker()
 	var next := clampi(pos+(-1 if key==0 else 1),0,6)
 	message = ""
 	if key==2:
@@ -75,16 +99,22 @@ func act(key: int) -> bool:
 		if not blocked: pos = next
 		else: message = TASKS[id]
 	done = pos==6
+	if old!=landing():
+		start_point = before
+		moved_at = Time.get_ticks_msec()
+		duration = 320.0 if absf(old.x-landing().x)>290 else 155.0
 	return done
 
-func draw(ui) -> void:
+func draw(ui, area: Rect2) -> void:
 	var color := Geometries.get_def(id).color
 	if id==4: color = Color("767c83")
-	Print.sheet(ui,Rect2(76,165,1128,376),color,42)
-	Ink.text(ui,Vector2(120,226),ENDINGS[id] if done else (TASKS[id] if not message else message),26,Print.BLACK,true,882)
-	Ink.text(ui,Vector2(1020,225),"%02d / 06"%pos,20,Print.COBALT,true)
+	Print.sheet(ui,area,color,42)
+	Ink.text(ui,area.position+Vector2(36,58),ENDINGS[id] if done else (TASKS[id] if not message else message),26,Print.BLACK,true,area.size.x-220)
+	Ink.text(ui,Vector2(area.end.x-145,area.position.y+57),"%02d / 06"%pos,20,Print.COBALT,true)
+	var zoom := minf((area.size.x-40)/1040,(area.size.y-110)/242)
+	ui.draw_set_transform(area.get_center()+Vector2(0,42)-Vector2(637,375)*zoom,0,Vector2.ONE*zoom)
 	var y := 432
-	var x := 205+144*pos
+	var at := marker()
 	for i in 7:
 		var u := 205+i*144
 		var gap := (id in [0,1,5] and i in [3,4] and (id!=0 or phase<2)) or (id==2 and i in [2,3,4]) or (id==4 and ((i==2 and not phase&1) or (i==4 and not phase&2)))
@@ -108,10 +138,8 @@ func draw(ui) -> void:
 	if id==1 and phase: Ink.actor(ui,0,Vector2(926,408),43)
 	if id==5:
 		PrintArt.face(ui,[643,276,776,276,711,308],Print.OCHRE)
-		if phase: ui.draw_line(Vector2(711,306),Vector2(x,y-35),Print.BLACK,4,true)
+		if phase: ui.draw_line(Vector2(711,306),at,Print.BLACK,4,true)
 	PrintArt.face(ui,[1045,336,1090,370,1045,405],Print.BLACK if done else Print.VERMILION)
 	Print.grain(ui,Rect2(126,265,1010,225),0.09)
-	var at := Vector2(x,318 if id==2 and phase else y-32)
-	if id==1 and phase and pos==5: at.y-=46
-	if done: at.y-=76
 	Ink.actor(ui,id,at,59,Color(Color.WHITE,0.38 if id==3 and phase else 1.0))
+	ui.draw_set_transform(Vector2.ZERO)

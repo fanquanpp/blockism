@@ -22,6 +22,8 @@ Horizontal paper mist marks fading scenery. Vertical pleats mark a phasing zone.
 
 Play the seven shapes like an instrument on the cover. Each skyline follows the local clock. Select a fixed day or night in accessibility settings. Ten story folds now connect streets in the main journey. Continue from the start of an unfinished fold. Open Loose Pages on the cover to revisit the dialogue, play six memory puzzles and view the keepsake. Chapter One is available in Chinese, English and Japanese.
 
+Use Contents to jump to a collected section. Swipe, scroll, press Q/E or Page Up/Down, or use the controller bumpers to turn pages. Pages and dialogue keep separate positions while the book is open. After the first story fold, open Paper puzzles to pick any of the six puzzles. Use A/D to step and F to act.
+
 In Cable Tower and Twin Swings, attach Orange to a high ring with Ability. Swing forward, jump in midair to catch the next ring, and use Ability again on the upswing to release. Red can brake by reversing direction during the second half of a dash. Temporary dash trails support teammates. White can fix a rope bridge in place for ten seconds.
 
 Hold Q/E or LB/RB to choose a companion. Open Team tools with F2 to view statistics, undo a move or enable local co-op. Press Start on the second controller to join. The default P2 keys are J/L, I, K, U and O. Remap them under Keyboard → P2.
