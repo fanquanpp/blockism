@@ -6174,5 +6174,57 @@
  "章节": [
   "Chapter",
   "章"
+ ],
+ "主页日夜": [
+  "Cover time",
+  "表紙の時間"
+ ],
+ "日轮样式": [
+  "Sun style",
+  "太陽の形"
+ ],
+ "月轮样式": [
+  "Moon style",
+  "月の形"
+ ],
+ "跟随设置": [
+  "Use settings",
+  "設定に従う"
+ ],
+ "日轮": [
+  "Sun disc",
+  "日輪"
+ ],
+ "折光": [
+  "Folded rays",
+  "折り光"
+ ],
+ "日食": [
+  "Eclipse",
+  "日食"
+ ],
+ "新月": [
+  "Crescent",
+  "三日月"
+ ],
+ "满月": [
+  "Full moon",
+  "満月"
+ ],
+ "星环": [
+  "Orbital ring",
+  "星の輪"
+ ],
+ "点按下排按钮可切换日夜和日月样式": [
+  "Tap a sky option to cycle through previews.",
+  "時間や日月の形をタップして切り替えます。"
+ ],
+ "左右翻页，上下选择，确认应用或轮换日月样式。": [
+  "Left / Right to browse, Up / Down to select, Confirm to apply or cycle.",
+  "左右でページ、上下で選択、決定で適用または日月を切り替え。"
+ ],
+ "弯月": [
+  "Crescent",
+  "三日月"
  ]
 }

@@ -406,12 +406,17 @@ func _physics_process(delta: float) -> void:
 	PlayerCosmetics.squash_recover(self, dt)
 
 
+# UI on guests consumes authoritative availability without simulating contact.
+var remote_status := 0
+
 func leaps_left() -> int:
+	if Main.I.duet.guest: return (remote_status>>3)&3
 	if locked() or dying:
 		return 0
 	return 2+int(Main.I.expedition.has(1)) if is_on_floor() or _coyote>0 else _air_jumps_left
 
 func has_leap() -> bool:
+	if Main.I.duet.guest: return bool(remote_status&2)
 	return leaps_left()>0 if def.can_jump else _swap_cd<=0 and (is_on_floor() or _coyote>0 or extra_flip)
 
 func _perform_swap(vel: Vector2) -> Vector2:

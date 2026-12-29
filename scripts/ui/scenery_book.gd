@@ -14,6 +14,11 @@ func turn(step: int) -> void:
 	if step==0 and sky and current_act not in pages:
 		sky.hide()
 	build_sky(RECORDS[act],0)
+	dial.sun_style = ui.collection.sky[1]
+	dial.moon_style = ui.collection.sky[2]
+	dial.preview = -1.0 if ui.collection.preview<0 and ui.collection.sky[0]==0 else ui.collection.hour(true)
+	dial.next_read = 0
+	dial.last_frame = -1
 	_process(0)
 
 func _process(dt: float) -> void:

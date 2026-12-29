@@ -80,10 +80,14 @@ func run() -> void:
 	g.overlay.guide.pick(4)
 	g.overlay.trigger("apply_0")
 	g.overlay.trigger("apply_2")
+	for key in ["apply_3","apply_4","apply_5","apply_5"]:
+		g.overlay.trigger(key)
+	check(g.overlay.collection.sky==[1,1,2] and g.overlay.collection.hour()==12,"cover clock and independent moon preview")
 	g.overlay.back()
 	check(g.overlay.cover_act==4 and g.overlay.collection.choices[2]==4,"use visited background and music")
 	check(g.expedition.use_slot(1),"new slot")
 	check(g.overlay.cover_act==0 and g.overlay.collection.choices==[-1,-1,-1],"no leaked themes")
+	check(g.overlay.collection.sky==[0,0,0],"isolated cover sky")
 	g.settings.cfg.set_value("cover","palette",6)
 	g.overlay.collection.refresh(g)
 	check(g.overlay.cover_palette()==0,"reject unavailable slot palette")
@@ -92,6 +96,7 @@ func run() -> void:
 	g.to_title()
 	check(g.expedition.use_slot(0) and g.settings.checkpoint()==0,"slot isolation")
 	check(g.overlay.cover_act==4 and g.overlay.collection.choices==[4,-1,4],"persistent slot themes")
+	check(g.overlay.collection.sky==[1,1,2],"persist sky")
 	g.queue_free()
 	await process_frame
 	for slot in ["",".1",".profile"]:

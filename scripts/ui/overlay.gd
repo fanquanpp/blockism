@@ -124,7 +124,7 @@ func connect_game(main: Main) -> void:
 	plate.show_behind_parent = true
 	plate.draw.connect(func():
 		plate.draw_rect(Rect2(-1400,-900,4000,2700),DARK)
-		Cover.print_city(plate,cover_act,cover_palette()))
+		Cover.print_city(plate,cover_act,cover_palette(),collection.hour(),collection.sky[1],collection.sky[2]))
 	open("title")
 	adjust()
 
@@ -339,7 +339,7 @@ func trigger(action: String, step := 1) -> void:
 				guide.choose(1)
 				guide.pick(entry)
 		"gallery","gallery_card": open("gallery")
-		"apply_0","apply_1","apply_2": collection.choose(self,action.right(1).to_int())
+		"apply_0","apply_1","apply_2","apply_3","apply_4","apply_5": collection.choose(self,action.right(1).to_int())
 		"sky_prev","sky_next": gallery.turn(1 if action=="sky_next" else -1)
 		"sky_freeze": gallery.frozen = not gallery.frozen
 		"sky_clean": gallery.clean = not gallery.clean
@@ -843,7 +843,7 @@ func navigate(key: int) -> void:
 	if screen == "book":
 		if guide.tab==3 and key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:
 			if key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
-				collection.action = posmod(collection.action+(-1 if key in [KEY_UP,KEY_W] else 1),4)
+				collection.action = posmod(collection.action+(-1 if key in [KEY_UP,KEY_W] else 1),7)
 			elif guide.page in collection.available:
 				trigger("gallery" if collection.action==0 else "apply_"+str(collection.action-1))
 			return

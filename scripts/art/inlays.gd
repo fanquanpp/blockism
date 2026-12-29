@@ -69,6 +69,19 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 				var total := maxi(2,k.order)
 				for j in total:
 					g.draw_rect(Rect2(6+j*(w-12)/total,h-5,(w-12)/total-2,3),Ink.MINT if k.progress*total>j else Ink.MUTED)
+	if k.kind in ["pad","stamp","relay","keys","bellows","scale"]:
+		var next_key: bool = k.kind!="keys" or k.order==int(Main.I.devices.sequence.get(k.circuit,0))+1
+		var pulse := 0.5+0.5*cos(t*3.4)
+		var edge := Ink.MINT if active else (Ink.GOLD if next_key else Ink.MUTED)
+		for j in 2:
+			var tip := Vector2(w*j,0)
+			var dir := 1-j*2
+			var n := 6.0 if active else 8.0+3*pulse
+			if active:
+				g.draw_line(tip,tip+Vector2(0,-7),edge,2,true)
+				g.draw_line(tip+Vector2(0,-7),tip+Vector2(dir*7,-7),edge,2,true)
+			elif next_key:
+				g.draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(dir*n,0),tip-Vector2(0,n)]),edge)
 	if refill<1:
 		g.draw_rect(Rect2(4,3,w-8,3),CUT)
 		g.draw_rect(Rect2(4,3,(w-8)*refill,3),Ink.GOLD)

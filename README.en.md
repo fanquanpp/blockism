@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.15** · Godot 4.8 · Windows x64 / Android ARM64
+[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.16** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[Discover Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**
 
@@ -14,7 +14,11 @@ A group of misdrawn geometric companions follows the paths they leave for one an
 
 ![A rooftop in the paper city](docs/images/roof.jpg)
 
-## New in 0.99.15
+## New in 0.99.16
+
+In Field Guide → Scenery Gallery, choose an unlocked scene. Cycle Cover time, Sun style and Moon style independently. The preview shows the celestial body being edited. The title follows the selected cover time. These choices belong to the current save slot and leave gameplay lighting unchanged.
+
+Horizontal paper mist marks fading scenery. Vertical pleats mark a phasing zone. Boundary arrows respond as you approach. Use high contrast to see beams through mist or reduced motion to freeze the drift.
 
 Play the seven shapes like an instrument on the cover. Each skyline follows the local clock. Select a fixed day or night in accessibility settings. Ten story folds now connect streets in the main journey. Continue from the start of an unfinished fold. Open Loose Pages on the cover to revisit the dialogue, play six memory puzzles and view the keepsake. Chapter One is available in Chinese, English and Japanese.
 

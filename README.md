@@ -23,7 +23,7 @@ Six misdrawn shapes travel through a paper city that’s losing its colour. Boun
 <a id="downloads"></a>
 ## 下载与升级 · Download & upgrade
 
-**v0.99.15**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
+**v0.99.16**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
 
 | 平台 · Platform | 下载 · Download | 适用情况 · Which one? |
 | --- | --- | --- |
@@ -46,8 +46,8 @@ Six misdrawn shapes travel through a paper city that’s losing its colour. Boun
 Eighteen shafts link 108 sections. Bring new companions back to open side passages, skylights and shortcuts.
 
 **旅程图鉴 · Field guide**<br>
-查看机关动图、沿途手记和已解锁的风景，分别设置标题画面的背景、配色与音乐。<br>
-Study animated diagrams, read journal entries and mix unlocked scenery, palettes and music on the title screen.
+查看机关动图、沿途手记和已解锁的风景，分别设置标题画面的背景、配色、音乐、日夜和日月样式。<br>
+Study animated diagrams, read journal entries and mix scenery, colors, music, time of day and sun and moon designs on the title screen.
 
 **离线与联机 · Solo & LAN**<br>
 主线离线可玩，支持三份存档和自动保存。也可以挑战每日路线，或在局域网与朋友竞速。<br>
@@ -90,7 +90,7 @@ Import [project.godot](project.godot) in **Godot 4.8** and press F5 once the ass
 
 [开发与打包 · Build notes](docs/development.md) · [更新记录 · Changelog](CHANGELOG.md) · [问题反馈 · Issues](https://github.com/fanquanpp/blockism/issues) · [MIT](LICENSE) · [字体许可 · Font licence](assets/fonts/LICENSE.txt)
 
-[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.15/Blockism-0.99.15-x64.msi
-[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.15/Blockism-0.99.15-Windows-x64.zip
-[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.15/Blockism-0.99.15-Android-arm64.apk
-[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.15/SHA256SUMS.txt
+[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.16/Blockism-0.99.16-x64.msi
+[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.16/Blockism-0.99.16-Windows-x64.zip
+[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.16/Blockism-0.99.16-Android-arm64.apk
+[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.16/SHA256SUMS.txt

@@ -340,7 +340,7 @@ func draw(g, edit: bool) -> void:
 			match p.index:
 				0: ready = p.dash_ready or (p.wind and p.dash<=0)
 				1:
-					ready = p.silence==0 and p.is_on_floor()
+					ready = p.silence==0 and (bool(p.remote_status&4) if g.game.duet.guest else p.is_on_floor())
 					lit = lit or p.armed
 					gauge = p.silence/(1.5 if g.game.expedition.has(3) else 3.0) if p.silence>0 else clampf(p.charging,0,1)
 				2:
@@ -350,9 +350,13 @@ func draw(g, edit: bool) -> void:
 				4: ready = g.game.abilities.can_ink(p)
 				5:
 					lit = lit or g.game.abilities.owner == p
-					ready = lit or g.game.abilities.nearest(p,["knot","rope","swing"],g.game.abilities.reach())!=null
+					ready = lit or g.game.abilities.target(p)!=null
 		if p and key=="jump":
 			ready = p.has_leap()
+			if p.index==5 and g.game.abilities.owner==p and g.game.abilities.anchor.kind=="swing" and not p.is_on_floor() and g.game.abilities.target(p,true):
+				ready = true
+				color = Ink.MINT
+				g.draw_arc(at,r*1.1,-2.9,-0.24,32,Ink.MINT,3,true)
 		var opacity: float = alpha if ready or lit else alpha*0.58
 		if edit and grab==key and not valid_drop:
 			color = PrintArt.RED

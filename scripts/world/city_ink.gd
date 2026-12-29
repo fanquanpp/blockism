@@ -26,6 +26,7 @@ var bloom := 0.0
 const STYLE = preload("res://data/ui/presentation.tres")
 const Stock = preload("res://scripts/art/folded_stock.gd")
 const Scan = preload("res://scripts/art/scan_ink.gd")
+const Regions = preload("res://scripts/art/environment_ink.gd")
 const Inlays = preload("res://scripts/art/inlays.gd")
 const Machines = preload("res://scripts/art/paper_machines.gd")
 const PAPER := Ink.PAPER
@@ -182,7 +183,7 @@ func _draw() -> void:
 	var goal := game.chapter.active or game.index==33 or (game.expedition.active and game.expedition.cursor==7)
 	var end := screen(game.section.position+Vector3(game.section.length+(-0.75 if goal else 1.45),0,0))
 	if not game.wells.inside and end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
-		var ready := game.index!=33 or game.section.opened("A")
+		var ready := game.section.opened("A") if game.chapter.active or game.index==33 else true
 		Inlays.arch(self,end,scale_px,0 if quiet else game.city_time,Ink.GOLD if goal else accent,ready,goal,false,bloom*0.2)
 	if game.wells.inside:
 		near = [game.index]
@@ -192,6 +193,9 @@ func _draw() -> void:
 		game.chapter.draw_room(self)
 	for idx in near:
 		var strip: CitySection = game.section if game.wells.inside or game.chapter.active else game.city.get_child(idx)
+		for zone in strip.zones:
+			if zone.kind in ["grey","veil"]:
+				Regions.draw(self,zone,game.roster.leader(),screen(zone.global_position))
 		for layer in strip.paint_layers:
 			for item: CityPiece in layer:
 				var at := screen(item.get_global_transform_interpolated().origin if item.kind=="mover" else item.global_position)
@@ -357,6 +361,9 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				PrintArt.slab(self,r,item.dye(accent),item.joined_left,item.joined_right)
 			else:
 				Ink.dash(self,at,at+Vector2(w,0),PAPER)
+				for side in 2:
+					var corner := at+Vector2(w*side,0)
+					draw_line(corner,corner+Vector2(0,minf(12,h)),PAPER,2,true)
 			if item.kind == "mover":
 				var origin := screen(item.get_parent().position+item.base)+r.size*0.5
 				var far := origin + Vector2(item.travel.x,-item.travel.y)*scale_px
@@ -378,7 +385,13 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			if item.enabled:
 				Stock.deck(self,r,scale_px,c,visibility,accepts)
 				if item.kind in ["trace","cinder"] and not item.lit:
-					draw_rect(Rect2(at,Vector2(w*item.timer/(6 if item.kind=="cinder" else (8 if game.expedition.has(7) else 4)),5)),Ink.GOLD)
+					var life := clampf(item.timer/(6 if item.kind=="cinder" else (8 if game.expedition.has(7) else 4)),0,1)
+					draw_rect(Rect2(at,Vector2(w*life,5)),Ink.GOLD if item.timer>1 else PrintArt.RED)
+					if item.timer<=1:
+						for j in 6:
+							var f := fposmod(j*0.37+(0.0 if quiet else game.city_time*1.5),1.0)
+							var a := at+Vector2(w*(j+0.5)/6,8+f*16)
+							Regions.cut(self,a,a+Vector2(6,3),a+Vector2(2,7),Color(PAPER,1-f))
 				if item.kind == "timed":
 					var fraction := clampf(1-item.progress/(0.85 if game.expedition.has(2) else 0.7),0,1)
 					draw_rect(Rect2(at,Vector2(w*fraction,4)),Ink.GOLD if fraction>0.2 else PrintArt.RED)
@@ -453,6 +466,8 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 					draw_line(mote,mote+Vector2(0,-7),Color(Ink.MINT,(1-fade)*0.7),1.8)
 		"pad","keys","ice","speed","water","stamp","scale","relay","bellows":
 			Inlays.tile(self,item,at,scale_px,c,0.0 if quiet else game.city_time,idx==33)
+			if item.kind in ["water","speed","ice"]:
+				Regions.surface(self,item,at,game.roster.leader())
 			if item.kind=="water" and game.roster.leader().index==2 and game.abilities.nearest(game.roster.leader(),["water"],2.4)==item:
 				draw_line(at,at+Vector2(w,0),Ink.MINT,3,true)
 				Ink.stamp(self,"tide",mid-Vector2(0,25),24,Ink.MINT)
@@ -465,11 +480,6 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 			signage(mid-Vector2(0,frame_h+29),"negative",tone)
 			if not item.lit:
 				Ink.actor(self,4,mid-Vector2(0,frame_h+72),36 if item.occupants else 25)
-		"grey","veil":
-			draw_rect(Rect2(at-Vector2(0,h),r.size),Color(PAPER,0.11))
-			for i in range(0,int(w),17):
-				Ink.dash(self,at+Vector2(i,0),at+Vector2(i,-h),Color(PAPER,0.23),1.3)
-			signage(mid-Vector2(0,h-35),item.kind,PAPER)
 		"eye":
 			var foot := mid+Vector2(item.sweep_offset()*scale_px,0)
 			var fold := 1.0 if quiet else smoothstep(0,0.22,game.city_time-item.sparked)

@@ -10,6 +10,8 @@ var next_read := 0
 var last_frame := -1
 var preview := -1.0
 var clock_mode := -1
+var sun_style := 0
+var moon_style := 0
 
 static func mode() -> int:
 	return Main.I.settings.option("sky_mode") if is_instance_valid(Main.I) else 0
@@ -42,15 +44,22 @@ func update_time(t: float, quiet: bool, quality: int) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	stamp(self,dye,act,hour,phase,Color("14171e").lerp(dye,0.055))
+	stamp(self,dye,act,hour,phase,Color("14171e").lerp(dye,0.055),sun_style,moon_style)
 
-static func stamp(g: Node2D, ink: Color, index: int, h: float, t: float, sky: Color) -> void:
+static func stamp(g: Node2D, ink: Color, index: int, h: float, t: float, sky: Color, solar := 0, lunar := 0) -> void:
 	var sun := light(h)
 	var tone := ink.lerp(Color("c9dcf8"),0.55).lerp(ink.lerp(Color("ffac46"),0.32),sun)
 	var travel := sin(t*0.21+index)
 	for j in 3:
 		g.draw_circle(Vector2.ZERO,144+j*14+travel*3,Color(tone,0.035))
 		g.draw_arc(Vector2.ZERO,147+j*12,0,TAU,96,Color(tone,0.36),1.1,true)
+	if solar==1 and sun>0:
+		for i in 16:
+			var axis := Vector2.from_angle(i*TAU/16+t*0.034)
+			var wing := axis.orthogonal()*12
+			var tip := axis*(201+7*sin(i*1.5+t))
+			g.draw_colored_polygon(PackedVector2Array([axis*138,axis*143+wing,tip]),Color(tone,sun*0.89))
+			g.draw_colored_polygon(PackedVector2Array([axis*138,axis*143-wing,tip]),Color(PAPER,sun*0.39))
 	var cuts := 36+index*4
 	for i in cuts:
 		var ray := Vector2.from_angle(i*TAU/cuts+t*0.028)
@@ -69,8 +78,23 @@ static func stamp(g: Node2D, ink: Color, index: int, h: float, t: float, sky: Co
 		var y := 13+j*9+travel*2
 		var w := sqrt(134*134-y*y)
 		g.draw_line(Vector2(-w,y),Vector2(w,y),Color(sky,0.85),1+j*0.37,true)
-	if sun<1:
-		var center := Vector2(37+travel*4,-22)
+	if solar==2 and sun>0:
+		g.draw_circle(Vector2.ZERO,109,Color(sky,sun),true,-1,true)
+		g.draw_arc(Vector2.ZERO,116,-0.75+t*0.12,2.3+t*0.12,64,Color(PAPER,sun*0.9),4,true)
+		g.draw_line(Vector2(-157,65),Vector2(157,-65),Color(tone,sun),3,true)
+	if lunar==1 and sun<1:
+		for i in 7:
+			var mark := Vector2.from_angle(i*2.4+index)*(28+i*13)
+			var radius := 7.0+(i%3)*5
+			g.draw_circle(mark,radius,Color(sky,(1-sun)*0.25),true,-1,true)
+			g.draw_arc(mark,radius,0.4,2.64,16,Color(PAPER,(1-sun)*0.62),2,true)
+	elif sun<1:
+		var center := Vector2(37+travel*4,-22) if lunar==0 else Vector2.ZERO
+		if lunar==2:
+			g.draw_arc(Vector2.ZERO,143,-PI*0.16,PI*0.69,64,Color(PAPER,1-sun),3,true)
+			for i in 3:
+				var node := Vector2.from_angle(i*TAU/3+t*0.15)
+				g.draw_circle(node*157,8-i*2,Color(PAPER,1-sun),true,-1,true)
 		g.draw_circle(center,111,Color(sky,1-sun),true,-1,true)
 		for i in 5:
 			var p := center+Vector2.from_angle(i*2.4+index)*(23+i*13)

@@ -2,7 +2,7 @@ extends RefCounted
 ## Fixed-size directional frames. Only the host evaluates contacts and progress.
 const Race = preload("res://scripts/journey/race_link.gd")
 const PORT := 36430
-const MAGIC := 0x42501501
+const MAGIC := 0x42501601
 const SIZE := 64
 var server: TCPServer
 var peer: StreamPeerTCP
@@ -181,6 +181,8 @@ func send_state(g: Main) -> void:
 		b.encode_s16(36+4*i,roundi(clampf(p.velocity.y,-30,30)*100))
 		b[42+i] = roundi(clampf(p.rush_time/0.17,0,1)*255)
 		b[44+i] = roundi(fposmod(p.motion_phase,1.0)*255)
+		b[46+i] = int(p.dash_ready)+2*int(p.has_leap())+4*int(p.is_on_floor())+8*clampi(p.leaps_left(),0,3)
+		b[48+i] = roundi(clampf(p.silence/3.0,0,1)*255)
 		b[off+11] = roundi(clampf(p.charging,0,1)*255)
 	for part in g.section.pieces:
 		if part.kind=="trace": b[32] = int(part.enabled)
@@ -212,6 +214,9 @@ func receive_state(g: Main,b: PackedByteArray) -> void:
 		p.sprinting = bool(movement&4)
 		p.velocity = Vector3(b.decode_s16(34+4*i),b.decode_s16(36+4*i),0)*0.01
 		p.motion_phase = b[44+i]/255.0
+		p.remote_status = b[46+i]
+		p.dash_ready = bool(p.remote_status&1)
+		p.silence = b[48+i]*3.0/255
 		p.rush_time = b[42+i]*0.17/255.0
 		p.dash = 0.06 if movement&2 else 0.0
 		p.charging = b[19+i*12]/255.0

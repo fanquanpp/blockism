@@ -12,7 +12,7 @@ static func color_for(id: int) -> Color:
 	# The two red acts share a street tint. Give the later eclipse its own ink.
 	return Color("ce415d") if id==5 else Color(Art.TINT[id])
 
-static func print_city(g: Node2D, act: int, palette := -1) -> void:
+static func print_city(g: Node2D, act: int, palette := -1, hour := -1.0, solar := 0, lunar := 0) -> void:
 	var dye := color_for(palette if palette>=0 else act)
 	var sky := INK.lerp(dye,0.07)
 	var rng := RandomNumberGenerator.new()
@@ -24,7 +24,7 @@ static func print_city(g: Node2D, act: int, palette := -1) -> void:
 		g.draw_circle(p,343-i*9,Color(dye,0.009))
 	Art.Horizon.distant(g,rng,dye,sky,act,act+3,p)
 	g.draw_set_transform(p,0,Vector2.ONE*1.73)
-	Daylight.stamp(g,dye,act,Daylight.local_hour(),0,sky)
+	Daylight.stamp(g,dye,act,hour if hour>=0 else Daylight.local_hour(),0,sky,solar,lunar)
 	g.draw_set_transform(Vector2.ZERO)
 	if act==2:
 		Art.Horizon.inverted(g,rng,dye,sky)

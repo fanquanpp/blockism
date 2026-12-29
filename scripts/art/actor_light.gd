@@ -25,8 +25,8 @@ func footing(game: Main, p: Player, foot: Vector3) -> Vector3:
 		var base := p.rider_of
 		var hw := base.def.size.x*0.005
 		return Vector3(0,base.position.x-hw,base.position.x+hw)
-	for id in ([game.index] if game.wells.inside else game.nearby()):
-		var strip: CitySection = game.section if game.wells.inside else game.city.get_child(id)
+	for id in ([game.index] if game.wells.inside or game.chapter.active else game.nearby()):
+		var strip: CitySection = game.section if game.wells.inside or game.chapter.active else game.city.get_child(id)
 		for part in strip.pieces:
 			if part.collider and part.enabled and part.kind not in ["door","wall"]:
 				best = project_face(part,p,foot,best)
@@ -74,6 +74,16 @@ func draw(g, p: Player, pos: Vector2, half: Vector2, sun: Vector2) -> void:
 			pool(g,pos-Vector2(offset*2,2*gravity)*unit,shape*1.65,Color(dye,0.14 if p.is_active else 0.07))
 		var foot := p.get_global_transform_interpolated().origin-Vector3.UP*gravity*p.def.height_units()*0.5
 		var plane := footing(g.game,p,foot)
+		if p.is_active and plane.x>=0.25 and plane.x<4.6 and g.game.settings.option("notes") and p.velocity.y*gravity<=0:
+			var land := floor_at+Vector2(0,gravity*plane.x*px)
+			var hint := Color(Ink.MINT if g.high else dye,0.96 if g.high else 0.8)
+			var span := minf(half.x*0.73,unit*17)
+			for side in [-1,1]:
+				var tip := land+Vector2(side*span,0)
+				var a := tip+Vector2(0,-gravity*7*unit)
+				var b := tip-Vector2(side*span*0.54,0)
+				g.draw_polyline(PackedVector2Array([a,tip,b]),NIGHT,4*unit,true)
+				g.draw_polyline(PackedVector2Array([a,tip,b]),hint,2*unit,true)
 		if plane.x<4.6:
 			var weight := 1.0-smoothstep(0.0,4.6,plane.x)
 			var x := pos.x+offset*px*minf(plane.x*0.16,0.44)
