@@ -91,6 +91,11 @@ static func slab(g: Node2D, r: Rect2, accent := BLUE, left := false, right := fa
 	var h := r.size.y
 	var edge := minf(5.0,h*0.24)
 	var paper := PAPER.lerp(accent,0.08)
+	# When mist collapses the slab to one pixel, a subpixel rim can
+	# lose precision in polygon triangulation. Use a single line there.
+	if h<3.0:
+		g.draw_rect(Rect2(x,y,w,h),paper)
+		return
 	var shade := DARK.lerp(accent,0.19).lerp(PAPER,0.085)
 	var tuck := minf(w*0.19,h*0.85)
 	# Box sides are climbable. Keep the folds inside the solid silhouette.
@@ -121,7 +126,8 @@ static func slab(g: Node2D, r: Rect2, accent := BLUE, left := false, right := fa
 	else:
 		face(g,[end-tuck*1.24,y,end,y,end-tuck*0.62,z],shade.lightened(0.26))
 		face(g,[end,y,end-tuck*0.62,z,end-tuck*0.36,y],accent.darkened(0.14))
-	face(g,[x,y, end,y, end-tuck*0.25,y+edge, x+tuck*0.34,y+edge*1.18],paper)
+	face(g,[x,y, end,y, end-tuck*0.25,y+edge],paper)
+	face(g,[x,y, end-tuck*0.25,y+edge, x+tuck*0.34,y+edge*1.18],paper)
 	band(g,Vector2(x,y+0.75),Vector2(end,y+0.75),1.5,PAPER)
 
 
