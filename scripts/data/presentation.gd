@@ -9,13 +9,13 @@ extends Resource
 @export var tips: Dictionary[String, String] = {}
 
 @export_group("Transitions")
-@export_range(0.05, 1.0, 0.01) var opening := 0.66
-@export_range(0.05, 1.0, 0.01) var menu := 0.46
-@export_range(0.05, 1.0, 0.01) var page := 0.37
-@export_range(0.05, 1.0, 0.01) var swap := 0.48
-@export_range(0.05, 1.0, 0.01) var travel := 0.72
-@export_range(0.05, 1.0, 0.01) var seam := 0.44
-@export_range(0.1, 2.0, 0.05) var skyline := 1.15
+@export_range(0.05, 2.0, 0.01) var opening := 1.24
+@export_range(0.05, 2.0, 0.01) var menu := 0.94
+@export_range(0.05, 2.0, 0.01) var page := 0.78
+@export_range(0.05, 2.0, 0.01) var swap := 0.69
+@export_range(0.05, 2.0, 0.01) var travel := 1.14
+@export_range(0.05, 2.0, 0.01) var seam := 0.78
+@export_range(0.1, 2.0, 0.05) var skyline := 1.65
 @export_range(0.08, 0.6, 0.01) var rebound := 0.32
 
 func reading_time(line: String, factor: float) -> float:

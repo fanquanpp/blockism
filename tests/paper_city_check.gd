@@ -17,6 +17,15 @@ func shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("res://build/"+label+".jpg",0.91)
 
+func tap(at: Vector2, drift := Vector2.ZERO) -> void:
+	for down in [true,false]:
+		var e := InputEventScreenTouch.new()
+		e.index = 2
+		e.position = ui.to_global(at if down else at+drift)
+		e.pressed = down
+		ui._input(e)
+	for frame in 3: await process_frame
+
 func run() -> void:
 	g = load("res://scenes/Main.tscn").instantiate()
 	g.save_path = "user://.cities_%d.cfg"%OS.get_process_id()
@@ -91,7 +100,22 @@ func run() -> void:
 	ui.trigger("sky_light")
 	check(ui.screen=="gallery" and ui.gallery.preview_hour>=0,"panorama")
 	await shot("panorama")
-	ui.back()
+	if DisplayServer.get_name()!="headless":
+		var folds = g.get_node("Interface/PageFolds")
+		var prev: Rect2 = ui.widgets.sky_prev
+		await tap(prev.position+Vector2(-5,31))
+		check(ui.guide.page==1,"left margin hit")
+		await tap(ui.widgets.sky_next.get_center())
+		check(ui.guide.page==2,"next scene")
+		await tap(ui.widgets.sky_clean.get_center())
+		check(ui.gallery.clean and folds.effect=="tab","hide controls")
+		await tap(Vector2(500,300))
+		check(not ui.gallery.clean,"restore controls")
+		var leave: Rect2 = ui.widgets.back
+		check(ui.over(leave.get_center())=="back","back above background")
+		await tap(leave.end-Vector2(4,24),Vector2(10,0))
+	else:
+		ui.back()
 	check(ui.collection.sky==sky and ui.screen=="book","preview only")
 	g.free()
 	print("PAPER CITY errors=",errors)

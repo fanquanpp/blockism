@@ -7,6 +7,8 @@ var vertical := false
 var game: Main
 var screen := "title"
 var page: Variant
+var subpage: Variant
+var initialized := false
 var actor := -1
 var effect := ""
 var progress := 1.0
@@ -18,17 +20,38 @@ func _process(dt: float) -> void:
 	var ui = game.overlay
 	var next: String = ui.screen
 	var detail: Variant
+	var panel: Variant
 	match next:
-		"chapter": detail = [game.chapter.mode,game.chapter.log_view,game.chapter.flip,game.chapter.page,game.chapter.puzzle.id]
-		"gallery": detail = ui.gallery.current_act
-		"help": detail = ui.guide.page
-		"settings": detail = Vector2i(ui.prefs.group,ui.prefs.key_page)
-		"book": detail = Vector2i(ui.guide.tab,ui.guide.page)
-		"expedition": detail = game.expedition.phase
-		"atlas","travel": detail = [ui.travel.page,ui.travel.detail,ui.travel.shafts,int(ui.room_view)+2*int(ui.travel.blueprint)]
+		"play":
+			if game.duet.active: detail = Vector2i(game.duet.index,int(game.duet.finished))
+		"title": detail = Vector2i(Ui.Lang.language,ui.cover_act)
+		"chapter":
+			var ch := game.chapter
+			detail = [ch.mode,ch.log_view,ch.flip,ch.page,ch.puzzle.id,ch.shelf,ch.puzzle.done]
+		"assist": detail = game.helpers.report
+		"gallery":
+			detail = ui.gallery.current_act
+			panel = [ui.gallery.clean,ui.gallery.preview_hour,ui.gallery.frozen]
+		"settings":
+			detail = Vector2i(ui.prefs.group,ui.prefs.key_page)
+			panel = [ui.prefs.key_capture,ui.prefs.swap_with,ui.prefs.confirm>0,Ui.Lang.language]
+		"book":
+			detail = Vector2i(ui.guide.tab,ui.guide.page)
+			if ui.guide.tab==3:
+				panel = [ui.collection.sky.duplicate(),ui.collection.choices.duplicate()]
+		"expedition":
+			detail = game.expedition.phase
+			var book = game.expedition.book
+			panel = [book.pending,book.prompt,book.team]
+		"atlas","travel":
+			var map = ui.travel
+			detail = Vector2i(map.page,map.cursor if map.detail else -1)
+			panel = Vector2i(int(map.shafts)+2*int(ui.room_view)+4*int(map.blueprint),game.wells.selected if map.shafts else -1)
+		"leave": detail = ui.discard_warning
+		"layout": detail = ui.deck.selected
 	var p := game.roster.leader() if next=="play" else null
 	var id := p.index if p else -1
-	if SettingsManager.reduced_motion or ui.wheel.visible:
+	if (not initialized and next=="title") or SettingsManager.reduced_motion or ui.wheel.visible:
 		if progress<1:
 			progress = 1.0
 			queue_redraw()
@@ -40,26 +63,39 @@ func _process(dt: float) -> void:
 		else:
 			begin("travel",STYLE.travel)
 	elif next!=screen:
-		reverse = next=="title" or next=="pause" and screen!="play"
+		reverse = next in ["title","play"] or (next=="pause" and screen!="play") or screen in ["gallery","leave","layout","pad_layout","help"] or (screen=="book" and next in ["atlas","travel"])
 		if p and screen in ["title","expedition","ending"]:
 			origin = clampf(game.camera.unproject_position(p.global_position).x / maxf(get_viewport_rect().size.x,1),0.16,0.84)
 			begin("start",STYLE.opening)
 		else:
-			begin("turn",STYLE.menu*(0.68 if next=="play" else 1.0))
+			begin("turn",STYLE.menu*(0.84 if next=="play" else 1.0))
 	elif id!=actor and p:
 		begin("swap",STYLE.swap)
-	elif page!=detail:
+	elif page!=detail or panel!=subpage:
 		reverse = false
-		if page is Vector2i and detail is Vector2i:
+		if panel is Vector2i and subpage is Vector2i and panel!=subpage:
+			reverse = panel<subpage
+		elif page is Vector2i and detail is Vector2i:
 			reverse = detail<page
-		elif page is Array and detail is Array and page[0]==detail[0]:
-			reverse = detail[3]<page[3] or (page[2] and not detail[2])
+		elif next=="chapter" and page is Array:
+			reverse = detail[3]<page[3] or (page[2] and not detail[2]) or detail[0]=="menu"
 		elif page is int and detail is int:
 			reverse = detail<page
-		begin("tab",STYLE.page)
+		elif next=="expedition":
+			reverse = detail=="home" or (detail=="network" and page!="home")
+		if next=="play": begin("travel",STYLE.travel)
+		else: begin("tab",STYLE.page)
 	elif progress<1:
-		progress = minf(1,progress+dt/duration)
+		progress = minf(1,progress+minf(dt,0.08)/duration)
 		queue_redraw()
+	# Modulate the incoming sheet without moving its touch targets.
+	var amount := 0.0
+	if progress<1 and next not in ["play","layout"]:
+		amount = (0.32 if effect=="turn" else 0.16)*(1-smoothstep(0.0,0.91,progress))
+	var tint := Color.WHITE.lerp(Color("242838"),amount)
+	if ui.modulate!=tint: ui.modulate = tint
+	initialized = true
+	subpage = panel
 	arrival = game.arrival
 	screen = next
 	page = detail
@@ -80,7 +116,7 @@ func _draw() -> void:
 		"start":
 			# The split is centred on the actual starting geometry. Keep it
 			# visible from the first frame, even on a wide phone display.
-			var span := remaining*remaining
+			var span := remaining
 			draw_rect(area,Color(Ink.NIGHT,0.22*remaining))
 			fold(area.size,origin*span,false,game.paper.accent,remaining)
 			fold(area.size,(1-origin)*span,true,Ink.PAPER,remaining)
@@ -88,7 +124,7 @@ func _draw() -> void:
 			# An edge turning out of view leaves the route itself unobstructed.
 			fold(area.size,0.075*remaining,reverse,game.paper.accent,remaining*0.75)
 		"travel":
-			var reach := area.size.y*0.28*remaining*remaining
+			var reach := area.size.y*0.28*remaining
 			if reach<0.5:
 				return
 			draw_rect(area,Color(Ink.NIGHT,0.24*remaining))
@@ -102,23 +138,14 @@ func _draw() -> void:
 				PrintArt.face(self,[w*0.42,edge,w,edge*0.33,w*0.73,edge*0.39],Color(Ink.PAPER,0.32*remaining))
 			draw_set_transform(Vector2.ZERO)
 		"turn","tab":
-			# A staggered fan opens at the margin. No stroke crosses the reading area.
 			var tab := effect=="tab"
-			var tint := Ink.MINT if screen in ["book","chapter","help","gallery","travel"] else Ink.BLUE
-			if not tab: draw_rect(area,Color(Ink.NIGHT,0.14*remaining))
-			var radius := minf(area.size.x,area.size.y)*(0.14 if tab else 0.29)
-			for i in 3:
-				var f := 1.0-smoothstep(i*0.075,0.84+i*0.08,progress)
-				if f<0.002: continue
-				var length := radius*f*(1-i*0.24)
-				var ink: Color = [tint,Ink.PAPER,PrintArt.RED][i]
-				draw_set_transform(area.size if not reverse else Vector2.ZERO,PI if not reverse else 0.0)
-				var a := Vector2(length*1.42,0)
-				var b := Vector2(0,length*1.12)
-				var tip := Vector2(length*0.38,length*(0.30+0.25*f))
-				draw_colored_polygon(PackedVector2Array([Vector2.ZERO,a,tip,b]),Color(ink,0.58*f))
-				draw_colored_polygon(PackedVector2Array([Vector2.ZERO,tip,b]),Color(Ink.NIGHT,0.35*f))
-			draw_set_transform(Vector2.ZERO)
+			var tint := Ink.MINT if screen in ["book","chapter","help","gallery","travel","atlas"] else Ink.BLUE
+			if screen in ["travel","atlas"]:
+				tint = Color(game.overlay.travel.City.COLORS[game.overlay.travel.page])
+			if screen!="play":
+				pleat(area.size,tint,tab)
+			elif remaining>0.002:
+				fold(area.size,0.11*remaining,reverse,tint,remaining*0.68)
 		"swap":
 			var p := game.roster.leader()
 			if p and not p.dying and p.index==actor:
@@ -152,4 +179,33 @@ func fold(size: Vector2, portion: float, right: bool, dye: Color, alpha: float) 
 	draw_colored_polygon(PackedVector2Array([a,b,crease]),Color(dye,0.23*alpha))
 	draw_colored_polygon(PackedVector2Array([Vector2.ZERO,a,crease]),Color(dye,0.06*alpha))
 	draw_line(a,b,Color(dye,0.92*alpha),3,true)
+	draw_set_transform(Vector2.ZERO)
+
+
+# A translucent ridge travels over the new page. Keep text visible while
+# the stacked edges retract, even if the player turns another page midway.
+func pleat(size: Vector2, tint: Color, tab: bool) -> void:
+	if reverse: draw_set_transform(size,PI)
+	var t := smoothstep(0.0,1.0,progress)
+	var dx := size.x*(0.16 if tab else 0.23)
+	var x := lerpf(-dx*1.6,size.x+dx*1.6,t)
+	var a := Vector2(x+dx*0.44,0)
+	var b := Vector2(x-dx*0.44,size.y)
+	var w := Vector2(dx,0)
+	var weight := 0.085 if tab else 0.14
+	var clear := Color(Ink.PAPER,0)
+	var shine := Color(Ink.PAPER,weight)
+	var shade := Color(Ink.NIGHT,weight*1.45)
+	draw_polygon([a-w,a,b,b-w],[clear,shine,shine,clear])
+	draw_polygon([a,a+w,b+w,b],[shade,Color(shade,0),Color(shade,0),shade])
+	for i in 3:
+		var rest := 1.0-smoothstep(i*0.09,0.80+i*0.1,progress)
+		if rest<0.01: continue
+		var reach := size.y*rest*(0.19 if tab else 0.32)*(1-i*0.24)
+		var side := Vector2(reach*1.35,0)
+		var foot := Vector2(0,reach)
+		var tip := Vector2(0.54,0.41+0.16*rest)*reach
+		var ink: Color = [tint,Ink.PAPER,Ink.NIGHT][i]
+		draw_colored_polygon([Vector2.ZERO,side,tip],Color(ink,0.68*rest))
+		draw_colored_polygon([Vector2.ZERO,tip,foot],Color(ink.darkened(0.48),0.83*rest))
 	draw_set_transform(Vector2.ZERO)

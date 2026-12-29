@@ -48,12 +48,12 @@ func run() -> void:
 	await process_frame
 	await snapshot("tab")
 	check(folds.effect=="tab" and folds.progress<1,"tab cue while paused")
-	for i in 24:
+	for i in ceili(folds.duration*60)+4:
 		await process_frame
 	check(folds.progress==1,"no held animation on pause")
 	if not OS.has_feature("mobile"):
 		game.overlay.prefs.change_group(game.overlay,5)
-		for i in 24:
+		for i in ceili(folds.duration*60)+4:
 			await process_frame
 		game.overlay.prefs.change_page(game.overlay,1)
 		await snapshot("keypage")

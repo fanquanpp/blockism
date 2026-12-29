@@ -144,7 +144,7 @@ func draw(g) -> void:
 		play_time = fposmod(play_time+clampf(g.age-last_time,0,0.1),4.3)
 	previous_age = g.age
 	last_time = g.age
-	var rise := 1.0 if still else smoothstep(0.0,0.19,g.age-changed_at)
+	var rise := 1.0 if still else smoothstep(0.0,0.58,g.age-changed_at)
 	var memory := Main.itinerary()[page] if tab==2 else 0
 	var badge := Color(SWATCHES[page]) if tab==0 else (Ink.GOLD if tab==1 else Color(PrintArt.TINT[PrintArt.act(memory)]))
 	var key: String = PAGES[page][0] if tab==1 else ""

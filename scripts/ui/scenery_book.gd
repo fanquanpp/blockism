@@ -73,4 +73,3 @@ func controls(ui) -> void:
 			PaperCity.link(ui,Rect2(right-408,y,138,65),"播放动效" if frozen else "暂停动效","sky_freeze",Ink.MINT,frozen)
 		PaperCity.link(ui,Rect2(right-263,y,137,65),"隐藏界面","sky_clean")
 		PaperCity.link(ui,Rect2(right-110,y,110,65),"返回","back",Ink.PAPER,true)
-	ui.register(Rect2(-1500,-1000,4280,2720),"sky_clean")

@@ -71,8 +71,11 @@ func city(ui, n: int, enter: bool) -> void:
 	elif counts[n]>0:
 		while Main.itinerary()[rank] not in stops: rank+=1
 	select(ui,rank)
-	detail = enter
-	change(ui)
+	if detail or enter:
+		detail = enter
+		change(ui)
+	else:
+		ui.hot = ""
 
 func turn(ui, step: int) -> void:
 	if ui.room_view or shafts or blueprint: return
@@ -228,7 +231,7 @@ func draw(ui) -> void:
 			var active: bool = page==i or ui.hot==id
 			var target := 1.0 if active else 0.0
 			hover[i] = target if SettingsManager.reduced_motion else lerpf(hover[i],target,1-exp(-dt*11))
-			var appear := 1.0 if SettingsManager.reduced_motion else smoothstep(0,0.48,ui.age-i*0.032)
+			var appear := 1.0 if SettingsManager.reduced_motion else smoothstep(0,0.81,t-since-i*0.044)
 			var zoom: float = ZOOM[i]*(0.93+0.07*appear)+0.043*hover[i]
 			var drift := 0.0 if SettingsManager.reduced_motion else sin(t*(0.86+i*0.089)+i*1.72)*8
 			art(i).draw(ui,v+Vector2(drift*0.42,drift-12+12*(1-appear)),zoom,t,active,daylight)
@@ -247,7 +250,7 @@ func draw(ui) -> void:
 	var x := left+328
 	var w := right-x
 	var mid := 260.0-high*0.27
-	var lift := 0.0 if SettingsManager.reduced_motion else 18*(1-smoothstep(0,0.4,t-since))
+	var lift := 0.0 if SettingsManager.reduced_motion else 18*(1-smoothstep(0,0.74,t-since))
 	art(page).draw(ui,Vector2(left+142,mid-8+lift+sin(t*1.28)*7),0.94,t,true,daylight)
 	Ink.center(ui,Vector2(left+145,mid+137),"%02d / 18    ·    "%counts[page]+Ui.Lang.text("刻印")+"  %02d"%marks[page],19,Ink.PAPER,true,307)
 	for row in 3:

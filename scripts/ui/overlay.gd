@@ -291,11 +291,23 @@ func back() -> void:
 func register(rect: Rect2, action: String) -> void:
 	widgets[action] = rect
 
-func over(at: Vector2) -> String:
+func over(at: Vector2, finger := false) -> String:
+	# Exact targets always win. Expand into empty gutters only, including on
+	# cutout screens where the canvas is scaled and shifted inside safe bounds.
+	var closest := ""
+	var distance := 14.0
+	var allow_margin := finger and screen not in ["play","layout"]
 	for action in widgets:
-		if widgets[action].has_point(at):
+		var rect: Rect2 = widgets[action]
+		if rect.has_point(at):
 			return action
-	return ""
+		if allow_margin:
+			var d := at.distance_to(at.clamp(rect.position,rect.end))
+			if d<distance:
+				closest = action
+				distance = d
+	if closest!="": return closest
+	return "sky_surface" if screen=="gallery" else ""
 
 func trigger(action: String, step := 1) -> void:
 	if screen in ["travel","atlas"]:
@@ -360,7 +372,11 @@ func trigger(action: String, step := 1) -> void:
 		"sky_prev","sky_next": gallery.turn(1 if action=="sky_next" else -1)
 		"sky_light": gallery.daylight()
 		"sky_freeze": gallery.frozen = not gallery.frozen
-		"sky_clean": gallery.clean = not gallery.clean
+		"sky_clean","sky_surface":
+			gallery.clean = not gallery.clean
+			widgets.clear()
+			held.clear()
+			queue_redraw()
 		"archive": game.chapter.menu()
 		"start": game.play()
 		"assist": open("assist")
@@ -524,7 +540,7 @@ func pointer(at: Vector2, dragged := false) -> void:
 		aim(index)
 
 func ease_in() -> float:
-	return 1.0 if SettingsManager.reduced_motion else smoothstep(0.0,0.26,moved)
+	return 1.0 if SettingsManager.reduced_motion else smoothstep(0.0,0.42,moved)
 
 func joystick(e: InputEventJoypadMotion) -> void:
 	if e.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y,JOY_AXIS_TRIGGER_RIGHT]:
@@ -638,7 +654,7 @@ func _input(e: InputEvent) -> void:
 				guide.turn(1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 			return
 		pad = false
-		var action := over(point)
+		var action := over(point,e is InputEventScreenTouch)
 		if e.pressed and screen=="title" and not action and opening.play_at(point,game.settings.option("note_volume")):
 			held.erase(id)
 			return
@@ -679,7 +695,15 @@ func _input(e: InputEvent) -> void:
 				if not e.canceled and screen=="book" and guide.swipe(point-origin):
 					held.erase(id)
 					return
-			if held.get(id,"") == action and action != "" and not e.canceled:
+			var pressed: String = held.get(id,"")
+			if e is InputEventScreenTouch and screen not in ["play","layout"] and action in ["","sky_surface"] and widgets.has(pressed):
+				var target: Rect2 = widgets[pressed]
+				if target.grow(19).has_point(point): action = pressed
+			if pressed == action and action != "" and not e.canceled:
+				if action=="sky_surface":
+					held.erase(id)
+					trigger(action)
+					return
 				var rect: Rect2 = widgets[action]
 				var split := 0.705
 				if screen=="settings":
@@ -1110,7 +1134,7 @@ func chip(r: Rect2, name_text: String, action: String, selected := false) -> voi
 	var visible_rect := r
 	if not SettingsManager.reduced_motion:
 		var delay := clampf(r.position.y/720.0,0,1)*0.09
-		var enter := 1.0-smoothstep(delay,delay+0.3,age)
+		var enter := 1.0-smoothstep(delay,delay+0.68,age)
 		visible_rect.position.y += 9.0*enter
 		if selected and not down:
 			visible_rect.position.y -= 4.0*ease_in()
@@ -1279,7 +1303,7 @@ func pause_panel() -> void:
 		var r := hit
 		var active := focus==i
 		if not SettingsManager.reduced_motion:
-			r.position.x -= 24*(1-smoothstep(0,0.32,age-i*0.024))
+			r.position.x -= 24*(1-smoothstep(0,0.72,age-i*0.038))
 			if active: r.position.x += 7*ease_in()
 		var ink := DARK if active else (Ink.MUTED if key=="title" else PAPER)
 		if active or hot==key or i==0:
