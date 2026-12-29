@@ -26,6 +26,7 @@ func face(a: Vector2,b: Vector2,c: Vector2,d: Vector2,color: Color) -> void:
 
 func _init(id: int, faded: bool) -> void:
 	style = id
+	cut_sky()
 	dye = Color(COLORS[id]) if not faded else Color(COLORS[id]).lerp(Color("737e8c"),0.62)
 	var paper := CREAM if not faded else Color("91999f")
 	ivory = paper
@@ -139,27 +140,126 @@ func _init(id: int, faded: bool) -> void:
 	tri(ridge,right,Vector2(54,19),paper.darkened(0.12))
 	tri(ridge,Vector2(-49,29),Vector2(-89,11),dye.darkened(0.14))
 
-func draw(ui, at: Vector2, zoom: float, t: float, selected: bool) -> void:
+const ORBITS := [Vector2(64,-65),Vector2(-92,-84),Vector2(0,-69),Vector2(90,-81),Vector2(-84,-89),Vector2(76,-80)]
+const RADII := [47,35,49,41,40,39]
+
+var disc := PackedVector2Array()
+var rim := PackedVector2Array()
+var disc_uv := PackedVector2Array()
+var rim_uv := PackedVector2Array()
+var disc_faces := PackedInt32Array()
+var rim_faces := PackedInt32Array()
+
+# Reuse the paper cuts. Only the transform and ink change with the clock.
+func cut_sky() -> void:
+	for i in 48:
+		disc.append(Vector2.from_angle(TAU*i/48))
+		disc_uv.append(Vector2.ONE*0.5+disc[i]*0.48)
+	disc_faces = Geometry2D.triangulate_polygon(disc)
+	if style not in [0,3,4]: return
+	for i in 33:
+		rim.append(Vector2.from_angle(PI*(0.5+i/32.0)))
+	for i in range(31,0,-1):
+		var f := i*PI/32
+		rim.append(Vector2(-sin(f)*0.54,cos(f)))
+	for p in rim: rim_uv.append(Vector2.ONE*0.5+p*0.48)
+	rim_faces = Geometry2D.triangulate_polygon(rim)
+
+func stamp(ui,center: Vector2,radius: float,angle: float,ink: Color,cut: bool) -> void:
+	var xform := Transform2D(angle,Vector2.ONE*radius,0,center)
+	var outline := xform*(rim if cut else disc)
+	var faces := rim_faces if cut else disc_faces
+	var rid: RID = ui.get_canvas_item()
+	RenderingServer.canvas_item_add_triangle_array(rid,faces,outline,PackedColorArray([ink]))
+	var grain := PackedColorArray([Color(Color.WHITE,0.18*ink.a)])
+	RenderingServer.canvas_item_add_triangle_array(rid,faces,outline,grain,rim_uv if cut else disc_uv,PackedInt32Array(),PackedFloat32Array(),STOCK.get_rid())
+
+func sky(ui, t: float, day: float) -> void:
+	var center: Vector2 = ORBITS[style]+Vector2(5*sin(t*0.25+style),3*cos(t*0.31+style))
+	var radius: float = RADII[style]
+	var crescent := style in [0,3,4]
+	var opacity := day if crescent else 1.0
+	var warm := dye.lerp(Color("ffca63"),0.29)
+	var cold := dye.lerp(Color("d3e7ff"),0.64)
+	var color := cold.lerp(warm,day)
+	var phase := t*0.17+style
+	ui.draw_circle(center,radius+8,Color(color,0.07),true,-1,true)
+	if opacity>0: stamp(ui,center,radius,0,Color(color,opacity),false)
+	var a := center+Vector2.from_angle(-1.93)*radius
+	var b := center+Vector2.from_angle(0.14)*radius
+	var c := center+Vector2.from_angle(2.88)*radius
+	ui.draw_colored_polygon([a,b,c],Color(ivory,0.25*opacity))
+	ui.draw_colored_polygon([c,b,center+Vector2(0,radius)],Color(DARK,0.18*opacity))
+	if day>0:
+		var light := Color(ivory,day)
+		match style:
+			0: # press roller
+				for i in 6:
+					var ray := Vector2.from_angle(t*0.41+i*PI/3)
+					ui.draw_line(center+ray*10,center+ray*43,light,4,true)
+			1: # pleated fan
+				for i in 12:
+					var ray := Vector2.from_angle(i*TAU/12+phase)
+					ui.draw_colored_polygon([center+ray*29,center+ray*35+ray.orthogonal()*6,center+ray*48],light)
+			2: # partial eclipse
+				ui.draw_circle(center+Vector2(10*sin(t*0.53),-7),39,Color(DARK,day),true,-1,true)
+				ui.draw_arc(center,55,phase,phase+4.7,44,light,1.6,true)
+			3: # loose leaves
+				for i in 3:
+					var ray := Vector2.from_angle(phase+i*TAU/3)
+					ui.draw_colored_polygon([center+ray*31,center+ray*50,center+ray.rotated(0.57)*44],light)
+			4: # low tide
+				for i in 5:
+					var y := i*7.0+3
+					var span := sqrt(radius*radius-y*y)
+					ui.draw_line(center+Vector2(-span,y),center+Vector2(span,y),Color(DARK,day*0.81),2+i*0.6,true)
+			5:
+				for i in 8:
+					var ray := Vector2.from_angle(i*PI/4-phase)
+					ui.draw_colored_polygon([center+ray*22,center+ray*48,center+ray*32+ray.orthogonal()*7],light)
+	if day<1:
+		var moon := Color(cold,1-day)
+		var shade := Color(Color("191f2b"),1-day)
+		match style:
+			0,3,4:
+				# A cut-out moon leaves the grain and drifting sky visible through it.
+				var angle: float = [-0.46,0,0,PI+0.38,-1.31][style]
+				stamp(ui,center,radius,angle+0.09*sin(phase),moon,true)
+				if style==3:
+					var star := center+Vector2(-6,-6+3*cos(phase*4))
+					ui.draw_colored_polygon([star+Vector2(0,-12),star+Vector2(5,0),star+Vector2(0,12),star+Vector2(-5,0)],moon)
+				if style==4:
+					for i in 3:
+						var p := center+Vector2(-38+6*sin(t+i),radius+6+i*5)
+						ui.draw_line(p,p+Vector2(57-i*12,0),moon,2,true)
+			1:
+				for i in 4:
+					var x := -23+i*14.0
+					var h := sqrt(radius*radius-x*x)
+					ui.draw_line(center+Vector2(x,-h),center+Vector2(x,h),shade,3,true)
+			2:
+				for i in 2:
+					var angle := phase+i*PI
+					ui.draw_arc(center,56,angle,angle+2.45,26,moon,1.5,true)
+					ui.draw_circle(center+Vector2.from_angle(angle)*56,4,moon)
+			5:
+				ui.draw_circle(center,radius-9,shade,true,-1,true)
+				for i in 4:
+					var ray := Vector2.from_angle(phase+i*PI/2)
+					ui.draw_colored_polygon([center+ray.orthogonal()*6,center+ray*25,center-ray.orthogonal()*6],moon)
+
+func draw(ui, at: Vector2, zoom: float, t: float, selected: bool, day: float) -> void:
 	ui.draw_set_transform(at,0,Vector2.ONE*zoom)
-	if style==2:
-		var sun := Vector2(0,-68)
-		ui.draw_circle(sun,52,dye,true,-1,true)
-		ui.draw_circle(sun+Vector2(12*sin(t*0.61),-7),44,DARK,true,-1,true)
-		ui.draw_arc(sun,60,t*0.35,t*0.35+4.7,50,ivory,1.4,true)
-	elif style==4:
+	sky(ui,t,day)
+	if style==4:
 		var beam := Vector2(42,-87)
 		var reach := Vector2(113*cos(t*0.84),-6)
 		if absf(reach.x)>1:
 			ui.draw_polygon([beam,beam+reach-Vector2(0,22),beam+reach+Vector2(0,24)],[Color(ivory,0.78),Color(ivory,0.02),Color(ivory,0.02)])
-	elif style==0:
-		ui.draw_circle(Vector2(59,-56),52,dye,true,-1,true)
-		for i in 6:
-			var a := Vector2.RIGHT.rotated(t*0.46+i*PI/3)
-			ui.draw_line(Vector2(59,-56)+a*12,Vector2(59,-56)+a*47,ivory,5,true)
 	if selected:
 		for j in 2:
 			var a := t*0.25+PI*j
-			ui.draw_arc(Vector2.ZERO,131,a,a+1.9,50,Color(dye,0.48),1.4,true)
+			ui.draw_arc(Vector2.ZERO,113,a,a+1.9,50,Color(dye,0.48),1.4,true)
 	var rid: RID = ui.get_canvas_item()
 	RenderingServer.canvas_item_add_triangle_array(rid,indices,vertices,colors)
 	RenderingServer.canvas_item_add_triangle_array(rid,indices,vertices,PackedColorArray([Color(Color.WHITE,0.17)]),coords,PackedInt32Array(),PackedFloat32Array(),STOCK.get_rid())
@@ -191,12 +291,57 @@ func draw(ui, at: Vector2, zoom: float, t: float, selected: bool) -> void:
 	ui.draw_set_transform(Vector2.ZERO)
 
 static func link(ui,rect: Rect2,text: String,action: String,accent := Ink.PAPER,on := false) -> void:
-	var focus: bool = on or ui.hot==action or ui.held.values().has(action)
-	var color := accent if focus else Ink.MUTED
-	if focus:
-		var a := rect.position
-		var b := rect.end
-		ui.draw_colored_polygon(PackedVector2Array([a,Vector2(b.x,a.y),b-Vector2(15,0),Vector2(a.x,b.y)]),Color(accent,0.12))
-		ui.draw_line(Vector2(a.x,b.y),b-Vector2(15,0),accent,3)
-	Ink.center(ui,rect.get_center(),text,21,color,true,rect.size.x-14)
+	# The backing sheet and hit target stay put as the folded leaf lifts.
+	var pressed: bool = ui.held.values().has(action)
+	var hover: bool = ui.hot==action
+	var lit := on or hover or pressed
+	var motion := not SettingsManager.reduced_motion
+	var lift := 0.0 if not motion else (3.0 if pressed else (-3.0 if hover else 0.0))
+	var paper := CREAM.lerp(accent,0.32) if lit else Color("303947")
+	if pressed: paper = accent.lerp(CREAM,0.21)
+	var edge := accent.darkened(0.25 if lit else 0.55)
+	var base := rect.position+Vector2(5,5)
+	var w := rect.size.x-11
+	var h := rect.size.y-13
+	var fold := 18.0+(4.0 if hover else 0.0)
+	var tip := Vector2(w-fold,0)
+	var corner := Vector2(w,fold)
+	var knee := Vector2(w-fold,fold)
+	var bottom := Vector2(w,h)
+	var foot := Vector2(0,h)
+	var shape := PackedVector2Array([Vector2.ZERO,tip,corner,bottom,foot])
+	ui.draw_set_transform(base+Vector2(3,7))
+	ui.draw_colored_polygon(shape,Color("060910c4"))
+	ui.draw_set_transform(base+Vector2(-2,4))
+	ui.draw_colored_polygon([Vector2(0,2),tip,corner,bottom+Vector2(2,-2),foot+Vector2(0,2)],edge)
+	ui.draw_set_transform(base+Vector2(0,lift))
+	ui.draw_colored_polygon(shape,paper)
+	ui.draw_colored_polygon([Vector2.ZERO,Vector2(w*0.56,0),Vector2(w*0.27,h),foot],Color(CREAM,0.13 if lit else 0.055))
+	ui.draw_colored_polygon([Vector2(w*0.58,h),corner,bottom],Color(DARK,0.085))
+	ui.draw_line(Vector2.ZERO,tip,Color(CREAM,0.6),1.2,true)
+	ui.draw_line(foot,bottom,Color(DARK,0.38),1.3,true)
+	# Cast shadow, exposed verso and a narrow ridge on the dog-ear.
+	ui.draw_colored_polygon([tip,corner,knee+Vector2(-5,5)],Color(DARK,0.42))
+	ui.draw_colored_polygon([tip,corner,knee],edge)
+	ui.draw_colored_polygon([tip,corner,knee+Vector2(2,-2)],accent)
+	ui.draw_line(tip,corner,CREAM,1.1,true)
+	var uv := PackedVector2Array()
+	for pt in shape: uv.append((pt+Vector2(9,47))/384.0)
+	ui.draw_colored_polygon(shape,Color(Color.WHITE,0.21 if lit else 0.145),uv,STOCK)
+	# Directional folds are mirrored so paired navigation reads at a glance.
+	var prev := action in ["previous","sky_prev","travel_prev"]
+	var next := action in ["following","sky_next","travel_next"]
+	var offset := 0.0
+	if prev or next:
+		var dir := -1.0 if prev else 1.0
+		var x := 17.0 if prev else w-17.0
+		var arrow := Vector2(x,h*0.53)
+		var tip_at := arrow+Vector2(dir*6,0)
+		var tail := arrow-Vector2(dir*4,0)
+		var ink := DARK if lit else accent
+		ui.draw_colored_polygon([tip_at,tail+Vector2(0,-10),tail],ink)
+		ui.draw_colored_polygon([tip_at,tail+Vector2(0,10),tail],ink.lerp(paper,0.42))
+		offset = -dir*9
+	ui.draw_set_transform(Vector2.ZERO)
+	Ink.center(ui,rect.get_center()+Vector2(offset-1,lift-1),text,21,DARK if lit else Ink.PAPER,true,w-(36 if prev or next else 18))
 	ui.register(rect,action)

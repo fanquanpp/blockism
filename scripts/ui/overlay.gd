@@ -1139,7 +1139,10 @@ func paper_header(name_text: String, english: String) -> void:
 	draw_rect(Rect2(63-rail_extra,46,7,56),PrintArt.RED)
 	Ink.text(self,Vector2(86-rail_extra,80),name_text,36,PAPER,true,215 if screen=="book" else 410)
 	Ink.text(self,Vector2(88-rail_extra,107),english,14,Ink.MUTED)
-	chip(Rect2(1053,41,154,65),"返回","back")
+	if screen in ["book","atlas","travel"]:
+		preload("res://scripts/art/paper_city.gd").link(self,Rect2(1053,41,154,65),"返回","back")
+	else:
+		chip(Rect2(1053,41,154,65),"返回","back")
 	draw_line(Vector2(63-rail_extra,127),Vector2(1207,127),Color(PAPER,0.2))
 
 func divider() -> void:

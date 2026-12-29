@@ -1,9 +1,10 @@
 extends RefCounted
 ## The atlas and fast travel share one selection and use journey ranks, never scene order.
+const Clock = preload("res://scripts/art/daylight.gd")
 const City = preload("res://scripts/art/paper_city.gd")
 const Well = preload("res://scripts/world/wells.gd")
 const Print = preload("res://scripts/art/story_print.gd")
-const POINTS := [Vector2(190,244),Vector2(598,203),Vector2(957,218),Vector2(344,498),Vector2(697,467),Vector2(1084,486)]
+const POINTS := [Vector2(190,244),Vector2(598,203),Vector2(957,232),Vector2(344,498),Vector2(697,467),Vector2(1084,486)]
 const ZOOM := [0.81,0.91,0.82,0.90,0.75,0.87]
 const COUNT := 18
 var source := "pause"
@@ -19,6 +20,9 @@ var marks := PackedInt32Array()
 var since := 0.0
 var hover := PackedFloat32Array([0,0,0,0,0,0])
 var last_frame := 0.0
+var sky_refresh := 0
+var daylight := 0.0
+var sky_mode := -1
 
 func allowed(g: Main) -> bool:
 	return g.running and not g.chapter.active and not g.duet.active and not g.expedition.active and not g.wells.inside
@@ -185,6 +189,11 @@ func draw(ui) -> void:
 		ui.game.well_art.atlas(ui)
 		return
 	var t: float = ui.elapsed if not SettingsManager.reduced_motion else 0.0
+	var now := Time.get_ticks_msec()
+	if now>=sky_refresh or sky_mode!=Clock.mode():
+		sky_mode = Clock.mode()
+		daylight = Clock.light(Clock.local_hour())
+		sky_refresh = now+10000
 	var extra := clampf((ui.bounds.size.x/ui.scale.x-1280)*0.5,-20,172)
 	var high := clampf((ui.bounds.size.y/ui.scale.y-720)*0.5,-12,96)
 	var left := 54-extra
@@ -222,7 +231,7 @@ func draw(ui) -> void:
 			var appear := 1.0 if SettingsManager.reduced_motion else smoothstep(0,0.48,ui.age-i*0.032)
 			var zoom: float = ZOOM[i]*(0.93+0.07*appear)+0.043*hover[i]
 			var drift := 0.0 if SettingsManager.reduced_motion else sin(t*(0.86+i*0.089)+i*1.72)*8
-			art(i).draw(ui,v+Vector2(drift*0.42,drift-12+12*(1-appear)),zoom,t,active)
+			art(i).draw(ui,v+Vector2(drift*0.42,drift-12+12*(1-appear)),zoom,t,active,daylight)
 			var color := Color(City.COLORS[i]).lightened(0.32) if counts[i]>0 else Ink.MUTED
 			var tag := v+Vector2(0,111)
 			Ink.center(ui,tag,"%02d  "%(i+1)+Ui.Lang.text(City.NAMES[i])+"   %02d/18"%counts[i],20,color if active else Ink.PAPER,true,294)
@@ -239,7 +248,7 @@ func draw(ui) -> void:
 	var w := right-x
 	var mid := 260.0-high*0.27
 	var lift := 0.0 if SettingsManager.reduced_motion else 18*(1-smoothstep(0,0.4,t-since))
-	art(page).draw(ui,Vector2(left+142,mid-8+lift+sin(t*1.28)*7),0.94,t,true)
+	art(page).draw(ui,Vector2(left+142,mid-8+lift+sin(t*1.28)*7),0.94,t,true,daylight)
 	Ink.center(ui,Vector2(left+145,mid+137),"%02d / 18    ·    "%counts[page]+Ui.Lang.text("刻印")+"  %02d"%marks[page],19,Ink.PAPER,true,307)
 	for row in 3:
 		var y := mid+(row-1)*(95+high*0.25)

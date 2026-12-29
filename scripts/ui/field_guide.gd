@@ -296,7 +296,12 @@ func draw(g) -> void:
 		footer = g.controller.legend(g,"方向键翻页    ·    LB / RB 切换类别    ·    A 控制图解") if g.game.settings.option("pad_hints") else ""
 	if tab==2:
 		City.link(g,Rect2(61,622,222,65),"纸城地图","memory_map",Ink.MINT,true)
-		Ink.text(g,Vector2(305,662),City.NAMES[page/18],20,Ink.PAPER,true,327)
+		var city := page/18
+		var tint := Color(City.COLORS[city]).lightened(0.27)
+		var at := Vector2(322,655)
+		g.draw_colored_polygon([at+Vector2(-11,0),at+Vector2(0,-10),at+Vector2(11,0),at+Vector2(0,10)],tint)
+		g.draw_colored_polygon([at+Vector2(-11,0),at+Vector2(0,10),at+Vector2(11,0)],tint.darkened(0.4))
+		Ink.text(g,Vector2(347,662),City.NAMES[city],20,tint,true,285)
 	else:
 		Ink.text(g,Vector2(66,662),footer,18,Ink.MUTED,false,608)
 	Ink.center(g,Vector2(949,655),"%02d  /  %02d" % [page+1,count()],21)

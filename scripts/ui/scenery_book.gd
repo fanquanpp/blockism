@@ -57,7 +57,13 @@ func controls(ui) -> void:
 		var left := 640-minf(size.x*0.5-56,760)
 		var right := 1280-left
 		var y := 360+size.y*0.5-104
-		ui.draw_rect(Rect2(left-90,y-15,right-left+180,140),Color(DARK,0.87))
+		var band := Rect2(left-90,y-16,right-left+180,140)
+		ui.draw_rect(band,Color(DARK,0.91))
+		preload("res://scripts/art/story_print.gd").grain(ui,band,0.075)
+		ui.draw_line(band.position,Vector2(band.end.x,y-16),Color(PAPER,0.27),1.5)
+		var tab := Vector2(right-834,y-16)
+		ui.draw_colored_polygon([tab,tab+Vector2(-50,126),tab+Vector2(4,126)],Color(Color.BLACK,0.22))
+		ui.draw_colored_polygon([tab,tab+Vector2(-28,126),tab+Vector2(-12,126)],Color(PAPER,0.08))
 		Ink.text(ui,Vector2(left,y+7),"%02d   /   %02d"%[ui.collection.available.find(current_act)+1,ui.collection.available.size()],15,Ink.MINT,true,145)
 		Ink.text(ui,Vector2(left,y+52),PrintArt.ACT[current_act],26,PAPER,true,right-left-837)
 		PaperCity.link(ui,Rect2(right-808,y,126,65),"上一幕","sky_prev")
