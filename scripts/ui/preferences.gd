@@ -3,7 +3,7 @@ extends RefCounted
 const NAMES := ["显示与画质","声音","操作手感","触屏布局","辅助功能","键盘映射"]
 const ICONS := ["floor","keys","speed","pad","eye","jump"]
 const GROUPS := [
-	["window_mode","resolution","quality","frames","vsync","ui_scale","cursor_size","cursor_hide","cursor_time"],
+	["window_mode","resolution","quality","frames","vsync","ui_scale","ui_margin","cursor_size","cursor_hide","cursor_time"],
 	["master","music","sfx","muted","idle_mute","note_volume","adaptive_mix"],
 	["deadzone","pad_layout","stick_nav","auto_hide","key_run","pad_run","pad_repeat","pad_hints","pad_symbols"],
 	["touch","lefty","fixed","touch_sprint","size","alpha","layout"],
@@ -18,7 +18,7 @@ const LABEL := {
 	"pad_layout":"手柄映射",
 	"cursor_size":"指针大小","cursor_hide":"自动隐藏指针","cursor_time":"指针停留时间",
 	"key_run":"键盘自动疾跑","pad_run":"手柄自动疾跑","pad_repeat":"长按连续浏览","pad_hints":"手柄按键提示","pad_symbols":"使用图形键标",
-	"window_mode":"窗口模式","resolution":"窗口分辨率","quality":"渲染品质","frames":"帧率上限","vsync":"垂直同步","ui_scale":"菜单缩放",
+	"window_mode":"窗口模式","resolution":"窗口分辨率","quality":"渲染品质","frames":"帧率上限","vsync":"垂直同步","ui_scale":"菜单缩放","ui_margin":"屏幕边距",
 	"master":"主音量","music":"音乐","sfx":"交互与环境音","muted":"静音","idle_mute":"切到后台时静音",
 	"deadzone":"手柄摇杆死区","swap_buttons":"互换手柄跳跃与能力","stick_nav":"左摇杆浏览菜单","auto_hide":"自动隐藏按键提示",
 	"touch":"用鼠标模拟触控","lefty":"左手操作","fixed":"固定摇杆","touch_sprint":"自动疾跑","size":"按键大小","alpha":"按键不透明度","layout":"编辑位置和大小",
@@ -28,7 +28,7 @@ const LABEL := {
 	"alt_left":"向左 · 备用","alt_right":"向右 · 备用","alt_jump":"跳跃 / 翻转 · 备用 1","alt_up":"跳跃 / 翻转 · 备用 2","alt_next":"下一个同伴 · 备用"
 }
 const NOTES := {
-	"note_volume":"点击主页上的七个几何体，弹出不同的音符。",
+	"note_volume":"轻触主页上的图形，听听它的声音。",
 	"adaptive_mix":"对白时让音乐轻一些，转场时保留前一幕的余音。",
 	"sky_mode":"自动跟随设备时间，也可以固定为白天或夜晚。",
 	"wheel_delay":"按住换人键超过这段时间后展开轮盘。",
@@ -45,6 +45,7 @@ const NOTES := {
 	"resolution":"调整后进入窗口模式，过大的窗口会按屏幕等比缩小。",
 	"quality":"省电降低渲染负担，精细增强边缘抗锯齿与纸面细节。",
 	"frames":"固定物理步长。实际帧率还受设备性能与屏幕刷新率限制。",
+	"ui_margin":"从安全区四边向内收，松手后应用。0% 恢复默认边距。",
 	"ui_scale":"调整菜单、图鉴和井道图的大小。局内按键可在触控设置中单独调整。",
 	"vsync":"画面出现撕裂时建议开启，关闭可以减少部分设备的输入延迟。",
 	"master":"同时控制配乐、机关、纸张与环境声音。","music":"调整配乐音量。","sfx":"包括跳跃、同伴、机关与城市里的声音。",
@@ -69,6 +70,27 @@ var key_page := 0
 const KEY_TABS := ["角色","换人","备用","同行","快捷工具","P2"]
 var warning := ""
 var confirm := 0.0
+var repair_until := 0
+var repair_message := ""
+
+func repair(g,action: String) -> void:
+	var s: SettingsManager = g.game.settings
+	if not s.preferences_failed: return
+	var view = g.expedition.workshop.View
+	var failure: String = view.local("操作失败，原件已保留。","Failed. Originals kept.","失敗。原本を保持しました。")
+	if action=="backup_preferences":
+		repair_until = 0
+		repair_message = view.local("已备份共享设置。","Settings backed up.","設定を保存しました。") if s.backup_preferences() else failure
+		if s.preferences_backup and not OS.has_feature("mobile") and DisplayServer.get_name()!="headless":
+			OS.shell_show_in_file_manager(ProjectSettings.globalize_path(s.preferences_backup))
+	elif repair_until<=Time.get_ticks_msec():
+		repair_until = Time.get_ticks_msec()+5000
+		repair_message = ""
+	else:
+		repair_until = 0
+		repair_message = view.local("设置已重建，原件已备份。","Settings rebuilt. Originals saved.","設定を再作成。原本は保存済み。") if s.rebuild_preferences() else failure
+		g.focus = 0
+	g.queue_redraw()
 var slider := ""
 var finger := -100
 var previous := 0.0
@@ -279,7 +301,7 @@ func draw(g) -> void:
 	var s: SettingsManager = g.game.settings
 	var color: Color = PALETTE[group]
 	var list := actions()
-	g.paper_header("游戏设置","P R E F E R E N C E S")
+	g.paper_header("游戏设置","PREFERENCES")
 	var shortcut := "LB / RB  分类    方向键  调整    Y  恢复" if g.pad else "Q / E  分类     ← / →  调整     R  恢复"
 	if group==5:
 		for i in KEY_TABS.size()-int(OS.has_feature("mobile")):
@@ -289,26 +311,28 @@ func draw(g) -> void:
 			Ink.text(g,Vector2(536,82),g.controller.legend(g,shortcut) if g.pad else shortcut,18,Ink.MUTED,false,494)
 	if OS.has_feature("pc") and group==0 and DisplayServer.get_name()!="headless":
 		var window := DisplayServer.window_get_size()
-		Ink.text(g,Vector2(65-g.rail_extra,64+count()*68+112),"当前窗口    %d × %d"%[window.x,window.y],16,Ink.MUTED)
+		Ink.text(g,Vector2(66-g.rail_extra,593),"当前窗口    %d × %d"%[window.x,window.y],16,Ink.MUTED)
 	for i in count():
-		var r := Rect2(63-g.rail_extra,151+i*68,274+g.rail_extra,56)
+		var r := Rect2(63-g.rail_extra,145+i*60,274+g.rail_extra,55)
 		var action := "group"+str(i)
 		var selected := i==group
 		var tint: Color = PALETTE[i]
 		var text := DARK if selected else PAPER
-		g.facet(r,tint if selected else (Color("364052") if g.hot==action else Color("252b37")),selected)
+		g.facet(r,tint if selected else (Color("364052") if g.hot==action else Color("1c222e")),selected)
 		Ink.stamp(g,ICONS[i],r.position+Vector2(32,29),27,tint if not selected else DARK)
 		Ink.text(g,r.position+Vector2(64,36),NAMES[i],21,text,true,152+g.rail_extra)
 		Ink.text(g,r.position+Vector2(227+g.rail_extra,36),"0"+str(i+1),16,Color(text,0.72))
 		g.register(r,action)
+	var credits_on: bool = g.focus==g.actions().size()-1
+	g.chip(Rect2(63-g.rail_extra,510,274+g.rail_extra,62),"制作与致谢","credits",credits_on)
 	g.draw_line(Vector2(366,155),Vector2(366,578),Color(color,0.32))
 	var index := clampi(g.focus,0,list.size()-1)
 	var spacing := minf(74,440.0/list.size())
 	for i in list.size():
 		var r := Rect2(396,151+i*spacing,812,spacing-8)
 		var key: String = list[i]
-		var active := index==i
-		var tone := Color("343e4c") if active else Color("202631")
+		var active: bool = g.focus==i
+		var tone := Color("303a48") if active else Color("141a25")
 		if g.held.values().has(key) or slider==key:
 			tone = Color("47546a")
 		g.facet(r,tone,active)
@@ -316,7 +340,7 @@ func draw(g) -> void:
 		var x := r.position.x
 		if active:
 			g.draw_rect(Rect2(x,r.position.y,5,r.size.y),color)
-		Ink.text(g,Vector2(x+24,mid+8),action_name(key),22,PAPER,active,TRACK_X-x-42 if key in SettingsManager.RANGES else 490)
+		Ink.text(g,Vector2(x+24,mid+8),action_name(key),22,PAPER,active,TRACK_X-x-42 if key in SettingsManager.RANGES else 490.0)
 		var value := label(s,key)
 		var total := stop_count(key)
 		var current := stop_index(s,key) if total else -1
@@ -327,13 +351,7 @@ func draw(g) -> void:
 		if key in SettingsManager.RANGES:
 			var ra: Array = SettingsManager.RANGES[key]
 			var p: float = inverse_lerp(ra[0],ra[1],s.option(key))
-			g.draw_rect(Rect2(TRACK_X,mid-2,TRACK_LEN,4),DARK)
-			g.draw_rect(Rect2(TRACK_X,mid-2,TRACK_LEN*p,4),color)
-			g.draw_rect(Rect2(TRACK_X-5+TRACK_LEN*p,mid-10,9,20),PAPER)
-			for j in total:
-				var tick := roundf(TRACK_X+TRACK_LEN*j/(total-1))
-				var h := 6 if j==current else 3
-				g.draw_rect(Rect2(tick-1,roundf(mid+12),2,h),ink if j==current else Color(Ink.MUTED,0.6))
+			preload("res://scripts/ui/fold_meter.gd").draw(g,Vector2(TRACK_X,mid),TRACK_LEN,p,color,PAPER,1.0,total,slider==key)
 			if current==0:
 				previous_color = Color(Ink.MUTED,0.3)
 			if current==total-1:
@@ -349,9 +367,19 @@ func draw(g) -> void:
 		g.register(r,key)
 	g.divider()
 	var note: String = NOTES.get(list[index],"← / → 翻页    确认后按新键    Esc 取消    R 恢复全部键位")
-	if list[index]=="window_mode":
+	if credits_on: note = "翻开末页，看看这座纸城的来历。"
+	elif list[index]=="window_mode":
 		note = note%s.binding("toggle_fullscreen")
-	Ink.text(g,Vector2(66-g.rail_extra,660),note,19,Ink.MUTED,false,876+g.rail_extra)
+	if s.preferences_failed:
+		var view = g.expedition.workshop.View
+		var pending := repair_until>Time.get_ticks_msec()
+		note = view.local("仅修复共享设置，旅程不变。","Journey progress is unaffected.","旅の記録は変わりません。")
+		if pending: note = view.local("保留原件，用当前设置重建。","Keep originals and use current settings.","原本を残し、現在の設定を使用。")
+		Ink.text(g,Vector2(66-g.rail_extra,660),repair_message if repair_message else note,19,Ink.GOLD,false,506+g.rail_extra)
+		g.chip(Rect2(586,624,174,62),view.local("备份设置","Back up","バックアップ"),"backup_preferences",g.focus==list.size())
+		g.chip(Rect2(770,624,188,62),view.local("确认重建","Confirm","確認") if pending else view.local("重建设置","Rebuild","再作成"),"repair_preferences",pending or g.focus==list.size()+1)
+	else:
+		Ink.text(g,Vector2(66-g.rail_extra,660),repair_message if repair_message else note,19,Ink.MUTED,false,876+g.rail_extra)
 	g.chip(Rect2(967,624,240,62),"确定恢复本组" if confirm>0 else "恢复本组默认","defaults",confirm>0)
 	if key_capture:
 		g.draw_rect(Rect2(-1000,-900,3400,2600),Color(DARK,0.86))

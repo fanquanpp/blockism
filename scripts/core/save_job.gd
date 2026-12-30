@@ -6,6 +6,7 @@ class SaveResult:
 	var slot: int
 	var revision := 0
 	var ok := false
+	var preferences_ok := true
 	var error := OK
 
 var file: String
@@ -43,6 +44,7 @@ static func write_preferences(profile_path: String, source: ConfigFile) -> bool:
 
 func write() -> void:
 	var started := Time.get_ticks_usec()
+	result = SaveResult.new()
 	var copy := ConfigFile.new()
 	result.path = file
 	result.slot = slot
@@ -53,9 +55,9 @@ func write() -> void:
 	elapsed_us = Time.get_ticks_usec()-started
 
 func persist(copy: ConfigFile) -> bool:
-	if not Save.Schema.valid(copy): return false
+	# A damaged or newer profile is read-only. Never let it veto the checkpoint.
 	if profile:
-		if not write_preferences(profile,copy): return false
+		result.preferences_ok = write_preferences(profile,copy)
 		for group in GLOBAL:
 			if copy.has_section(group): copy.erase_section(group)
 	if not copy.has_section("story"): copy.set_value("story","next",0)

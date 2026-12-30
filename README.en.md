@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.20** · Godot 4.8 · Windows x64 / Android ARM64
+[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.25** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[Discover Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**
 
@@ -12,31 +12,29 @@ Switch between six shapes, each with a personality and ability of its own. Help 
 
 Only by lending each other a hand can you go farther. What treasures or secrets await you at the end of the journey? Enjoy this world of Constructivism and folded paper!
 
-Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. Grey, the keeper of the pages, appears in the story and the Field Guide.
+In *Existence and Connection*, switch between six companions to open paths for one another. Meet Grey, the page keeper, in the story and the archive.
 
 **BLOCKISM** is a constructivist side-scrolling puzzle platformer about existence and connection, told through paper, geometry, colour and sound. The campaign is fully playable offline, with no accounts or in-app purchases. Keyboard, gamepad and landscape touch controls are supported. Play in Simplified Chinese, English or Japanese.
 
 ![A rooftop in the paper city](docs/images/roof.jpg)
 
-## New in 0.99.20
+## 0.99.25 · Impressions on paper
 
-Open Objectives in Loose Pages to track ten story objectives and three journey goals. Leaving a place for Grey is optional. Upgrading preserves unlocked reading material and credits objectives supported by the old save.
+Open the City Archive to browse four collections. Floating cities, character portraits, story prints and paired silhouettes each remember their own page. Swipe to turn a page in full screen and use Back to leave.
 
-Co-op now keeps movement input held while joining a room. Update both devices to the same version. Jump instructions work across touch, keyboard and controller.
+Explore nine tracks in the music gallery. Drag the playhead beneath the record to revisit a passage. The first launch follows the system language for Chinese, Japanese or English. You can change it in Settings.
 
-## New in 0.99.18
+![City Archive](docs/images/archive.jpg)
 
-The city now loads nearby streets on demand. Update both devices before joining a LAN session. Back up save files before trying the new build. Version 0.99.17 cannot read a save upgraded to schema 7.
+The pause menu now links to the workshop. Use matching versions for LAN play. Back up your journeys and shared `.preferences` file before upgrading. Older builds may be unable to read upgraded saves.
 
-On high-resolution phones, try Standard quality under display settings for smoother play. Include the shared `.preferences` file alongside the journey files when moving saves.
-
-## New in 0.99.17
+## Exploring the city
 
 In Field Guide → Scenery Gallery, choose an unlocked scene. Cycle Cover time, Sun style and Moon style independently. The preview shows the celestial body being edited. The title follows the selected cover time. These choices belong to the current save slot and leave gameplay lighting unchanged.
 
 Horizontal paper mist marks fading scenery. Vertical pleats mark a phasing zone. Mist covers the full height of the street. Move past either side to clear your view. Use high contrast to see beams through mist or reduced motion to freeze the drift.
 
-Play the seven shapes like an instrument on the cover. Each skyline follows the local clock. Select a fixed day or night in accessibility settings. Ten story folds now connect streets in the main journey. Continue from the start of an unfinished fold. Open Loose Pages on the cover to revisit the dialogue, play six memory puzzles and view the keepsake. Chapter One is available in Chinese, English and Japanese.
+Play the shapes like an instrument on the cover. Each skyline follows the local clock. Select a fixed day or night in accessibility settings. Ten story folds now connect streets in the main journey. Continue from the start of an unfinished fold. Open Loose Pages on the cover to revisit the dialogue, play six memory puzzles and view the keepsake. Chapter One is available in Chinese, English and Japanese.
 
 Use Contents to jump to a collected section. Swipe, scroll, press Q/E or Page Up/Down, or use the controller bumpers to turn pages. Pages and dialogue keep separate positions while the book is open. After the first story fold, open Paper puzzles to pick any of the six puzzles. Use A/D to step and F to act.
 

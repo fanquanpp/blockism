@@ -3,6 +3,23 @@ enum Type { NONE, JOURNEY, DUET, RELAY }
 enum Life { HOME, RUNNING, PAUSED }
 enum Place { STREET, SHAFT, PAGE }
 enum Mode { HOME, STREET, SHAFT, CHAPTER, DUET, RELAY }
+# The numeric index is only meaningful inside its current owner.
+var room_key := ""
+var journey: bool:
+	get: return running and session_type==Type.JOURNEY
+var street: bool:
+	get: return journey and location==Place.STREET
+
+func identify(g: Main) -> String:
+	var xp := g.expedition
+	if xp.workshop.live:
+		return ("pair/" if g.duet.active else "skill/")+str(xp.workshop.row.id)
+	if g.duet.active: return "duet/"+str(g.duet.Protocol.ROOMS.data[g.duet.index].id).trim_prefix("duet.")
+	if xp.album.active: return "resonance/"+str(xp.album.BOOK.data[g.index].id)
+	if location==Place.PAGE: return "chapter/"+str(g.chapter.ROOMS.data[g.chapter.stage].id)
+	if location==Place.SHAFT: return "shaft/%d"%hub
+	return ("relay/" if xp.active else "journey/")+str(Main.INDEX.data[Main.STREET_IDS.data[g.index]].id)
+
 var session_type := Type.NONE
 var lifecycle := Life.HOME
 var location := Place.STREET
@@ -33,6 +50,7 @@ func begin_exit() -> void:
 	lifecycle = Life.HOME
 
 func home() -> void:
+	room_key = ""
 	session_type = Type.NONE
 	location = Place.STREET
 	hub = -1
@@ -110,6 +128,7 @@ func invalidate(g: Main) -> void:
 
 func reset_room(g: Main, room: CitySection) -> void:
 	invalidate(g)
+	room_key = identify(g)
 	g.captions.clear()
 	g.captions.factor = g.settings.option("reading")
 	g.crossed_seam = false

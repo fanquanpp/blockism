@@ -6,7 +6,7 @@ const APEX_MULT := 0.86
 const FALL_MULT := 1.24
 
 
-static func gravity_step(vel: Vector2, def: GeometryDef, gravity_dir: int,
+static func gravity_step(vel: Vector2, _def: GeometryDef, gravity_dir: int,
 		dt: float) -> Vector2:
 	var t := MovementTuning.I
 	var v := vel

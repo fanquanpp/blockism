@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <!-- wix build -arch x64 -d Version=0.99.13 -d Bin=... -d Icon=... tools/windows.wxs -->
+  <!-- wix build -arch x64 -d Version=0.99.25 -d Bin=... -d Icon=... tools/windows.wxs -->
   <Package Name="Blockism" Manufacturer="Blockism" Version="$(Version)"
            UpgradeCode="44F68184-FA34-41D2-AD4B-F599E3963998" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="A newer version of Blockism is installed." />

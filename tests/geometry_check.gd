@@ -61,6 +61,22 @@ func run() -> void:
 	for id in Geometries.PATHS.size():
 		var def := Geometries.get_def(id)
 		var model := def.model.get_aabb()
+		var mesh := def.model.surface_get_arrays(0)
+		var rear := 0
+		var side := 0
+		var front := 0
+		for j in mesh[Mesh.ARRAY_VERTEX].size():
+			var point: Vector3 = mesh[Mesh.ARRAY_VERTEX][j]
+			var normal: Vector3 = mesh[Mesh.ARRAY_NORMAL][j]
+			var fill: Vector2 = mesh[Mesh.ARRAY_TEX_UV][j]
+			if point.z<0 and normal.z< -0.99:
+				check(is_equal_approx(point.z,model.position.z) and fill==Vector2.ONE,def.slug+" flat rear")
+				rear+=1
+			elif point.z<0:
+				check(fill==Vector2.ONE,def.slug+" solid side")
+				side+=1
+			elif normal.z>0.99 and fill.y==0: front+=1
+		check(rear>0 and side>0 and front>0,def.slug+" face coverage")
 		check(Vector2(model.size.x,model.size.y).is_equal_approx(Vector2.ONE),def.slug+" model dimensions")
 		check(Vector2(model.position.x,model.position.y).is_equal_approx(Vector2(-0.5,-0.5)),def.slug+" pivot")
 	game.enter(0,false)

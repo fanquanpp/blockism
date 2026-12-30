@@ -1,7 +1,10 @@
 class_name FieldGuide
 extends RefCounted
 const Story = preload("res://scripts/journey/story.gd")
-const HEADINGS := ["同行者","机关与地形","沿途手记","背景图鉴","音乐图鉴"]
+const HEADINGS := ["同行者","机关与地形","沿途手记","背景图鉴","音乐图鉴","美术馆"]
+const Record = preload("res://scripts/art/record_press.gd")
+const Gallery = preload("res://scripts/ui/print_gallery.gd")
+var exhibition := Gallery.new()
 const CREW := [
 	["起跳后再跳一次，贴墙按住跳跃向上爬。轻点能力沿输入方向横冲，空中也能用，落地恢复。自动疾跑可在设置中调整。","站在黄的头顶再起跳，越过高墙。遇到火线时，从上方冲刺点火，让橙接力。"],
 	["按住跳跃落地会弹得更高。站稳后按住能力一秒进入待命，再按一次就能取消。","同伴在头顶起跳可达两倍高度。待命时，落到头顶就会触发三倍顶弹，随后黄会隐没三秒。"],
@@ -60,15 +63,110 @@ const City = preload("res://scripts/art/paper_city.gd")
 const Grey = preload("res://scripts/art/chapter_geometry.gd")
 const SWATCHES := ["f85439","ffcd47","5eaffd","c29afe","e8dbba","ff8c42","babdc7"]
 const ACTIONS := ["二段跳","顶弹","倒转","隐没","描边","摆荡"]
+# Horizontal moves through entries, vertical moves through visible commands.
+const COMMANDS := [
+	["diagram"],["diagram"],["diagram","memory_map"],
+	["gallery","apply_0","apply_1","apply_2","apply_3","apply_4","apply_5"],
+	["music_toggle","music_replay"],
+	["art_motion","art_variant","art_clean"]
+]
+var command_index := 0
 var tab := 0
 var page := 0
-var last := [0,0,0,0,0]
+var last := [0,0,0,0,0,0]
 var previous_index := -1
 var last_time := 0.0
 var play_time := 0.0
 var paused := false
-var changed_at := 0.0
 var previous_age := 0.0
+
+var diagram_paused := [false,false,false]
+var diagram_time := [0.0,0.0,0.0]
+# Stable track IDs survive changes to the order of the sleeves.
+var listening := {}
+# The viewer owns these overrides. They must never change the home cover.
+var panoramas := {}
+var sky_paused := false
+
+func remember_sky(index: int, hour: int, seconds: float, frozen: bool) -> void:
+	if index<0 or index>=PrintArt.ACT.size(): return
+	panoramas[index] = [hour,seconds]
+	sky_paused = frozen
+
+func bookmark_track(index: int, seconds: float, finished: bool) -> void:
+	if index<0 or index>=Record.TRACKS.size(): return
+	var key: String = Record.TRACKS[index]
+	var value := -1.0 if finished else seconds
+	if listening.get(key,0.0)==value: return
+	listening[key] = value
+	pending_save = 0.7
+
+var pending_save := 0.0
+var observed := Vector4i(-1,-1,-1,-1)
+var observed_pose := Vector2.ZERO
+
+func restore(cfg: ConfigFile) -> void:
+	for i in last.size():
+		tab = i
+		var n = cfg.get_value("archive","page_"+str(i),0)
+		last[i] = n if n is int and n>=0 and n<count() else 0
+	# Editions with soundscapes saved the last score separately.
+	var old_page = cfg.get_value("archive","page_4",0)
+	if old_page is int and old_page>=Record.TRACKS.size():
+		var previous = cfg.get_value("archive","side_0",0)
+		if previous is int and previous>=0 and previous<Record.TRACKS.size(): last[4] = previous
+	panoramas.clear()
+	var frozen = cfg.get_value("archive","sky_paused",false)
+	sky_paused = frozen is bool and frozen
+	for i in PrintArt.ACT.size():
+		var sky = cfg.get_value("archive","sky_"+str(i),[])
+		if not sky is Array or sky.size()!=2: continue
+		var hour: int = sky[0] if sky[0] is int and sky[0] in [-1,0,12] else -1
+		var seconds: float = sky[1] if sky[1] is float and is_finite(sky[1]) and sky[1]>=0 and sky[1]<1e8 else 0.0
+		panoramas[i] = [hour,seconds]
+	for i in diagram_time.size():
+		var hold = cfg.get_value("archive","hold_"+str(i),false)
+		var frame = cfg.get_value("archive","frame_"+str(i),0.0)
+		diagram_paused[i] = hold is bool and hold
+		diagram_time[i] = frame if frame is float and is_finite(frame) and frame>=0 and frame<4.3 else 0.0
+	listening.clear()
+	for key in Record.TRACKS:
+		var stamp = cfg.get_value("listening",key,0.0)
+		if stamp is float and is_finite(stamp) and (stamp==-1.0 or stamp>0 and stamp<86400):
+			listening[key] = stamp
+	exhibition.load_from(cfg,last[5])
+	var selected = cfg.get_value("archive","tab",0)
+	tab = selected if selected is int and selected>=0 and selected<last.size() else 0
+	page = last[tab]
+	if tab<3:
+		paused = diagram_paused[tab]
+		play_time = diagram_time[tab]
+	pending_save = 0
+	observed = view_key()
+	observed_pose = exhibition.rotation
+
+func write_view(cfg: ConfigFile) -> void:
+	pending_save = 0
+	last[tab] = page
+	cfg.set_value("archive","tab",tab)
+	for i in last.size(): cfg.set_value("archive","page_"+str(i),last[i])
+	for key in ["side_0","side_1"]:
+		if cfg.has_section_key("archive",key): cfg.erase_section_key("archive",key)
+	if tab<3:
+		diagram_paused[tab] = paused
+		diagram_time[tab] = play_time
+	for i in diagram_time.size():
+		cfg.set_value("archive","hold_"+str(i),diagram_paused[i])
+		cfg.set_value("archive","frame_"+str(i),diagram_time[i])
+	cfg.set_value("archive","sky_paused",sky_paused)
+	for i in panoramas: cfg.set_value("archive","sky_"+str(i),panoramas[i])
+	for key in listening: cfg.set_value("listening",key,listening[key])
+	exhibition.store(cfg)
+
+func open_series(index: int) -> void:
+	if index<0 or index>=Gallery.SERIES.size(): return
+	choose(5)
+	pick(exhibition.bookmarks[index])
 
 func route_page(key: String) -> void:
 	for i in ROUTES.size():
@@ -78,9 +176,10 @@ func route_page(key: String) -> void:
 			return
 
 func count() -> int:
-	return [Geometries.ALL.size()+1,PAGES.size(),Main.itinerary().size(),PrintArt.ACT.size(),Ambience.MOTIFS.size()][tab]
+	return [Geometries.ALL.size()+1,PAGES.size(),Main.itinerary().size(),PrintArt.ACT.size(),Record.TRACKS.size(),Gallery.START[-1]][tab]
 
 func toggle() -> void:
+	pending_save = 0.7
 	if SettingsManager.reduced_motion:
 		play_time = fposmod(play_time+0.75,4.3)
 		return
@@ -95,17 +194,29 @@ func swipe(delta: Vector2) -> bool:
 
 func choose(value: int) -> void:
 	if tab!=value and value>=0 and value<HEADINGS.size():
+		exhibition.clean = false
+		exhibition.release_drag()
+		command_index = 0
 		last[tab] = page
+		if tab<3:
+			diagram_paused[tab] = paused
+			diagram_time[tab] = play_time
 		tab = value
 		page = last[tab]
-		paused = false
+		if tab<3:
+			paused = diagram_paused[tab]
+			play_time = diagram_time[tab]
+		if tab==5: exhibition.select(page)
 
 func pick(value: int) -> void:
-	if value<0 or value>=count():
+	if value==page or value<0 or value>=count():
 		return
-	play_time = 2.53 if SettingsManager.reduced_motion else 0.0
-	paused = false
+	command_index = 0
 	page = value
+	if tab<3: play_time = 2.53 if SettingsManager.reduced_motion else 0.0
+	if tab==5:
+		exhibition.release_drag()
+		exhibition.select(page)
 
 func turn(delta: int) -> void:
 	pick(posmod(page+delta,count()))
@@ -115,20 +226,110 @@ func switch(delta: int) -> void:
 	choose(posmod(tab+delta,HEADINGS.size()))
 	Sfx.play("ui_page",-5)
 
-func discovered(g: Main, i: int) -> bool:
-	if tab==2 or g.settings.finished():
-		return true
-	if tab==0:
-		return i==6 or g.wells.met(i)
-	var key: String = PAGES[i][0]
-	if i>=ITEMS.size():
-		return key==g.wells.guide_key() or (g.wells.inside and key!="skylight") or g.settings.cfg.has_section_key("learned",key)
-	return g.overlay.collection.known.has(key) or g.settings.cfg.has_section_key("learned",key) or (g.overlay.encounter.focus and g.overlay.encounter.focus.kind==key)
+func commands(ui) -> Array:
+	if tab==3 and page not in ui.collection.available: return ["gallery"]
+	if tab==4 and ui.music_book.ended: return ["music_toggle"]
+	if tab==5 and exhibition.clean: return ["art_clean"]
+	return COMMANDS[tab]
+
+func current(ui) -> String:
+	var list := commands(ui)
+	var n: int = ui.collection.action if tab==3 else command_index
+	return list[n] if n>=0 and n<list.size() else list[0]
+
+func draw_focus(ui) -> void:
+	if (ui.touch() and not ui.keyboard_menu) or ui.pad or (tab==5 and exhibition.clean): return
+	Ink.text(ui,Vector2(297,29),"Q / E 换栏      A / D 翻页      W / S 选择操作      Enter 确认",15,Ink.MUTED,true,875)
+	var id := current(ui)
+	if not ui.widgets.has(id): return
+	var r: Rect2 = ui.widgets[id]
+	var at := r.position+Vector2(0,r.size.y/2)
+	ui.draw_colored_polygon([at+Vector2(-9,-9),at+Vector2(4,0),at+Vector2(-9,9)],Ink.GOLD)
+	ui.draw_colored_polygon([at+Vector2(-9,0),at+Vector2(4,0),at+Vector2(-9,9)],Ink.GOLD.darkened(0.32))
+
+func navigate(ui,key: int) -> void:
+	if tab==5 and exhibition.clean:
+		if key in [KEY_Q,KEY_E,KEY_PAGEUP,KEY_PAGEDOWN]:
+			turn(-1 if key in [KEY_Q,KEY_PAGEUP] else 1)
+			return
+		if key==KEY_G or (ui.pad and key==KEY_M):
+			ui.trigger("art_medium")
+			return
+		if ui.pad and key==KEY_R:
+			ui.trigger("art_motion")
+			return
+	if tab==5 and exhibition.clean and exhibition.rotating(page) and key in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
+		exhibition.rotate_by({KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT,KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN}[key]*24)
+		return
+	match key:
+		KEY_Q: switch(-1)
+		KEY_E,KEY_TAB: switch(1)
+		KEY_LEFT,KEY_A: turn(-1)
+		KEY_RIGHT,KEY_D: turn(1)
+		KEY_UP,KEY_W,KEY_DOWN,KEY_S:
+			var list := commands(ui)
+			var step := -1 if key in [KEY_UP,KEY_W] else 1
+			var slot := posmod(list.find(current(ui))+step,list.size())
+			if tab==3: ui.collection.action = slot
+			else: command_index = slot
+		KEY_SPACE,KEY_ENTER,KEY_KP_ENTER:
+			ui.trigger(current(ui))
+		KEY_F,KEY_Y:
+			match tab:
+				2: ui.trigger("memory_map")
+				3: ui.trigger("gallery")
+				5: ui.trigger("art_variant")
+		KEY_R:
+			if tab==4: ui.trigger("music_replay")
+			elif tab==5: ui.trigger("art_clean")
+			elif tab<=2:
+				play_time = 0
+				paused = false
+		KEY_H:
+			if tab==5: ui.trigger("art_clean")
+		KEY_P:
+			if tab==5: ui.trigger("art_motion")
+
+func view_key() -> Vector4i:
+	return Vector4i(tab,page,exhibition.variant_id,int(exhibition.stopped)+2*int(paused))
+
+func scrub(at: float, bar: Rect2) -> void:
+	play_time = clampf((at-bar.position.x-6.0)/(bar.size.x-12.0),0,1)*4.299
+	paused = true
+	pending_save = 0.7
+
+func tick(g,dt: float) -> void:
+	# Coalesce quick paging and dragging. A running clock never dirties a save.
+	var key := view_key()
+	if key!=observed or observed_pose!=exhibition.rotation:
+		observed = key
+		observed_pose = exhibition.rotation
+		pending_save = 0.7
+	elif pending_save>0 and exhibition.drag_id==-2:
+		pending_save = maxf(0,pending_save-dt)
+		if pending_save==0: g.game.settings.save_archive(self)
+	if tab>2: return
+	var still := SettingsManager.reduced_motion
+	var code_id := tab*1000+page
+	if code_id!=previous_index or g.age<previous_age:
+		previous_index = code_id
+		if still and play_time==0: play_time = 2.53
+		last_time = g.age
+	if not still and not paused:
+		play_time = fposmod(play_time+clampf(g.age-last_time,0,0.1),4.3)
+	previous_age = g.age
+	last_time = g.age
 
 func draw(g) -> void:
-	g.paper_header("旅程图鉴","FIELD   NOTES")
+	if tab==5 and exhibition.clean:
+		exhibition.draw(g,self)
+		return
+	g.paper_header("纸城档案","PAPER CITY   /   CABINET")
 	for i in HEADINGS.size():
-		City.link(g,Rect2(303+i*148,41,145,65),HEADINGS[i],"tab"+str(i),Ink.PAPER,i==tab)
+		City.link(g,Rect2(296+i*126,41,123,65),HEADINGS[i],"tab"+str(i),Ink.PAPER,i==tab)
+	if tab==5:
+		exhibition.draw(g,self)
+		return
 	if tab==4:
 		g.music_book.draw(g)
 		return
@@ -137,24 +338,13 @@ func draw(g) -> void:
 		return
 	var data: ConfigFile = g.game.settings.cfg
 	var still := SettingsManager.reduced_motion
-	var code_id := tab*1000+page
-	if code_id!=previous_index or g.age<previous_age:
-		previous_index = code_id
-		changed_at = g.age
-		if not paused: play_time = 2.53 if still else 0.0
-		last_time = g.age
-	if not still and not paused:
-		play_time = fposmod(play_time+clampf(g.age-last_time,0,0.1),4.3)
-	previous_age = g.age
-	last_time = g.age
-	var rise := 1.0 if still else smoothstep(0.0,0.58,g.age-changed_at)
 	var memory := Main.itinerary()[page] if tab==2 else 0
 	var badge := Color(SWATCHES[page]) if tab==0 else (Ink.GOLD if tab==1 else Color(PrintArt.TINT[PrintArt.act(memory)]))
 	var key: String = PAGES[page][0] if tab==1 else ""
 	if tab==1:
 		badge = Atlas.pigment(key)
 	var ink := Ink.PAPER
-	if not discovered(g.game,page) or (tab==2 and not g.game.wells.reached(page)):
+	if tab==2 and not g.game.wells.reached(page):
 		badge = Ink.MUTED
 	var rows := 7 if tab==0 else ROWS
 	var pitch := 63 if tab==0 else 72
@@ -167,7 +357,7 @@ func draw(g) -> void:
 			Atlas.cut(g,rect,ink,14)
 			g.draw_rect(Rect2(rect.position,Vector2(6,pitch-5)),badge)
 			Atlas.cut(g,Rect2(rect.position+Vector2(266+g.rail_extra,6),Vector2(31,47)),badge,7)
-			Ink.stamp(g,"play",rect.position+Vector2(281+g.rail_extra,33),20,Ink.NIGHT)
+			Ink.stamp(g,"play" if paused or SettingsManager.reduced_motion else "pause",rect.position+Vector2(281+g.rail_extra,33),20,Ink.NIGHT)
 		else:
 			if hovered:
 				Atlas.cut(g,rect,Color(ink,0.095),14)
@@ -176,10 +366,6 @@ func draw(g) -> void:
 		var title := ""
 		var spot := rect.position+Vector2(61,32)
 		Ink.text(g,rect.position+Vector2(14,38),"%02d" % (i+1),14,Color(tint,0.73))
-		if not discovered(g.game,i):
-			Ink.text(g,rect.position+Vector2(90,40),"未解锁",21,tint,selected,168+g.rail_extra)
-			g.register(rect,"entry"+str(i))
-			continue
 		match tab:
 			0:
 				if i==6:
@@ -196,18 +382,11 @@ func draw(g) -> void:
 				else:
 					Ink.stamp(g,PAGES[i][0],spot,31,dye)
 			2:
-				title = Main.Chapters.data[Main.itinerary()[i]].title if g.game.wells.reached(i) else "未抵达"
+				title = Main.Chapters.data[Main.itinerary()[i]].title
 				var found := data.has_section_key("marks",str(Main.itinerary()[i]))
 				Ink.stamp(g,"mark",spot,28,(Color("984221") if selected else Ink.GOLD) if found else Color(tint,0.34))
 		Ink.text(g,rect.position+Vector2(90,40),title,22,tint,selected,168+g.rail_extra)
 		g.register(rect,"entry"+str(i))
-	if not discovered(g.game,page):
-		Ink.center(g,Vector2(803,317),"未解锁",34,Ink.PAPER,true)
-		Ink.center(g,Vector2(803,386),"继续探索，图鉴会记录新的发现。",22,Ink.MUTED,false,700)
-		g.divider()
-		City.link(g,Rect2(696,621,165,68),"上一页","previous",Ink.MINT)
-		City.link(g,Rect2(1039,621,165,68),"下一页","following",Ink.MINT)
-		return
 	var name_text: String
 	var first: String
 	var second: String
@@ -240,17 +419,16 @@ func draw(g) -> void:
 			code = "纸城路线    /    "+key.to_upper()
 			stat = PAGES[page][4]
 		else:
-			stat = "初见    /    " + str(g.collection.known.get(key,"纸城"))
+			stat = "初见    /    " + str(g.collection.known[key]) if g.collection.known.has(key) else "自由欣赏"
 	else:
 		var marked := data.has_section_key("marks",str(memory))
 		code = "沿途手记    /    MEMORY"
-		name_text = Main.Chapters.data[memory].title if seen else "纸上的空白"
+		name_text = Main.Chapters.data[memory].title
 		first = g.game.story_line(memory) if seen else "再往前走，纸上的字会慢慢浮现。"
 		second = (Story.MARGIN[memory] if memory<34 else Main.Chapters.data[memory].margin) if marked else "找到此处的刻印后，另一行字会显现。"
 		stat = "已拾取 %d / %d 枚刻印" % [SettingsManager.Save.count(data,"marks"),count()]
-		label = g.game.street(memory).landmark if seen else "未抵达"
-	var shift := Vector2(0,roundf((1-rise)*9))
-	var frame := Rect2(Vector2(402,151)+shift,Vector2(808,424))
+		label = g.game.streets[memory].landmark if seen else "未抵达"
+	var frame := Rect2(402,151,808,424)
 	Atlas.binding(g,frame,badge,tab,page)
 	var center := frame.position+Vector2(199,193)
 	var origin := frame.position
@@ -262,20 +440,19 @@ func draw(g) -> void:
 	elif tab==1:
 		FieldDiagram.draw(g,key,center,play_time)
 	else:
-		Atlas.memory(g,center,g.game.illustration(memory),play_time,badge,seen,data.has_section_key("marks",str(memory)))
+		Atlas.memory(g,center,g.game.illustration(memory),play_time,badge,true,data.has_section_key("marks",str(memory)))
 	Ink.text(g,origin+Vector2(25,39),label,18,ink,true,206)
 	Ink.text(g,origin+Vector2(240,37),"FIG.   %02d" % (page+1),15,Color(ink,0.78),false,133,HORIZONTAL_ALIGNMENT_RIGHT)
 	Ink.center(g,origin+Vector2(196,339),stat,16,ink,false,360)
 	g.draw_line(origin+Vector2(23,361),origin+Vector2(375,361),Color(ink,0.19))
 	var progress := clampf(play_time/4.3,0,1)
 	var a := origin+Vector2(65,391)
-	g.draw_line(a,a+Vector2(216,0),Color(ink,0.22),3)
-	g.draw_line(a,a+Vector2(216*progress,0),badge,4)
-	g.draw_rect(Rect2(a+Vector2(216*progress-3,-6),Vector2(6,12)),ink)
+	preload("res://scripts/ui/fold_meter.gd").draw(g,a,216,progress,badge,ink,0.83)
 	var ctrl := "下一帧" if still else ("播放" if paused else "暂停")
 	var hot: bool = g.hot=="diagram"
 	Ink.stamp(g,"play" if paused or still else "pause",origin+Vector2(34,391),24,ink if hot else badge)
 	Ink.center(g,origin+Vector2(338,390),ctrl,17,ink if hot else badge,true,76)
+	g.register(Rect2(a-Vector2(6,27),Vector2(228,54)),"diagram_seek")
 	g.register(Rect2(origin+Vector2(4,2),Vector2(390,420)),"diagram")
 	var paper := Ink.NIGHT
 	var text_at := origin+Vector2(434,0)
@@ -284,7 +461,9 @@ func draw(g) -> void:
 	g.draw_line(text_at+Vector2(0,127),text_at+Vector2(344,127),Color(paper,0.3),1)
 	for i in 2:
 		var y := 166.0+131*i
-		g.draw_rect(Rect2(text_at+Vector2(0,y-17),Vector2(4,19)),Color("b53c2e"))
+		var pin := text_at+Vector2(0,y-17)
+		g.draw_colored_polygon([pin,pin+Vector2(9,0),pin+Vector2(5,19),pin+Vector2(0,19)],Color("b53c2e"))
+		g.draw_colored_polygon([pin,pin+Vector2(9,0),pin+Vector2(0,9)],Color("e87145"))
 		Ink.text(g,text_at+Vector2(14,y),(["原文","刻印"] if tab==2 else (["观察","留白"] if tab==0 and page==6 else ["观察","配合"]))[i],17,Color("913923"),true)
 		var copy := Ui.Lang.text([first,second][i])
 		var px := 20
@@ -292,14 +471,14 @@ func draw(g) -> void:
 			px -= 1
 		g.draw_multiline_string(Ui.BODY,text_at+Vector2(0,y+29),copy,HORIZONTAL_ALIGNMENT_LEFT,348,px,-1,paper)
 	g.divider()
-	var footer := "左右翻页    ·    上下切换类别    ·    空格控制图解"
+	var footer := "左右翻页    ·    Q / E 切换类别    ·    空格控制图解"
 	if g.touch():
 		footer = "左右轻扫翻页    ·    轻触插画控制图解"
 	elif g.pad:
 		footer = g.controller.legend(g,"方向键翻页    ·    LB / RB 切换类别    ·    A 控制图解") if g.game.settings.option("pad_hints") else ""
 	if tab==2:
 		City.link(g,Rect2(61,622,222,65),"纸城地图","memory_map",Ink.MINT,true)
-		var city := page/18
+		var city := floori(page/18.0)
 		var tint := Color(City.COLORS[city]).lightened(0.27)
 		var at := Vector2(322,655)
 		g.draw_colored_polygon([at+Vector2(-11,0),at+Vector2(0,-10),at+Vector2(11,0),at+Vector2(0,10)],tint)

@@ -75,3 +75,7 @@ speed-dev/
 /art_source/audio/
 /art_source/sound_masters/
 *.dat
+
+# Private QA overrides stay on the owner’s workstation.
+/tools/local_unlock.py
+/tests/unlocked_profile.gd*

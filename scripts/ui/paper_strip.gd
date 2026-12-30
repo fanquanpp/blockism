@@ -88,7 +88,7 @@ func _draw() -> void:
 	draw_rect(Rect2(a,Vector2(4,box.size.y)),accent)
 	draw_colored_polygon(PackedVector2Array([b-Vector2(0,notch),b-Vector2(notch,notch),b-Vector2(notch,0)]),accent.darkened(0.25))
 	if progress>=0:
-		draw_rect(Rect2(a.x,-2,(box.size.x-notch)*progress,2),accent)
+		preload("res://scripts/ui/fold_meter.gd").draw(self,Vector2(a.x+5,-3),box.size.x-notch-9,progress,accent,paper,0.42)
 	if icon and LIBRARY.icons.has(icon):
 		draw_texture_rect(LIBRARY.icons[icon],Rect2(a.x+12,box.get_center().y-12,24,24),false,accent)
 		draw_texture_rect(LIBRARY.icons["book"],Rect2(b.x-34,box.get_center().y-10,20,20),false,Color(paper,0.75))

@@ -1,5 +1,14 @@
 # 纸城的编辑、打包与复验
 
+## v0.99.25 发布检查
+
+- 先读[美术规范](设计与美术规范.md)和[验收记录](0.99.25内部验收.md)。使用 Godot 4.8 导入后执行 `python tools/blockism.py pack-check` 和 `python tools/font_coverage_check.py`。
+- 城景每层仅保留最近两组网格。第一层远楼（索引 1）还依赖 skyline_state。增加可变绘制参数时同步更新缓存键。用 `godot --windowed --resolution 960x540 --fixed-fps 60 --script tests/skyline_cache_check.gd` 比较重复绘制成本。
+- 纸纹原图保留 1254 × 1254。导入时等比限制到 1024，WebP 质量 0.90。改动后复查暗部纤维、折面与全屏立绘。
+- 公开包使用原项目、正常解锁和 Android 版本号 90。独立测试包仅在隔离副本加入验收脚本，禁止上传。对 MSI、ZIP、APK 生成 SHA256SUMS.txt，上传后逐项核验大小与摘要。
+
+转场的画面测量、存档与竞速兼容性、移动端复验方法见[转场与体验自检](转场与体验自检.md)。
+
 ## 0.99.18 构建与按需加载
 
 测试、编辑和导出使用 Godot 4.8 stable，提交 6b1d9928d，标准模板 4.8.stable。用同一可执行文件运行以下命令。发布前检查生成文件差异并与地图一起提交。
@@ -21,7 +30,7 @@ City.tscn 继续用于编辑。运行时从 room_index.json 建立轻量目录�
 - `data/streets.json` 的下标兼容已有存档。新增分区只追加，保留场景节点名。用 `Main.street(id)` 读取分区。旧存档没有 street 字段时沿用原索引，标识冲突时跳过旧落点。
 - `SessionController` 统一重置房间和清理上一轮输入。轮盘、井口请求与撤销快照不得跨房间沿用。主控交接走 `RosterController.assign_leader`。运行 `tests/session_check.gd` 检查 1,000 次切换和六个角色实例的复用。
 - 音乐图鉴独立试听，退出释放音源。运行 `tests/library_check.gd` 检查快捷入口和曲目切换。修改井口后同时运行 `wells_check`、`checkpoint_check` 和 `gamepad_check`。
-- Android 默认画质采用 720 高度的逻辑视口，高画质保留原生分辨率。测量时记录设备、画质、房间号和帧时间分位数。静态天际线按周期合批，移动层保留视差。
+- Android 默认画质采用 720 高度的逻辑视口，精细画质保留原生界面分辨率，3D 短边最多 1080 像素。测量时记录设备、画质、房间号和帧时间分位数。静态天际线按周期合批，移动层保留视差。
 
 ## 运行时边界与回归
 
@@ -78,7 +87,7 @@ godot --headless --fixed-fps 10 --script res://tests/traverse.gd
 | 转场与回弹 | presentation.tres 的 Transitions 分组以秒为单位。[rebound.tres](../data/ui/rebound.tres) 为起跳、落地、换人和复活共用的 Curve。 | 横轴为动作进度，纵轴为形变比例，建议保持起点 1 和终点 0。负值产生轻微反弹。碰撞体不跟随形变。 |
 | 更换图标 | 在 [icons.tres](../data/ui/icons.tres) 的 Icons 字典，把纹理拖到对应键的值上。保持键名，尤其是六位同伴的 `_print` 后缀。 | 在预览台检查明暗和透明边缘，在游戏里复核菜单、地块和图鉴。 |
 
-**素材交接**　Godot 会将 SVG 与 PNG 导入为 Texture2D，发行包内使用导入后的纹理。当前图标库引用 48 个 SVG 图标和 6 张角色 PNG。assets/brand/blockism.svg 另作品牌源稿。图标建议用透明背景、白色主体，运行时按角色染色。需要重绘时保留分层母版，Aseprite 可输出透明 PNG，Blender 模型沿用角色资源流程。提交源图及同名 .import，移动资源尽量在 Godot 文件系统面板中完成。.godot 中的 .ctex 和导出缓存可以重建。
+**素材交接**　游戏图标使用透明 PNG。data/ui/icons.tres 引用 48 张图标和 6 张角色印样。保留对应 .import 的 UID 和多级纹理设置。发行包使用 Godot 导入的纹理，源格式统一不代表 GPU 绘制成本降低。角色立绘直接使用六个 ArrayMesh 原模。启动图标的五张 1024 像素母版位于 art_source/brand_layers/，运行 godot --headless --script tools/bake_icon.gd 重建桌面图标与 Android 图层。配乐和环境声使用 Ogg Vorbis，短音效和音符保留 WAV。
 
 **显示顺序**　动作反馈优先于首访旁白，旁白被打断后重新获得一次完整阅读时间。重复触发相同反馈不会延长计时，切换分区丢弃旧内容。玩家可以在辅助功能里分别调整字号、字幕停留时间和减弱动态。停留时间影响之后出现的字幕及机关教学。
 
@@ -152,13 +161,15 @@ godot --headless --script tests/lan_check.gd -- guest 47483
 
 ## Android 覆盖升级
 
+桌面调试默认只将 Windows Desktop 标为可运行。Android 预设仍可导出。需要编辑器一键部署时，在导出窗口将 Android 设为可运行，这会重新开启编辑器的设备轮询。若 ADB 启动失败，先从相同用户环境执行 SDK 中的 platform-tools/adb.exe devices，再检查编辑器 SDK 路径和进程启动权限。嵌入式调试窗口使用编辑器的尺寸和窗口模式。
+
 - 包名保持 com.example.speedrouge，启动别名保持 com.godot.game.GodotAppLauncher。发布前使用 apksigner verify --print-certs 比对旧 APK 与候选包。相同包名仍需要匹配的签名。GitHub v0.70.0 的证书 SHA-256 以 48a805716e9d 开头，本地 0.99.8 测试包以 5cf1f6c87d5c 开头。两种测试包不可交叉覆盖。
 - 在独立导出目录关闭 package/signed，执行 prepare_android.py 后再对齐和签名。用 aapt dump xmltree 检查 AndroidManifest.xml 的 application 与 activity-alias，两个 icon 应指向同一 mipmap。若模板格式变化，应先检查新模板。用 tools/check_launcher.py 检查成品图层。
 - 用 adb install -r 覆盖，核对 firstInstallTime、versionName、原有存档及实际桌面图标。若应用信息图标正确但小米桌面仍显示旧图，可重启手机刷新。请保留桌面布局和游戏数据。
 
 ## v0.99.18 发布与复验
 
-- [双语首页](../README.md) · [中文指南](../README.zh-CN.md) · [English guide](../README.en.md) · [发行包](https://github.com/fanquanpp/blockism/releases/tag/v0.99.18)
+- [双语首页](../README.md) · [中文指南](../README.zh-CN.md) · [English guide](../README.en.md) · [发行包](https://github.com/fanquanpp/blockism/releases/latest)
 - 仅发布 Device 签名的 Blockism-0.99.18-Android-arm64.apk。验证签名、版本和 16 KiB 对齐后再覆盖测试。将 APK、MSI 和便携 ZIP 的 SHA-256 写入 SHA256SUMS.txt。
 - Windows 便携版包含嵌入资源的 Blockism.exe 和 LICENSE。用 WiX 4 编译 tools/windows.wxs 生成当前用户安装包。编译参数 Version、Bin、Icon 分别对应发行版本、程序目录和图标文件。用 Windows Installer 管理解包，核对解包程序与便携版程序的 SHA-256。
 - tests/gamepad_check.gd 使用模拟手柄事件检查按键互换、保存、断开、菜单和地图。tests/layout_check.gd 覆盖菜单缩放与触控命中。实体手柄手感、Windows 完整安装卸载、从 v0.70.0 实际存档升级仍需实机验证。

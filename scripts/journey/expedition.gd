@@ -1,4 +1,9 @@
 extends Node2D
+const RunLibrary = preload("res://scripts/journey/run_library.gd")
+const Resonance = preload("res://scripts/journey/resonance.gd")
+var library := preload("res://scripts/journey/run_library.gd").new()
+var album := preload("res://scripts/journey/resonance.gd").new()
+var workshop := preload("res://scripts/journey/workshop.gd").new()
 const GameTime = preload("res://scripts/core/game_time.gd")
 ## A run is a temporary ordering of the same editable city. No alternate physics.
 const Race = preload("res://scripts/journey/race_link.gd")
@@ -34,10 +39,14 @@ var link := Race.new()
 var active: bool:
 	get: return game!=null and game.session.session_type==game.session.Type.RELAY
 var in_race := false
+var standard: bool:
+	get: return in_race and link.standard
 var route: Array[int] = []
 var ghost := preload("res://scripts/journey/personal_best.gd").new()
 var original := PackedVector3Array()
 var course := 0
+var team_best := 0
+var record_mode := "solo"
 var cursor := 0
 var elapsed := 0.0
 var epoch := 0
@@ -83,11 +92,14 @@ func use_slot(i: int, keep := true) -> bool:
 func clear_slot(i: int) -> bool:
 	return slots.clear_slot(i)
 
+func linked(pair: int) -> bool:
+	return album.active and effects.paired(pair)
+
 func modified(id: int,base: float) -> float:
-	return effects.modify(id,base,reserves) if active else base
+	return effects.modify(id,base,reserves) if active and not standard else base
 
 func has(id: int) -> bool:
-	return active and effects.enabled(id,reserves)
+	return active and not standard and effects.enabled(id,reserves)
 
 func draw(ui) -> void:
 	book.draw(ui)
@@ -111,7 +123,7 @@ static func time_text(ms: int) -> String:
 	return "%02d:%02d.%02d"%[floori(ms/60000.0),floori(ms/1000.0)%60,floori(ms/10.0)%100]
 
 func milliseconds() -> int:
-	return maxi(1,roundi(elapsed*1000)-bonus)
+	return maxi(1,roundi(elapsed*1000)-(0 if standard else bonus))
 
 func courses(number: int) -> Array[int]:
 	var rng := RandomNumberGenerator.new()
@@ -129,18 +141,27 @@ func courses(number: int) -> Array[int]:
 		selected.append(long_routes[rng.randi_range(0,long_routes.size()-1)])
 	return selected
 
-func launch(number: int, race := false) -> void:
+func launch(number: int, race := false, start_day := daily(),edition := "") -> void:
 	if game.running:
 		game.to_title()
 	if not race:
 		link.close()
 	course = number
-	route = courses(number)
+	# The code itself is the UTC date for a daily run, even after midnight.
+	record_mode = ("standard" if link.standard else "baton") if race else ("daily" if number==start_day else "solo")
+	album.active = not race and edition in album.FORMATS
+	if album.active:
+		record_mode = edition
+		album.compact = edition=="mini"
+		album.seed_code = number
+		route = Resonance.sequence(number,album.compact)
+	else: route = courses(number)
 	game.session.start(game.session.Type.RELAY)
 	in_race = race
+	team_best = 0
 	phase = "home"
 	seals.clear()
-	perks.clear()
+	effects.reset()
 	handoffs.clear()
 	received = 0
 	reserves = 0
@@ -162,8 +183,20 @@ func launch(number: int, race := false) -> void:
 	score = 0
 	epoch = Time.get_ticks_msec()
 	ready_time = 3.0 if race else 0.0
+	ghost.previous.clear()
+	ghost.samples.clear()
+	ghost.best = 0
+	if album.active:
+		library.begin(workshop.config(game),ghost,ghost.record_key(course,record_mode),game.overlay)
+		album.enter(self)
+		if album.compact: album.draft(self,true)
+		Sfx.play("start",-7)
+		return
 	if not race:
-		ghost.load_best(game.settings.path,course,course==daily())
+		game.settings.drain()
+		RunLibrary.import_pair(workshop.config(game),game.settings.path)
+		ghost.load_best(game.settings.path,course,record_mode=="daily")
+	library.begin(game.settings.cfg,ghost,ghost.record_key(course,record_mode),game.overlay)
 	var x := 0.0
 	for id in route:
 		var strip: CitySection = game.street(id)
@@ -173,15 +206,19 @@ func launch(number: int, race := false) -> void:
 	game.overlay.open("play")
 	game.enter(route.front(),false)
 	begin_goal()
-	game.toast("八折共鸣    /    %08d"%course)
+	game.toast(("标准竞速" if standard else "娱乐接力" if race else "八折共鸣")+"    /    %08d"%course)
 	Sfx.play("start",-7)
 
 func neighbors() -> Array:
+	if album.active: return [game.index]
 	return route.slice(maxi(0,cursor-1),cursor+2)
 
 func restore() -> void:
 	if active:
 		queue_redraw()
+		if album.active:
+			album.close(game)
+			route.clear()
 		for i in route:
 			game.street(i).position = original[i]
 			game.street(i).reset()
@@ -197,14 +234,18 @@ func pickup() -> void:
 	if seals.has(game.index):
 		return
 	seals[game.index] = true
+	if workshop.live or standard:
+		game.toast("拾到刻印")
+		return
 	var seconds := 5 if has(Effects.Id.MAGNET) else 3
-	bonus += seconds*1000
+	bonus += effects.adjust("seal",seconds*1000)
 	game.toast("刻印   -%d 秒"%seconds)
 	Sfx.play("arrive",-5)
 	if in_race and link.offer(cursor):
 		announce("送出护页   ·   拾取刻印")
 
 func landed(p: Player) -> void:
+	if workshop.live: return
 	if not active or p!=game.roster.leader() or ready_time>0 or absf(p.velocity.x)<1.6:
 		return
 	if elapsed-last_landing<0.24 or p.position.x<furthest+0.45:
@@ -214,8 +255,8 @@ func landed(p: Player) -> void:
 	furthest = p.position.x
 	streak = maxi(streak,speed_chain)
 	best_chain = maxi(speed_chain,best_chain)
-	if speed_chain>=3:
-		bonus += 500 if has(Effects.Id.RHYTHM) else 300
+	if speed_chain>=3 and not standard:
+		bonus += effects.adjust("chain",500 if has(Effects.Id.RHYTHM) else 300)
 		flow_label = 1.1
 
 func announce(text: String) -> void:
@@ -230,7 +271,7 @@ func matched() -> int:
 	return count
 
 func receive_aid() -> void:
-	if not in_race or received==link.incoming_aid:
+	if standard or not in_race or received==link.incoming_aid:
 		return
 	for i in 8:
 		if link.incoming_aid & (1<<i) and not received & (1<<i):
@@ -243,18 +284,18 @@ func update_bonuses() -> void:
 	if recorded_falls<falls:
 		var count := falls-recorded_falls
 		recorded_falls = falls
-		var used := mini(count,local_guard+reserves)
-		if used>0:
-			covered+=used
-			bonus+=2000*used
-			reserves-=maxi(used-local_guard,0)
-			local_guard=maxi(local_guard-used,0)
+		var spent := mini(count,local_guard+reserves)
+		if spent>0:
+			covered+=spent
+			bonus+=effects.adjust("guard",2000*spent)
+			reserves-=maxi(spent-local_guard,0)
+			local_guard=maxi(local_guard-spent,0)
 			announce("护页生效   ·   免除罚时")
 	if has(Effects.Id.CIRCUIT) and opened.size()<3:
 		for id in game.section.circuits:
 			if not opened.has(id):
 				opened[id]=true
-				bonus+=500
+				bonus+=effects.adjust("circuit",500)
 				announce("合页   %d / 3    −0.5 秒"%opened.size())
 				if opened.size()==3:
 					break
@@ -330,6 +371,7 @@ func baton() -> bool:
 	return (cursor%2==0)==link.host
 
 func team_score() -> int:
+	if standard: return 0
 	if link.splits.size()!=8 or handoffs.size()!=8:
 		return 0
 	var total := 0
@@ -338,22 +380,30 @@ func team_score() -> int:
 	return maxi(1,total-2000*matched())
 
 func advance() -> void:
+	if not active or phase in ["draft","result"]: return
+	if workshop.live:
+		workshop.finish(game)
+		return
 	receive_aid()
 	update_bonuses()
-	if met_goal():
+	if not standard and met_goal():
 		goals_met+=1
-		bonus+=goal_bonus()
+		bonus+=effects.adjust("goal",goal_bonus())
 		announce("目标达成   −%.1f 秒"%(goal_bonus()*0.001))
 	var now := milliseconds()
 	var split := maxi(1,now-split_start)
 	handoffs.append(split)
+	library.mark(roundi(elapsed*1000))
 	split_start = now
 	if in_race:
 		link.send(Race.SPLIT,Vector2.ZERO,0,cursor,split)
 	if cursor==route.size()-1:
 		finish()
 		return
-	if cursor in [1,3,5]:
+	if not standard and cursor in [1,3,5]:
+		if album.active:
+			album.draft(self)
+			return
 		var rng := RandomNumberGenerator.new()
 		rng.seed = course*31+cursor
 		picks.clear()
@@ -401,6 +451,15 @@ func advance() -> void:
 		roll()
 
 func roll() -> void:
+	if album.active:
+		phase = "home"
+		if album.opening:
+			album.opening = false
+			game.overlay.open("play")
+		else:
+			cursor += 1
+			album.enter(self)
+		return
 	cursor+=1
 	phase = "home"
 	game.overlay.open("play")
@@ -409,40 +468,54 @@ func roll() -> void:
 	game.toast(game.section.landmark)
 
 func finish() -> void:
+	if not active or workshop.live or library.saved: return
 	score = milliseconds()
 	record = score
 	phase = "result"
 	var cfg := game.settings.cfg
 	var records := "relay95"
-	var daily_key := str(daily())
-	if course==daily() and cfg.get_value(records,"date","")==daily_key:
-		record = mini(record,int(cfg.get_value(records,"daily",score)))
-	elif course!=daily():
-		record = mini(record,int(cfg.get_value(records,"best",score)))
-	if course==daily():
-		cfg.set_value(records,"date",daily_key)
-		cfg.set_value(records,"daily",record)
-	else:
-		cfg.set_value(records,"best",record)
+	var prior := ghost.read_record(cfg,course,record_mode)
+	if prior>0: record = mini(record,prior)
+	if not in_race and ghost.best>0: record = mini(record,ghost.best)
+	cfg.set_value(records,ghost.record_key(course,record_mode),record)
 	cfg.set_value(records,"count",int(cfg.get_value(records,"count",0))+1)
-	cfg.set_value(records,"last",course)
+	if not album.active: cfg.set_value(records,"last",course)
+	game.settings.drain()
+	library.store(cfg,ghost,record_mode,course,score,perks,"",false,effects)
 	game.settings.commit()
-	if not in_race:
+	if not album.active and not in_race and score==record:
 		ghost.save_best(course,score)
-		record = mini(score,ghost.best) if ghost.best>0 else score
 	if in_race:
 		link.send(Race.DONE,Vector2.ZERO,0,cursor,score)
 	book.focus = 0
 	Sfx.play("complete",-6)
 	game.overlay.open("expedition")
 
+func settle_baton() -> void:
+	if team_best or not in_race or standard or phase!="result" or not link.end_remote: return
+	var value := team_score()
+	if not value: return
+	var cfg := workshop.config(game)
+	var prior := ghost.read_record(cfg,course,"team")
+	team_best = mini(prior,value) if prior>0 else value
+	if team_best!=prior:
+		cfg.set_value("relay95",ghost.record_key(course,"team"),team_best)
+		game.settings.save_progress()
+
 func _process(dt: float) -> void:
+	if workshop.live:
+		if workshop.instance: queue_redraw()
+		return
 	if not game:
 		return
 	if game.duet.active or game.duet.link.peer or game.duet.link.server:
+		var started := Time.get_ticks_usec() if game.samples else 0
 		game.duet.poll(game,GameTime.realtime(dt))
+		if game.samples: game.samples.network.append(Time.get_ticks_usec()-started)
 	if link.peer:
+		var started := Time.get_ticks_usec() if game.samples else 0
 		link.poll(dt)
+		if game.samples: game.samples.network.append(Time.get_ticks_usec()-started)
 		if link.started:
 			link.started = false
 			launch(link.course,true)
@@ -452,6 +525,7 @@ func _process(dt: float) -> void:
 				game.toast(message)
 	if not active:
 		return
+	settle_baton()
 	receive_aid()
 	notice_time = maxf(0,notice_time-dt)
 	if phase!="result":
@@ -461,7 +535,10 @@ func _process(dt: float) -> void:
 			ready_time = maxf(-wall,0)
 			elapsed = maxf(wall,0)
 		elif not get_tree().paused:
-			elapsed+=dt
+			elapsed+=GameTime.realtime(dt) if album.active else dt
+			album.age += dt
+			if album.age>0.24: album.fresh_pick = false
+			library.flash = maxf(0,library.flash-dt)
 			if not game.players.is_empty():
 				ghost.sample(game.roster.leader(),game.section.position.x,cursor,elapsed)
 		if link.connected and not game.players.is_empty():
@@ -474,6 +551,10 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if workshop.live:
+		if workshop.instance and game.overlay.screen=="play" and game.settings.option("echo"):
+			ghost.paint(self,game,0,workshop.elapsed)
+		return
 	if not game or game.overlay.screen!="play" or not active:
 		return
 	var area: Rect2 = game.overlay.bounds
@@ -485,7 +566,7 @@ func _draw() -> void:
 	var edge := at+Vector2(width,67)
 	PrintArt.face(self,[at.x,at.y,edge.x,at.y,edge.x,edge.y-12,edge.x-12,edge.y,at.x,edge.y],Color(Ink.NIGHT,0.90))
 	draw_line(at,at+Vector2(0,67),col,3)
-	Ink.text(self,at+Vector2(12,24),"%d/8   %s"%[cursor+1,time_text(milliseconds())],18,Ink.PAPER,true)
+	Ink.text(self,at+Vector2(12,24),"%d/%d   %s"%[cursor+1,route.size(),time_text(milliseconds())],18,Ink.PAPER,true)
 	Ink.stamp(self,"mark",at+Vector2(width-43,18),19,Ink.GOLD)
 	Ink.text(self,at+Vector2(width-29,24),str(seals.size()),16,Ink.GOLD,true)
 	if ready_time>0:
@@ -498,15 +579,37 @@ func _draw() -> void:
 	if goal==3 and recalls>0:
 		mission = "已召回"
 	if in_race:
+		if standard: mission = "标准竞速"
 		mission += ("   对方 %d/8"%(link.part+1) if link.connected else "   离线")
-		if link.connected and baton():
+		if not standard and link.connected and baton():
 			mission += "  接棒"
 	if reserves+local_guard>0:
 		mission += "   盾 %d"%(reserves+local_guard)
 	Ink.text(self,at+Vector2(12,49),mission,16,col,true,width-24)
-	for i in 8:
-		draw_rect(Rect2(at+Vector2(11+22*i,57),Vector2(18,3)),col if i<=cursor else Color(Ink.PAPER,0.18))
+	for i in route.size():
+		var pitch := 176.0/route.size()
+		if album.active and i==cursor and not SettingsManager.reduced_motion:
+			var scale_up := 1.0-smoothstep(0,0.18,album.age)
+			draw_rect(Rect2(at+Vector2(11+pitch*i,57-3*scale_up),Vector2(pitch-4,3+6*scale_up)),Ink.GOLD)
+		draw_rect(Rect2(at+Vector2(11+pitch*i,57),Vector2(pitch-4,3)),col if i<=cursor else Color(Ink.PAPER,0.18))
 	var status := notice if notice_time>0 else ""
+	if library.flash>0 and library.legs and not in_race:
+		var split_id := library.legs.size()-1
+		status = "%02d   %s   %s"%[split_id+1,time_text(library.legs[split_id]),library.delta(split_id)]
+	if perks:
+		for j in perks.size():
+			var pos := at+Vector2(16+69*j,125)
+			if album.active and album.fresh_pick and perks[j]==album.last_gift and not SettingsManager.reduced_motion:
+				pos += Vector2(25,-13)*(1-smoothstep(0,0.20,album.age))
+			Ink.stamp(self,workshop.View.Folio.STAMPS[perks[j]],pos,22,Ink.GOLD)
+			Ink.text(self,pos+Vector2(13,6),GIFTS[perks[j]][0],14,Ink.PAPER,true,48)
+	if album.active:
+		var badges := PackedStringArray()
+		for n in Effects.PAIRS.size():
+			if linked(n): badges.append(book.ResonanceView.BONDS[n][Ui.Lang.language])
+		if badges:
+			draw_rect(Rect2(at+Vector2(0,145),Vector2(213,28)),Color(Ink.NIGHT,0.88))
+			Ink.text(self,at+Vector2(10,165)," + ".join(badges),16,Ink.MINT,true,196)
 	if not status and flow_label>0:
 		status="%d 连跳   −%.1f 秒"%[speed_chain,0.5 if has(Effects.Id.RHYTHM) else 0.3]
 	if status:

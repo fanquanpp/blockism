@@ -1,4 +1,5 @@
 extends RefCounted
+const DuetRules = preload("res://scripts/journey/duet.gd")
 ## Each story fold is a continuation of one street. Save the street ID, never its rank.
 const ROOMS = preload("res://data/story_rooms.json")
 var preview := -1
@@ -8,7 +9,7 @@ const ShapeArt = preload("res://scripts/art/chapter_geometry.gd")
 var STREETS: Array[int] = []
 
 func _init() -> void:
-	for page in ROOMS.data: STREETS.append(Main.content_id(page.entry))
+	for sheet in ROOMS.data: STREETS.append(Main.content_id(sheet.entry))
 
 func event() -> String:
 	return EVENTS.data[ROOMS.data[stage].id].handler
@@ -40,6 +41,8 @@ var progress := 0
 var pads: Array[CityPiece] = []
 
 var from_menu := false
+var cover_choice := 0
+var poster_choice := 0
 var puzzle := preload("res://scripts/journey/page_game.gd").new()
 var seat_time := -1.0
 var seat_armed := true
@@ -194,7 +197,9 @@ func _build() -> void:
 		var mate := game.players[i]
 		var rank := 5-mate.index if event()=="connection" else i
 		var x := 1.45+maxi(0,game.players.size()-3)*0.66-rank*0.66
-		if game.duet.active: x = 1.1+i*1.25
+		if game.duet.active:
+			var lead_right := "swing" in game.duet.rules and not "sky" in game.duet.rules
+			x = 1.1+(1-i if lead_right else i)*1.25
 		mate.spawn_pos.x = room.position.x+x
 		mate.recall_to(mate.spawn_pos)
 	game.helpers.reset()
@@ -376,9 +381,9 @@ func load_pages() -> void:
 func empty_book() -> bool:
 	return pages.is_empty()
 
-func turn_page(step: int) -> void:
+func turn_page(delta: int) -> void:
 	if mode!="book" or pages.size()<2: return
-	page = posmod(page+step,pages.size())
+	page = posmod(page+delta,pages.size())
 	flip = false
 	Sfx.play("paper",-8)
 
@@ -390,12 +395,15 @@ func puzzle_id() -> int:
 func back(ui) -> void:
 	if ui.screen=="assist" and game.helpers.report:
 		game.helpers.report = false
-		ui.focus = 6 if game.duet.supports_local() else 5
+		ui.focus = 6 if DuetRules.supports_local() else 5
 		return
 	if ui.screen=="assist":
-		ui.open("pause")
+		ui.open(ui.assist_from if ui.assist_from in ["quick","pause","play"] else "pause")
 	elif mode=="menu":
-		ui.open("title")
+		if ui.navigation.origin("title")=="expedition" and game.expedition.phase=="cabinet":
+			ui.open("expedition")
+		else:
+			ui.open("title")
 	elif mode=="puzzle":
 		show("shelf" if shelf else "book")
 		ui.focus = puzzle.id if shelf else 6
@@ -410,14 +418,18 @@ func back(ui) -> void:
 		ui.focus = options(ui).size()-1
 	elif mode=="book" and from_poster:
 		show("poster")
+		ui.focus = poster_choice
 	elif mode=="book" and not active:
 		menu()
+		ui.focus = clampi(cover_choice,0,options(ui).size()-1)
 	elif mode=="book":
 		mode = "play"
 		ui.open("pause" if from_menu else "play")
 	elif mode=="poster":
 		if game.running: game.to_title()
-		else: menu()
+		else:
+			menu()
+			ui.focus = 1
 	else:
 		ui.ask_leave(false)
 
@@ -429,15 +441,15 @@ func options(ui) -> Array:
 	if ui.screen=="assist":
 		if game.helpers.report: return ["返回"]
 		var tools := ["撤销上一步","单人复位","记录全队","返回记录点","关闭双人" if game.helpers.coop else "本地双人","提示","同行记录","返回"]
-		if not game.duet.supports_local(): tools.remove_at(4)
+		if not DuetRules.supports_local(): tools.remove_at(4)
 		return tools
 	if mode=="puzzle":
-		var actions: Array = puzzle.options()
+		var moves: Array = puzzle.options()
 		if not puzzle.done:
-			actions[0] = "向左一步"
-			actions[1] = "向右一步"
-		if shelf: actions[0 if puzzle.done else 4] = "返回折页集"
-		return actions
+			moves[0] = "向左一步"
+			moves[1] = "向右一步"
+		if shelf: moves[0 if puzzle.done else 4] = "返回折页集"
+		return moves
 	match mode:
 		"menu":
 			var entries := ["纸页收藏","查看纪念页" if finished() else "对话记录","返回"]
@@ -486,19 +498,20 @@ func navigate(ui, key: int) -> void:
 		ui.aim(posmod(ui.focus+(-1 if key in [KEY_LEFT,KEY_UP,KEY_A,KEY_W] else 1),options(ui).size()))
 
 func choose(ui, i: int) -> void:
+	if i<0 or i>=options(ui).size(): return
 	if ui.screen=="assist":
 		var h := game.helpers
 		if h.report:
 			back(ui)
 			return
-		if not game.duet.supports_local() and i>=4: i+=1
+		if not DuetRules.supports_local() and i>=4: i+=1
 		if i==6:
 			h.report = true
 			ui.focus = 0
 			ui.widgets.clear()
 			return
 		if i==7:
-			ui.open("pause")
+			back(ui)
 			return
 		ui.open("play")
 		match i:
@@ -528,6 +541,7 @@ func choose(ui, i: int) -> void:
 			else:
 				quest_page = posmod(quest_page+(1 if i==1 else -1),side_tasks.size() if side_view else ROOMS.data.size())
 		"menu":
+			cover_choice = i
 			if i==options(ui).size()-1:
 				side_view = false
 				side_counts = Quests.counters(game.settings.cfg)
@@ -589,10 +603,7 @@ func choose(ui, i: int) -> void:
 				ui.widgets.clear()
 				ui.focus = 1 if empty_book() else 4
 			elif i==3:
-				if from_poster:
-					show("poster")
-				else:
-					back(ui)
+				back(ui)
 			elif i==1 and log_view:
 				page = 0
 			elif i==1:
@@ -603,8 +614,8 @@ func choose(ui, i: int) -> void:
 			if i==0:
 				back(ui)
 			else:
+				poster_choice = i
 				read_book()
-				from_poster = true
 				log_view = i==1
 				load_pages()
 
@@ -689,9 +700,9 @@ func draw(ui) -> void:
 		game.helpers.stats.draw(ui)
 	else:
 		Ink.text(ui,Vector2(76,205),"长按换人键或头像，指向同伴后松开。回到中心取消。",25)
-		if game.duet.supports_local(): Ink.text(ui,Vector2(76,274),partner_legend(),24,Ink.MINT,false,1090)
+		if DuetRules.supports_local(): Ink.text(ui,Vector2(76,274),partner_legend(),24,Ink.MINT,false,1090)
 		Ink.text(ui,Vector2(76,340),"自动记录换人、使用能力前的状态。手动记录可重复返回，离开本段后清除。",21,Ink.MUTED)
-		if game.duet.supports_local(): Ink.text(ui,Vector2(76,475),"开启双人后，在另一只手柄上按 Start 加入。",21,Ink.MINT,false,1090)
+		if DuetRules.supports_local(): Ink.text(ui,Vector2(76,475),"开启双人后，在另一只手柄上按 Start 加入。",21,Ink.MINT,false,1090)
 		Ink.text(ui,Vector2(76,407),"打开操作提示后，停留或失足会逐步标出机关与对应同伴。",21,Ink.MUTED)
 	var buttons := options(ui)
 	var width := 1130.0/buttons.size()

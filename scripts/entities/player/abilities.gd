@@ -46,7 +46,9 @@ func tick(dt: float) -> void:
 			if violet_path.size()>22:
 				violet_path.pop_front()
 			if game.expedition.has(Effects.Id.PHASE_TRAIL):
-				ink_step(violet.position,1.8)
+				var extended := game.expedition.linked(Effects.Link.FLOATING_INK)
+				if extended: game.expedition.effects.trigger(Effects.Link.FLOATING_INK)
+				ink_step(violet.position,5.0 if extended else 1.8)
 	elif fading<=0:
 		violet_path.clear()
 	var red := game.roster.member(0)
@@ -97,6 +99,7 @@ func ink_step(pos: Vector3, life: float) -> void:
 
 func fix_line(duration: float) -> void:
 	if line and line.enabled:
+		if duration==10: game.expedition.effects.trigger(Effects.Link.LONG_BRIDGE)
 		line.timer = duration
 		line.trail_color = 5
 		trails.append(line)
@@ -209,6 +212,7 @@ func cast_outline(p: Player) -> bool:
 		if line and line.enabled and distance(p,line)<=brush():
 			game.helpers.connect_pair(p,owner)
 			fix_line(10)
+			if game.duet.active: game.duet.marks.fix = true
 			unbind()
 			found = true
 		if not violet_path.is_empty() and p.position.distance_to(violet_path.back())<=brush():
@@ -240,7 +244,7 @@ func cast_tether(p: Player) -> void:
 		if anchor.kind=="swing" and not p.is_on_floor():
 			glide = p.def.ability.glide_seconds
 		if game.expedition.has(Effects.Id.FIX_LINE):
-			fix_line(4)
+			fix_line(10 if game.expedition.linked(Effects.Link.LONG_BRIDGE) else 4)
 		unbind()
 		return
 	anchor = target(p)
@@ -406,6 +410,7 @@ func transfer_to_next(p: Player) -> bool:
 	var next := target(p,true)
 	if not next: return false
 	anchor = next
+	if game.duet.active: game.duet.marks.transfer = true
 	anchor.sparked = game.city_time
 	# Take up slack gradually over the next few frames.
 	radius = maxf(1.8,p.position.distance_to(anchor.midpoint())-1.45)

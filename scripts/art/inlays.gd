@@ -28,6 +28,15 @@ static func tile(g: Node2D, k: CityPiece, at: Vector2, unit: float, c: Color, t:
 	PrintArt.face(g,[0,0,w*0.7,0,fold*0.6,depth],Color(W,0.12))
 	PrintArt.face(g,[0,0,fold*1.45,0,fold*0.6,depth],ink)
 	PrintArt.face(g,[w,0,w-fold,depth,w-fold*1.55,depth],ink.darkened(0.22))
+	if w>46 and k.kind!="water":
+		var band := depth*0.84
+		var offset := 0.41 if active else 0.59
+		for i in 3:
+			var a := Vector2(8+(w-16)*i/3,band)
+			var b := a+Vector2((w-16)/3,0)
+			var seam := a.lerp(b,offset)+Vector2(0,depth-band)
+			g.draw_colored_polygon([a,b,seam],Color(ink,0.57 if active else 0.25))
+			g.draw_line(a,seam,Color(W,0.42),1.0)
 	g.draw_line(Vector2(0,1.5),Vector2(w,1.5),W.lerp(ink,0.5),3)
 	match k.kind:
 		"water":
@@ -108,6 +117,17 @@ static func arch(g: Node2D, base: Vector2, unit: float, t: float, color: Color, 
 		for n in 4:
 			var y := -29-n*17
 			g.draw_line(Vector2(x+3*side,y),Vector2(x+10*side,y+5),dye,2,true)
+	# Accordion shutters recede into the jambs as the passage opens.
+	for side in [-1,1]:
+		var x: float = side*(r-6)
+		var spread := (0.18+0.065*cos(t*2.1+side)+burst*0.17) if opened else 0.88
+		var a := Vector2(x,39-h)
+		var b := Vector2(x,-9)
+		var ridge := Vector2(x*(1-spread),-h*0.43)
+		var seam := Vector2(x*(1-spread*0.46),-h*0.63)
+		g.draw_colored_polygon([a,b,ridge],Color(dye,opacity*0.38))
+		g.draw_colored_polygon([a,seam,ridge],Color(dye.lightened(0.24),opacity*0.68))
+		g.draw_line(b,ridge,Color(dye,opacity*0.8),1.6,true)
 	if opened:
 		for i in 12:
 			var u := fposmod(i*0.618+t*0.24,1.0)

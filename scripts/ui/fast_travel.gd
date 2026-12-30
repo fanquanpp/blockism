@@ -14,7 +14,7 @@ var detail := false
 var shafts := false
 var blueprint := false
 var stops: Array[int] = []
-var prints := {}
+var city_prints := {}
 var counts := PackedInt32Array()
 var marks := PackedInt32Array()
 var since := 0.0
@@ -38,7 +38,8 @@ func begin(ui, atlas := false, rank := -1) -> void:
 	ui.room_view = g.expedition.active
 	ui.open("atlas" if atlas else "travel")
 	since = ui.elapsed
-	select(ui,rank if rank>=0 else int(Main.Chapters.data[g.index].rank))
+	var street := g.index if g.session.journey else g.settings.checkpoint()
+	select(ui,rank if rank>=0 else int(Main.Chapters.data[street].rank))
 
 func refresh(g: Main) -> void:
 	stops.clear()
@@ -50,17 +51,18 @@ func refresh(g: Main) -> void:
 		var i := int(Main.Chapters.data[id].rank)
 		if g.wells.reached(i):
 			stops.append(id)
-			counts[i/COUNT]+=1
-			if g.settings.cfg.get_value("marks",str(id),false): marks[i/COUNT]+=1
+			counts[floori(i/float(COUNT))]+=1
+			if g.settings.cfg.get_value("marks",str(id),false): marks[floori(i/float(COUNT))]+=1
 
 func select(ui, rank: int) -> void:
 	cursor = clampi(rank,0,Main.itinerary().size()-1)
-	page = cursor/COUNT
-	ui.game.wells.selected = cursor/6
+	page = floori(cursor/float(COUNT))
+	ui.game.wells.selected = floori(cursor/6.0)
 	ui.aim(cursor)
 
 func change(ui) -> void:
 	ui.widgets.clear()
+	ui.swipe_from.clear()
 	ui.held.clear()
 	ui.hot = ""
 	since = ui.elapsed
@@ -70,7 +72,7 @@ func city(ui, n: int, enter: bool) -> void:
 	if n<0 or n>=6: return
 	var rank := n*COUNT
 	if n==page: rank = cursor
-	elif ui.game.running and int(Main.Chapters.data[ui.game.index].rank)/COUNT==n: rank = int(Main.Chapters.data[ui.game.index].rank)
+	elif ui.game.session.journey and floori(int(Main.Chapters.data[ui.game.index].rank)/float(COUNT))==n: rank = int(Main.Chapters.data[ui.game.index].rank)
 	elif counts[n]>0:
 		while Main.itinerary()[rank] not in stops: rank+=1
 	select(ui,rank)
@@ -88,7 +90,7 @@ func back(ui) -> void:
 	if blueprint: blueprint = false
 	elif ui.room_view and not ui.game.expedition.active: ui.room_view = false
 	elif shafts: shafts = false
-	elif detail: detail = false
+	elif detail and source!="book": detail = false
 	else:
 		ui.open(source)
 		return
@@ -118,10 +120,11 @@ func trigger(ui,action: String) -> void:
 		"shafts":
 			ui.room_view = false
 			shafts = true
-			ui.game.wells.selected = cursor/6
+			ui.game.wells.selected = floori(cursor/6.0)
 			change(ui)
 		"locate":
-			select(ui,int(Main.Chapters.data[ui.game.index].rank))
+			var street: int = ui.game.index if ui.game.session.journey else ui.game.settings.checkpoint()
+			select(ui,int(Main.Chapters.data[street].rank))
 			ui.game.wells.selected = ui.game.wells.district()
 			ui.room_view = false
 		"room":
@@ -129,6 +132,7 @@ func trigger(ui,action: String) -> void:
 				ui.room_view = not ui.room_view
 				change(ui)
 		"notes":
+			if not detail or Main.itinerary()[cursor] not in stops: return
 			if source!="book": ui.book_from = ui.screen
 			ui.open("book")
 			ui.guide.choose(2)
@@ -178,13 +182,17 @@ func key(ui,k: int) -> void:
 		KEY_UP,KEY_W: step = -6 if detail else -3
 		KEY_DOWN,KEY_S: step = 6 if detail else 3
 		_: return
-	if detail: select(ui,page*COUNT+posmod(cursor%COUNT+step,COUNT))
+	if detail:
+		select(ui,page*COUNT+posmod(cursor%COUNT+step,COUNT))
+		ui.held.clear()
+		ui.widgets.clear()
+		ui.queue_redraw()
 	else: city(ui,posmod(page+step,6),false)
 
 func art(i: int):
-	var key := i+(6 if counts[i]==0 else 0)
-	if not prints.has(key): prints[key] = City.new(i,counts[i]==0)
-	return prints[key]
+	var print_key := i+(6 if counts[i]==0 else 0)
+	if not city_prints.has(print_key): city_prints[print_key] = City.new(i,counts[i]==0)
+	return city_prints[print_key]
 
 func draw(ui) -> void:
 	if counts.is_empty(): refresh(ui.game)
@@ -216,8 +224,9 @@ func draw(ui) -> void:
 		ui.draw_colored_polygon(PackedVector2Array([p-a,p+a,p+Vector2(2,-3)]),Color(Ink.PAPER,0.13))
 	var tint := Color(City.COLORS[page]).lightened(0.24)
 	var title: String = City.NAMES[page] if detail else ("快速到达" if ui.screen=="travel" else "纸城地图")
-	Ink.text(ui,Vector2(left,top+26),title,35,Ink.PAPER,true,365)
-	Ink.text(ui,Vector2(left,top+51),"BLOCKISM    /    01    +    %02d"%[page+1],14,tint,true,340)
+	ui.draw_set_transform(Vector2(left-69,top-38))
+	ui.FoldPrint.masthead(ui,title,"BLOCKISM    /    01    +    %02d"%[page+1],509)
+	ui.draw_set_transform(Vector2.ZERO)
 	if source not in ["book","ending"]:
 		City.link(ui,Rect2(right-550,top-15,158,62),"房间总览","room",tint)
 		City.link(ui,Rect2(right-385,top-15,126,62),"井道图","shafts",tint)
@@ -243,7 +252,7 @@ func draw(ui) -> void:
 			var tag := v+Vector2(0,111)
 			Ink.center(ui,tag,"%02d  "%(i+1)+Ui.Lang.text(City.NAMES[i])+"   %02d/18"%counts[i],20,color if active else Ink.PAPER,true,294)
 			if active: ui.draw_line(tag+Vector2(-42,22),tag+Vector2(42,22),color,3,true)
-			if ui.game.running and int(Main.Chapters.data[ui.game.index].rank)/COUNT==i:
+			if ui.game.session.journey and floori(int(Main.Chapters.data[ui.game.index].rank)/float(COUNT))==i:
 				Ink.stamp(ui,"mark",v+Vector2(-113,-76),26,Ink.MINT)
 			ui.register(box,id)
 		Ink.text(ui,Vector2(left,foot+18),"选择纸城，展开分区",20,Ink.MUTED,false,420)
@@ -260,7 +269,7 @@ func draw(ui) -> void:
 	for row in 3:
 		var y := mid+(row-1)*(95+high*0.25)
 		var first := page*18+row*6
-		Ink.text(ui,Vector2(x,y+7),Well.NAMES[first/6],20,Ink.PAPER,true,147)
+		Ink.text(ui,Vector2(x,y+7),Well.NAMES[floori(first/6.0)],20,Ink.PAPER,true,147)
 		var gap := (w-210)/5
 		var start := Vector2(x+178,y)
 		for j in 6:
@@ -290,7 +299,7 @@ func draw(ui) -> void:
 			ui.draw_colored_polygon(PackedVector2Array([at-a,at+b,at+a]),Color(Ink.NIGHT,0.14))
 			Ink.center(ui,at,"%03d"%(rank+1),17,Ink.NIGHT if selected or id in stops else Ink.MUTED,true,52)
 			if ui.game.settings.cfg.get_value("marks",str(id),false): Ink.stamp(ui,"stamp",at+Vector2(27,-20),18,Ink.GOLD)
-			if ui.game.running and id==ui.game.index: ui.draw_circle(at+Vector2(0,29),4,Ink.MINT)
+			if ui.game.session.street and id==ui.game.index: ui.draw_circle(at+Vector2(0,29),4,Ink.MINT)
 			ui.register(Rect2(at-Vector2(39,32),Vector2(78,64)),action)
 	var paper := Rect2(left,433-high*0.36,right-left,159+high*1.14)
 	Print.sheet(ui,paper,Color(City.COLORS[page]),28)

@@ -245,12 +245,12 @@ func details(ui, game: Main, pick: int, other: int, role: int, paired: bool) -> 
 		Ink.text(ui,Vector2(899,y),net.floor_name(pick,f) if reached else "—",18,tone,current,246 if window.is_empty() else 119)
 		if not window.is_empty():
 			var dest := net.other_end(window,id)
-			var opened := net.connected(net.window_key(window))
+			var window_open := net.connected(net.window_key(window))
 			var target: CitySection = game.street(dest)
-			var name := target.landmark if opened or net.reached(Main.Chapters.data[dest].rank) else "天窗"
+			var name := target.landmark if window_open or net.reached(Main.Chapters.data[dest].rank) else "天窗"
 			if net.met(window[3]):
 				Ink.actor(ui,window[3],Vector2(1036,y-6),21)
-			Ink.text(ui,Vector2(1054,y),name,15,M if opened else DIM,false,101)
+			Ink.text(ui,Vector2(1054,y),name,15,M if window_open else DIM,false,101)
 		if game.settings.cfg.has_section_key("marks",str(id)):
 			Ink.stamp(ui,"mark",Vector2(1172,y-6),21,G)
 		elif not net.available(pick,f):

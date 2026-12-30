@@ -53,6 +53,7 @@ var inside: bool:
 	get: return hub>=0
 
 func scenery() -> int:
+	if game.expedition.album.active: return int(game.expedition.album.BOOK.data[game.index].scenery)
 	return floor_id(hub,0) if inside else game.index
 
 func guide_key() -> String:
@@ -68,7 +69,7 @@ func guide_key() -> String:
 	return ""
 
 func district() -> int:
-	return hub if inside else int(Main.Chapters.data[game.index].rank)/6
+	return hub if inside else floori(int(Main.Chapters.data[game.index].rank)/6.0)
 
 func visited(n: int) -> bool:
 	return game.settings.cfg.get_value("wells","visit_"+str(n),false)==true

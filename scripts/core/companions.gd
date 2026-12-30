@@ -69,6 +69,7 @@ func input(e: InputEvent) -> bool:
 	return SeatInput.route(self,e)
 
 func note(key: String) -> void:
+	if game.expedition.workshop.live: return
 	if available():
 		stats.cfg = game.settings.cfg
 		stats.active = true
@@ -251,6 +252,6 @@ func draw(ui) -> void:
 				var mark := cam.unproject_position(p.position+Vector3.UP*closest*p.gravity_dir)
 				ui.draw_line(mark-Vector2(16,0),mark+Vector2(16,0),Ink.BLUE,3,true)
 		if p.armed or p.outlined>0 or p.silence>0:
-			ui.draw_arc(at,32,0,TAU*clampf(maxf(p.outlined/4,p.silence/3) if not p.armed else 1,0,1),40,p.def.color,3,true)
+			ui.draw_arc(at,32,0,TAU*clampf(maxf(p.outlined/4,p.silence/3) if not p.armed else 1.0,0,1),40,p.def.color,3,true)
 		if p.index==0 and not p.dash_ready:
 			Ink.dash(ui,at+Vector2(-16,32),at+Vector2(16,32),Ink.MUTED)

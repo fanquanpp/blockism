@@ -2,13 +2,10 @@
 
 [ext_resource type="Script" uid="uid://d20u0smprrbr0" path="res://scripts/data/geometry_def.gd" id="1"]
 [ext_resource type="ArrayMesh" path="res://assets/models/dash.res" id="2"]
-
-[ext_resource type="Script" path="res://scripts/data/ability_def.gd" id="ability_script"]
+[ext_resource type="Script" uid="uid://csalbguihlpyx" path="res://scripts/data/ability_def.gd" id="ability_script"]
 
 [sub_resource type="Resource" id="ability"]
 script = ExtResource("ability_script")
-kind = 0
-dash_seconds = 0.16
 
 [resource]
 script = ExtResource("1")

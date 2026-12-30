@@ -6,8 +6,7 @@ const CREAM := Ink.PAPER
 const PIGMENTS := ["f64033","ffd348","4caaff","c792ff","fff4e3","ff8742"]
 
 static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, solved: int, rise := 0.0) -> void:
-	if act==6:
-		return
+	if size.y<=0: return
 	var unit := size.y/720.0
 	var c := Color(PrintArt.TINT[act])
 	var rim := DARK.lerp(c,0.39)
@@ -17,10 +16,14 @@ static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, sol
 	if act==4:
 		freight(g,unit,drift,width,t,rim,face,c,rise)
 		return
-	for k in range(floori((drift-420)/800),ceili((drift+width+420)/800)):
+	var bleed := 685.0 if act==2 else 420.0
+	for k in range(floori((drift-bleed)/800),ceili((drift+width+bleed)/800)):
 		var at := Vector2(k*800.0-drift,390.0 + rise + 92*sin(43*k))
 		var lit := Color(c,0.45 if solved==0 else 0.82)
 		var s := 0.72 if k%2==0 else 1.0
+		# Keep a full cached camera step of bleed, including the lighthouse beam.
+		var radius := (505.0 if act==2 else 224.0)*s+180
+		if at.x < -radius or at.x>width+radius: continue
 		g.draw_set_transform(at*unit,0,Vector2.ONE*s*unit)
 		match act:
 			0: # Twin impression rollers
@@ -42,7 +45,8 @@ static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, sol
 					g.draw_arc(p,45,0,TAU,64,rim,1,true)
 					for i in 12:
 						var d := Vector2.from_angle(i*PI/6+t*(0.22-j*0.44))
-						g.draw_line(p+d*18,p+d*41,rim,5,true)
+						g.draw_colored_polygon([p+d*12,p+d*44,p+d.rotated(0.36)*35],rim)
+						g.draw_colored_polygon([p+d*12,p+d.rotated(0.36)*35,p+d.rotated(0.36)*18],face.darkened(0.46))
 					g.draw_circle(p,9,lit)
 			1: # Bellows and chime hammers
 				for j in 7:
@@ -52,11 +56,18 @@ static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, sol
 					g.draw_line(a-Vector2(6,0),a+Vector2(6,22),rim,2)
 					var lift := 36*pow(maxf(0,sin(j*0.72+t*1.6)),5)
 					var b := a-Vector2(0,16+lift)
+					var hinge := a.lerp(b,0.5)
+					var breath := 10.0-lift*0.13
+					g.draw_colored_polygon([a,hinge+Vector2(breath,0),b,hinge-Vector2(breath,0)],face)
+					g.draw_colored_polygon([a,hinge+Vector2(breath,0),b],rim)
 					g.draw_line(a,b,rim,1)
-					g.draw_circle(b,5,lit if lift>12 else rim,true,-1,true)
+					g.draw_circle(b,5,rim.lerp(lit,smoothstep(6.0,18.0,lift)),true,-1,true)
 			2: # Light houses sweeping the mist
 				var p := Vector2(0,-101)
 				PrintArt.face(g,[-23,-86,23,-86,43,670,-43,670],DARK)
+				PrintArt.face(g,[-23,-86,12,-86,-43,670],face)
+				PrintArt.face(g,[12,-86,23,-86,43,670],rim)
+				PrintArt.face(g,[-23,-86,0,-147,23,-86],face)
 				for i in 7:
 					g.draw_rect(Rect2(-12,-50+i*51,4,20),rim)
 				g.draw_set_transform((at+p*s)*unit,0.34*sin(t*0.6+k)+PI*(k%2),Vector2.ONE*unit*s)
@@ -78,7 +89,22 @@ static func panorama(g: Node2D, act: int, x: float, t: float, size: Vector2, sol
 						g.draw_set_transform((at+(q+Vector2(side*51,-51))*s)*unit,side*0.65+sin(t+i)*0.09,Vector2.ONE*s*unit)
 						PrintArt.face(g,[0,15,-18,-21,0,-55],face)
 						PrintArt.face(g,[0,15,16,-18,0,-55],rim)
+						PrintArt.face(g,[0,15,16,-18,0,-11],face.lightened(0.055))
+			6: # An unbound signature turns into a fan of pages.
+				for i in 7:
+					var ray := Vector2.UP.rotated((i-3)*(0.34+0.04*sin(t*0.7+k)))
+					var edge := ray*float(142+posmod(i*37,62))
+					var lip := edge+ray.orthogonal()*48
+					g.draw_colored_polygon([Vector2.ZERO,edge,lip],face)
+					g.draw_colored_polygon([Vector2.ZERO,edge,edge.lerp(lip,0.42)],rim)
+					g.draw_line(edge,lip,Color(c,0.5),1.4,true)
+				g.draw_circle(Vector2.ZERO,16,DARK)
+				g.draw_circle(Vector2.ZERO,6,lit)
 			5:
+				for i in 6:
+					var spoke := Vector2.from_angle(i*TAU/6-t*0.08)
+					g.draw_colored_polygon([spoke*16,spoke*93,spoke.rotated(0.62)*64],face)
+					g.draw_colored_polygon([spoke*16,spoke*93,spoke.rotated(0.21)*72],rim)
 				for j in 3:
 					var r := 102+j*24
 					var a := (j+1)*t*0.12+i_sign(k)*j*1.6
@@ -106,6 +132,9 @@ static func freight(g: Node2D, unit: float, drift: float, width: float, t: float
 		var pos := a.lerp(b,fposmod(t/29.0,1))
 		g.draw_line(pos,pos+Vector2(0,29),rim,3,true)
 		g.draw_rect(Rect2(pos+Vector2(-32,28),Vector2(64,46)),DARK)
+		g.draw_colored_polygon([pos+Vector2(-32,28),pos+Vector2(-19,18),pos+Vector2(42,18),pos+Vector2(32,28)],rim)
+		g.draw_colored_polygon([pos+Vector2(32,28),pos+Vector2(42,18),pos+Vector2(42,67),pos+Vector2(32,74)],face)
+		g.draw_colored_polygon([pos+Vector2(-32,53),pos+Vector2(32,74),pos+Vector2(-32,74)],rim)
 		for j in 4:
 			var shade := Color(ink,0.53) if j==2 else rim
 			g.draw_rect(Rect2(pos+Vector2(-27+j*14,33),Vector2(11,17)),shade)

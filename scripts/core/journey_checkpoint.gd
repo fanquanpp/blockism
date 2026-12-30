@@ -3,6 +3,7 @@ extends RefCounted
 var cooldown := 0.0
 
 func begin(g: Main) -> void:
+	if not g.session.street: return
 	cooldown = 0.25
 	var cfg := g.settings.cfg
 	if cfg.has_section("resume"):
@@ -33,7 +34,7 @@ func latched(room: CitySection) -> PackedStringArray:
 	return ids
 
 func tick(g: Main, dt: float, force := false) -> void:
-	if g.chapter.active or not g.running or g.expedition.active or g.index!=g.settings.checkpoint() or g.players.is_empty():
+	if not g.session.journey or g.chapter.active or g.index!=g.settings.checkpoint() or g.players.is_empty():
 		return
 	cooldown -= dt
 	if cooldown>0 and not force:
@@ -76,6 +77,7 @@ func tick(g: Main, dt: float, force := false) -> void:
 		cooldown = 0.85
 
 func restore(g: Main) -> void:
+	if not g.session.street: return
 	var cfg := g.settings.cfg
 	var key: String = Main.STREET_IDS.data[g.index]
 	if cfg.get_value("resume","street",key)!=key: return

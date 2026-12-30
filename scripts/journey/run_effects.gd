@@ -24,7 +24,26 @@ const GIFTS := [
 	["震纸","黄落地反弹时，让身旁站稳的同伴一同跃起。"]
 ]
 
+const PAIRS := [[Id.DASH_TRAIL,Id.BOUNCE_INK],[Id.FIX_LINE,Id.INK],[Id.SHOCK,Id.WIND],[Id.EXTRA_FLIP,Id.INSIGHT],[Id.PHASE_TRAIL,Id.INK],[Id.WIND,Id.AIR_JUMP]]
+enum Link {SPRING_TRAIL,LONG_BRIDGE,LAUNCH,REVERSE,FLOATING_INK,DASH_RESET}
 var picked: Array[int] = []
+var adjustments := {}
+var triggers := {}
+
+func reset() -> void:
+	picked.clear()
+	adjustments.clear()
+	triggers.clear()
+
+func trigger(link: int) -> void:
+	triggers[link] = triggers.get(link,0)+1
+
+func adjust(reason: String,ms: int) -> int:
+	adjustments[reason] = adjustments.get(reason,0)+ms
+	return ms
+
+func paired(link: int) -> bool:
+	return PAIRS[link][0] in picked and PAIRS[link][1] in picked
 
 func grant(id: int) -> bool:
 	if id<0 or id>=GIFTS.size() or id in picked: return false

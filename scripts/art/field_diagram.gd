@@ -95,7 +95,7 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 			for i in range(4,-1,-1):
 				var q := maxf(0,sprint-i*0.055)
 				var y := 46-sin(PI*q)*110
-				Ink.actor(g,0,Vector2(lerpf(-120,118,q),y),50,Color(Color.WHITE,1 if i==0 else 0.24-i*0.04))
+				Ink.actor(g,0,Vector2(lerpf(-120,118,q),y),50,Color(Color.WHITE,1.0 if i==0 else 0.24-i*0.04))
 			Ink.dash(g,Vector2(-86,30),Vector2(86,30),GOLD)
 			if u>0.18:
 				g.draw_line(Vector2(-85,30),Vector2(lerpf(-85,85,sprint),30),MINT if u>0.88 else RED,6)
@@ -126,7 +126,7 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 						g.draw_line(p,p+d*6,Color(GOLD,1-u),2,true)
 			else:
 				var c := RED if key=="pigment" else PAPER
-				g.draw_rect(Rect2(-61,-10,122,10),c)
+				rail(g,Vector2(0,-10),122,c)
 				red.y = minf(red.y,-30) if u>0.5 else red.y
 				if key=="pigment":
 					Ink.actor(g,0,Vector2(0,23),23)
@@ -134,15 +134,30 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 			Ink.actor(g,0,red,43)
 		"gravity","water":
 			PrintArt.slab(g,Rect2(-148,-97,296,17),BLUE)
-			var level := lerpf(55,-65,smoothstep(0.16,0.64,t))
-			Ink.dash(g,Vector2(-40,-80),Vector2(-40,68),faint)
+			var flip := smoothstep(0.19,0.42,u)
+			var restore := smoothstep(0.72,0.94,u) if key=="water" else 0.0
+			var level := 53-117*(flip-restore)
+			for side in [-1,1]:
+				var x: int = side*122
+				Ink.dash(g,Vector2(x,-66),Vector2(x,55),faint)
+				var sign_y := 1 if restore>0 else -1
+				for j in 3:
+					var p := Vector2(x,-43+j*37)
+					g.draw_polyline(PackedVector2Array([p+Vector2(-7,-6*sign_y),p,p+Vector2(7,-6*sign_y)]),Color(BLUE,0.7),2,true)
 			if key=="gravity":
-				Ink.stamp(g,key,Vector2(99,-52),39,light)
-				Ink.actor(g,2,Vector2(stride,level),32)
+				var hit := smoothstep(0.54,0.62,u)
+				Ink.stamp(g,key,Vector2(36,-62),43,GOLD.lerp(MINT,hit))
+				rail(g,Vector2(36,-81),64,GOLD.lerp(MINT,hit))
+				Ink.actor(g,2,Vector2(lerpf(-90,96,u),level),32)
+				Ink.actor(g,0,Vector2(lerpf(-83,72,smoothstep(0.61,1,u)),49),42,Color(PAPER,hit))
 			else:
-				Ink.stamp(g,key,Vector2(-40,45),45,BLUE)
+				for j in 4:
+					var x := -83+20*j
+					var y := 54+3*sin(t*TAU*2+j)
+					PrintArt.face(g,[x,65,x+10,y,x+20,65],BLUE if j%2 else MINT)
+				Ink.stamp(g,key,Vector2(-43,17),38,BLUE)
 				Ink.actor(g,2,Vector2(-43,level),32)
-				Ink.actor(g,4,Vector2(47,level*0.91),42)
+				Ink.actor(g,4,Vector2(47,level+5*(flip-restore)-3),40)
 		"eye","grey","veil","wall","door":
 			var v := lerpf(0.32,1.0,smoothstep(58,78,absf(stride)))
 			if key=="eye":
@@ -183,7 +198,7 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 				var phase := clampf((t-start)*3,0,1)
 				var y := lerpf(-117,h-61,phase*phase)
 				if i>0:
-					g.draw_rect(Rect2(x-38,h,76,6),Color(PAPER,0.86))
+					rail(g,Vector2(x,h),76,PAPER)
 				if phase>=1:
 					Ink.stamp(g,"catch",Vector2(x,h-75),31,MINT)
 				elif phase>0:
@@ -195,34 +210,53 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 					if i==0:
 						landing = Vector2(x-27*(1-k),h-31)
 					Ink.actor(g,1,landing,63)
-		"pad","keys","speed","ice":
+		"pad","keys":
+			var paired := key=="pad"
+			var lead := lerpf(-38,92,u) if paired else lerpf(-120,120,u)
 			for j in 3:
-				var x := -92 + j * 92
-				if key=="pad" and j==1:
-					continue
-				var c := MINT if stride > x-12 or (key=="pad" and j==0) else BLUE
-				g.draw_rect(Rect2(x-30,64,60,6),c)
-				Ink.stamp(g,key,Vector2(x,-31),40,c)
-				if key=="keys":
-					Ink.center(g,Vector2(x,-71),str(j+1),20,c,true,43)
-				if key=="keys" and stride > x:
-					g.draw_circle(Vector2(x+21,-64),5,c)
-					g.draw_line(Vector2(x+26,-64),Vector2(x+26,-87),c,2)
-			if key == "pad":
-				Ink.actor(g,1,Vector2(-90,35),59)
-			var lead := stride
-			if key=="speed" or key=="ice":
-				lead = lerpf(-126,127,pow(u,1.9) if key=="speed" else 1-(1-u)*(1-u))
-				for j in 3:
-					var x := maxf(-135,lead-28-j*8)
-					g.draw_line(Vector2(x,32+j*9),Vector2(lead,32+j*9),Color(BLUE,0.44),2,true)
-			Ink.actor(g,0,Vector2(maxf(-43,lead) if key=="pad" else lead,44),42)
+				if paired and j==1: continue
+				var x := -92+92*j
+				var hit := smoothstep(x-24,x-9,lead)
+				var c := GOLD.lerp(MINT,hit)
+				rail(g,Vector2(x,61+hit*5),61,c)
+				Ink.stamp(g,key,Vector2(x,-29),38,c)
+				if not paired:
+					Ink.center(g,Vector2(x,-75),str(j+1),20,c,true,43)
+					var wave := clampf((lead-x+16)/56,0,1)
+					g.draw_arc(Vector2(x,-29),21+19*wave,-PI,0,24,Color(MINT,sin(wave*PI)),2,true)
+			if paired: Ink.actor(g,1,Vector2(-92,36),59)
+			var gate := smoothstep(82,92,lead)
+			rail(g,Vector2(0,-108),96,GOLD.lerp(MINT,gate))
+			Ink.actor(g,0,Vector2(lead,43),42)
+		"speed","ice":
+			var fast := key=="speed"
+			var lead := lerpf(-128,128,pow(u,1.65) if fast else 1-pow(1-u,2.2))
+			for j in 7:
+				var x := -124+41*j
+				var dye := BLUE.lerp(MINT,smoothstep(x-30,x+12,lead))
+				if fast:
+					PrintArt.face(g,[x-12,66,x,54,x+13,54,x+1,66],dye)
+					PrintArt.face(g,[x,54,x+13,54,x+1,66],dye.darkened(0.33))
+				else:
+					PrintArt.face(g,[x-20,70,x+13,58,x+21,70],dye)
+					g.draw_line(Vector2(x-10,65),Vector2(x+12,58),PAPER,1.5,true)
+			for j in 4:
+				var distance := (21+10*j)*(u if fast else 1-u)
+				var start := Vector2(lead-18,25+j*8)
+				g.draw_line(start,start-Vector2(distance,0),Color(BLUE,0.71),2,true)
+			Ink.stamp(g,key,Vector2(0,-50),56,BLUE)
+			Ink.actor(g,0,Vector2(lead,37),42)
 		"swing":
-			var end := Vector2(0,-109)
-			var r := end+Vector2.from_angle(PI*0.77-u*PI*0.54)*152
-			Ink.stamp(g,key,end,34,GOLD)
-			g.draw_line(end,r,GOLD,3,true)
-			g.draw_arc(end,152,0.23*PI,0.77*PI,48,faint,2,true)
+			var end := Vector2(-22,-99)
+			var turn := minf(1.0,u/0.63)
+			var launch := clampf((u-0.63)/0.37,0,1)
+			var r := end+Vector2.from_angle(PI*(0.75-turn*0.41))*136
+			g.draw_arc(end,136,0.34*PI,0.75*PI,48,faint,2,true)
+			if launch==0: g.draw_line(end,r,GOLD,3,true)
+			else:
+				Ink.dash(g,r,Vector2(131,49),Color(PAPER,0.28))
+				r=r.lerp(Vector2(131,49),launch)-Vector2(0,47*sin(PI*launch))
+			Ink.stamp(g,key,end,34,GOLD if launch==0 else MINT)
 			Ink.actor(g,5,r,43)
 		"lift","mover","knot":
 			var pos := Vector2(-57*cos(t*TAU),28+14*sin(t*TAU))
@@ -241,20 +275,41 @@ static func draw(g: Node2D, key: String, center: Vector2, tick: float) -> void:
 				g.draw_line(Vector2(-114,48),pos,GOLD,3,true)
 				Ink.actor(g,5,Vector2(-120,48),43)
 		"trace","memory","timed","rope":
+			var link := smoothstep(0.08,0.26,u)
+			var walk := smoothstep(0.25,0.86,u)
+			var foot := Vector2(lerpf(-106,119,walk),49)
 			Ink.dash(g,Vector2(-85,70),Vector2(85,70),PAPER)
-			var a := 1.0
-			if key=="memory":
-				a = 0.15 + absf(arch)*0.76
-			if key in ["trace","timed"] and t<0.17:
-				a = 0
-			g.draw_line(Vector2(-86,70),Vector2(86,70),Color(light,a),4,true)
-			if key=="timed":
-				g.draw_rect(Rect2(-85,74,170*(1-u),4),GOLD)
 			if key=="rope":
-				Ink.actor(g,5,Vector2(-129,49),44)
-				Ink.stamp(g,key,Vector2(124,45),38,GOLD)
-			Ink.actor(g,4 if key=="trace" else 0,Vector2(stride*0.8,50),43)
+				var obs := Vector2(-134,43)
+				var anchor := Vector2(123,47)
+				g.draw_line(obs,obs.lerp(anchor,link),GOLD,2,true)
+				Ink.actor(g,5,obs,46)
+				Ink.stamp(g,key,anchor,38,GOLD)
+			elif key=="memory":
+				Ink.actor(g,3,Vector2(-141,46),49,Color(PAPER,0.40))
+			var life := 1.0-smoothstep(0.88,0.94,u) if key=="timed" else 1.0
+			var density := 0.22+arch*0.48 if key=="memory" else life
+			for j in 6:
+				var x := -86+29*j
+				var amount := smoothstep(j/7.0,(j+1)/7.0,link)
+				var dye := MINT if foot.x>x or key=="memory" else GOLD
+				if amount>0.01 and density>0.01:
+					rail(g,Vector2(x+14,69+(1-amount)*16),29,Color(dye,density*amount))
+			if key=="timed":
+				g.draw_arc(Vector2(0,-54),29,-PI/2,TAU*(1-u)-PI/2,48,GOLD,4,true)
+				Ink.stamp(g,key,Vector2(0,-54),32,GOLD)
+			elif key=="trace":
+				Ink.stamp(g,"trace",Vector2(0,-49),46,MINT if walk>0.13 else GOLD)
+			Ink.actor(g,4 if key=="trace" else 0,foot,43)
 	g.draw_set_transform(Vector2.ZERO)
+
+static func rail(g: Node2D, at: Vector2, width: float, dye: Color) -> void:
+	var x := at.x-width*0.5
+	var y := at.y
+	var r := x+width
+	PrintArt.face(g,[x,y,r,y,r-6,y+8,x+5,y+8],dye.darkened(0.36))
+	PrintArt.face(g,[x,y,r,y,x+5,y+8],dye)
+	g.draw_line(at-Vector2(width/2,0),at+Vector2(width/2,0),Color(PAPER,dye.a),1.6,true)
 
 static func route_symbol(g: Node2D, key: String, at: Vector2, dye: Color) -> void:
 	match key:

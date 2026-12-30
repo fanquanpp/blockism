@@ -64,6 +64,7 @@ var _swap_buffer := 0.0
 var _swap_cd := 0.0
 var _swap_air := false
 var extra_flip := false
+var spare_flip := false
 var _was_on_floor := false
 var _jump_cut := false
 var _climbing := false
@@ -236,6 +237,7 @@ func simulate(delta: float) -> void:
 	_coyote -= dt
 	if on_ground:
 		extra_flip = def.can_swap and game.expedition.has(Effects.Id.EXTRA_FLIP)
+		spare_flip = extra_flip and game.expedition.linked(Effects.Link.REVERSE)
 		wind = game.expedition.has(Effects.Id.WIND) and dash<=0
 		dash_ready = dash <= 0
 		_coyote = game.expedition.modified(Effects.Id.COYOTE,MovementTuning.I.coyote)
@@ -266,6 +268,12 @@ func simulate(delta: float) -> void:
 			if tile.kind=="trace" and tile.enabled and tile.touches(self):
 				jump_power *= 1.2
 				break
+	if _jump_buffer>0 and on_ground and game.expedition.linked(Effects.Link.SPRING_TRAIL):
+		for tile in game.abilities.trails:
+			if tile.trail_color==0 and tile.enabled and tile.touches(self):
+				game.expedition.effects.trigger(Effects.Link.SPRING_TRAIL)
+				jump_power *= 1.25
+				break
 	if _jump_buffer > 0.0 and def.can_jump:
 		if on_ground or _coyote > 0.0:
 
@@ -279,6 +287,9 @@ func simulate(delta: float) -> void:
 		elif _air_jumps_left > 0:
 
 			_air_jumps_left -= 1
+			if index==0 and game.expedition.linked(Effects.Link.DASH_RESET) and not dash_ready:
+				game.expedition.effects.trigger(Effects.Link.DASH_RESET)
+				wind = true
 			vel.y = -jump_power * gravity_dir
 			_jump_buffer = 0.0
 			_jump_cut = false
@@ -288,7 +299,9 @@ func simulate(delta: float) -> void:
 	elif _swap_buffer > 0.0 and def.can_swap \
 			and (on_ground or _coyote > 0.0 or extra_flip) and _swap_cd <= 0.0:
 		if not on_ground and _coyote<=0:
-			extra_flip = false
+			if spare_flip: game.expedition.effects.trigger(Effects.Link.REVERSE)
+			extra_flip = spare_flip
+			spare_flip = false
 		vel = _perform_swap(vel)
 
 
@@ -370,7 +383,9 @@ func simulate(delta: float) -> void:
 			if index==1 and game.expedition.has(Effects.Id.SHOCK):
 				for mate in game.players:
 					if mate!=self and mate.is_on_floor() and not mate.locked() and not mate.dying and mate.position.distance_to(position)<2.0:
-						mate.velocity.y = 5.5*mate.gravity_dir
+						var launch := mate.index==0 and game.expedition.linked(Effects.Link.LAUNCH)
+						if launch: game.expedition.effects.trigger(Effects.Link.LAUNCH)
+						mate.velocity.y = (8.5 if launch else 5.5)*mate.gravity_dir
 						mate.spring_jump = true
 						PlayerCosmetics.air_burst(mate)
 			vel.y = -impact * restitution * gravity_dir
@@ -444,9 +459,9 @@ func _perform_swap(vel: Vector2) -> Vector2:
 	return vel
 
 
-func _target_multiplier(sprinting: bool) -> float:
+func _target_multiplier(wants_sprint: bool) -> float:
 	var cap := def.base_speed
-	if sprinting and def.can_sprint:
+	if wants_sprint and def.can_sprint:
 		cap = maxf(cap, def.sprint_speed)
 	if speed_buffed:
 		cap = minf(maxf(cap, def.buff_sprint_speed), MOD_SPEED_CAP)
@@ -529,13 +544,13 @@ func _squash(sx: float, sy: float) -> void:
 # All one-way surfaces use this same per-body membership set.
 var passages := {}
 
-func set_passage(body: PhysicsBody3D, through: bool) -> void:
+func set_passage(obstacle: PhysicsBody3D, through: bool) -> void:
 	if through:
-		if not passages.has(body):
-			add_collision_exception_with(body)
-			passages[body] = true
-	elif passages.erase(body):
-		remove_collision_exception_with(body)
+		if not passages.has(obstacle):
+			add_collision_exception_with(obstacle)
+			passages[obstacle] = true
+	elif passages.erase(obstacle):
+		remove_collision_exception_with(obstacle)
 
 var life_time := 0.0
 
@@ -649,6 +664,7 @@ func reset_body(pos: Vector3, policy: ResetPolicy) -> void:
 	gravity_dir = def.gravity_dir
 	up_direction = Vector3.UP * gravity_dir
 	extra_flip = false
+	spare_flip = false
 	_swap_air = false
 	_swap_buffer = 0.0
 	_swap_cd = 0.0

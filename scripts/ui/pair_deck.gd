@@ -3,11 +3,13 @@ extends RefCounted
 const ACTIONS := ["left","right","jump","skill","sprint"]
 const ICONS := ["","","jump","knot","speed"]
 var fingers := {}
+var flashes := {}
 var boxes: Array[Rect2] = []
 var safe := Rect2()
 
 func clear() -> void:
 	fingers.clear()
+	flashes.clear()
 
 func swaps(ui, seat: int) -> Rect2:
 	var left: float = ui.bounds.position.x+24 if seat==0 else ui.bounds.end.x-232
@@ -49,9 +51,10 @@ func input(ui,e: InputEvent) -> bool:
 	if e is InputEventScreenTouch and not e.pressed:
 		c.release(src)
 		fingers.erase(id)
-	elif old<0 or (idx>=0 and idx!=old and idx/5==seat and idx%5<2 and old%5<2):
+	elif old<0 or (idx>=0 and idx!=old and floori(idx/5.0)==seat and idx%5<2 and old%5<2):
 		c.release(src)
 		fingers[id] = idx
+		flashes[idx] = true
 		c.press(src,ACTIONS[idx%5])
 		ui.detected = true
 		ui.pad = false
@@ -62,7 +65,7 @@ func draw(ui) -> void:
 	for i in boxes.size():
 		var r := boxes[i]
 		var ink := Ink.MINT if i<5 else Ink.GOLD
-		var down := fingers.find_key(i)!=null
+		var down := flashes.erase(i) or fingers.find_key(i)!=null
 		ui.facet(r,ink if down else Color("202531dd"),false)
 		var center := r.get_center()
 		var dye := Ink.NIGHT if down else ink

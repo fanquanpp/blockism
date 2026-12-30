@@ -192,7 +192,7 @@ static func crossing(g, ink: Color, sky: Color, n: int) -> void:
 
 
 static func distant(
-	g, rng: RandomNumberGenerator, ink: Color, sky: Color, act: int, n: int, p: Vector2
+	g, rng: RandomNumberGenerator, ink: Color, _sky: Color, act: int, n: int, p: Vector2
 ) -> void:
 	if act == 1:
 		score(g, ink, n)

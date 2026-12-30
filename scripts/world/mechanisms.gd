@@ -137,6 +137,7 @@ func step(dt: float) -> void:
 							item.sparked = game.city_time
 						game.expedition.pickup()
 						continue
+					if not game.session.street: continue
 					var key := str(game.index)
 					if not game.settings.cfg.has_section_key("marks", key):
 						item.sparked = game.city_time

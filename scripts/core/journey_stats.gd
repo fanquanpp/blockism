@@ -12,7 +12,7 @@ func note(key: String, count := 1) -> void:
 
 func sample(game: Main, dt: float) -> void:
 	cfg = game.settings.cfg
-	active = game.helpers.available()
+	active = game.helpers.available() and not game.expedition.workshop.live
 	if not active:
 		return
 	var p := game.roster.leader()

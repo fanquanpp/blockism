@@ -10,6 +10,9 @@
   <a href="https://github.com/fanquanpp/blockism/releases/latest">最新版本 · Latest release</a>
 </p>
 
+[更新日志 · Changes](CHANGELOG.md)　/　[测试与已知限制 · Test notes](docs/0.99.25内部验收.md)　/　[设计与美术规范](docs/设计与美术规范.md)
+
+
 **多角色平台跳跃解谜游戏——《方块主义》**
 
 你将反复变换六个性格不同、能力各异的「几何体」，在一个个不同色彩的「纸城」互相配合探险。逐渐挖掘「纸城」的诞生与历史，随着探险深入，与之一同浮现的还有这些「几何体」存在的秘密……
@@ -18,24 +21,24 @@
 
 祝你在这「构成主义」＋「折纸几何」的风格化世界里玩得愉快！！
 
-第一章《存在与连接》中，七个几何体相遇。你能操控其中六位，灰以守页人的身份出现在故事和图鉴中。
+在《存在与连接》中，轮流操控六位同行者，为彼此开路。守页人灰会在故事和图鉴中与你相遇。
 
 Switch between six shapes, each with a personality and ability of its own. Help one another explore the many colours of the Paper Cities. As you uncover how the cities came to be, you’ll also begin to discover why the shapes themselves exist.
 
 Only by lending each other a hand can you go farther. What treasures or secrets await you at the end of the journey? Enjoy this world of Constructivism and folded paper!
 
-Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. Grey, the keeper of the pages, appears in the story and the Field Guide.
+In *Existence and Connection*, switch between six companions to open paths for one another. Meet Grey, the page keeper, in the story and the archive.
 
-[![方块主义 · 七个几何体与纸城夜景 / Seven notes over the paper city](docs/images/cover14.png)](https://godothub.com/zh/1535934/blockism)
+[![方块主义 · 几何体与纸城夜景 / Seven notes over the paper city](docs/images/cover14.png)](https://godothub.com/zh/1535934/blockism)
 
-**[在 GodotHub 发现《方块主义》](https://godothub.com/zh/1535934/blockism)**　点一点首页斜坡上的七个几何体，听听小灰的声音。沿街区解开《存在与连接》的十段折页，在「错页册」重读沿途对话，打开「任务簿」查看主线和旅程目标。长按换人键展开纸轮盘。
+**[在 GodotHub 发现《方块主义》](https://godothub.com/zh/1535934/blockism)**　点一点首页斜坡上的几何体，听听小灰的声音。沿街区解开《存在与连接》的十段折页，在「错页册」重读沿途对话，打开「任务簿」查看主线和旅程目标。长按换人键展开纸轮盘。
 
 **[Visit Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**　Play seven notes on the title screen. Hold a switch button to unfold the companion wheel. Discover ten story puzzles along the main journey and revisit them in Loose Pages. Open Objectives there to track progress.
 
 <a id="downloads"></a>
 ## 下载与升级 · Download & upgrade
 
-**源码 / Source v0.99.20** · **下载 / Downloads v0.99.20**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
+**源码 / Source v0.99.25** · **下载 / Downloads v0.99.25**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
 
 | 平台 · Platform | 下载 · Download | 适用情况 · Which one? |
 | --- | --- | --- |
@@ -46,6 +49,14 @@ Seven shapes meet in Chapter One, *Existence and Connection*. Six are playable. 
 **Android 升级**　从 0.99.14 起只提供一个 APK，沿用 Device 测试签名。旧标准版和 v0.70.0 签名不同，无法直接覆盖。卸载可能清除存档，请保留原应用。Windows 版本未做代码签名。[校验值][sha]
 
 **Android upgrades**　The single APK uses the Device test key. Older standard builds and v0.70.0 use a different key. Keep the original installation to protect your local saves. Windows builds are unsigned. [Checksums][sha]
+
+## 纸城档案 · City Archive
+
+四册作品，四枚书签。放大一张版画，滑向下一页，或听完一首曲子再回来。
+
+Each collection keeps its own bookmark. Swipe through the prints in full screen or return after a track from the soundtrack.
+
+![角色立绘 · Character portrait](docs/images/portrait.jpg)
 
 ## 探索纸城 · Explore the Paper Cities
 
@@ -79,7 +90,9 @@ Choose **Saves & Challenges → Play together**. Join a trusted local network or
 
 ## 快速上手 · Quick start
 
-主线中按 F3 或点右上角的折页，打开快捷工具。手柄先按 Start 暂停，再按 Y。按 F4 可直达音乐图鉴，试听九首原声、切曲或点进度条跳转。离开图鉴会恢复原来的配乐。靠近井口时，可直接点井门，或按 S 通行。三个快捷键均可在设置中改绑。
+从首页进入纸城档案，选择悬浮纸城、角色立绘或故事版画。美术馆可切换四组共 45 件作品，每件都有三种印刷效果。点画面进入全屏，六位可操控角色的立绘支持拖动或方向键旋转。左右翻页，F 切换差分，空格暂停，开启减弱动态后可逐帧查看。七幕背景都可预览，主页设置仍按旅程进度解锁。
+
+主线中按 F3 或点右上角的折页，打开快捷工具。手柄先按 Start 暂停，再按 Y。按 F4 可直达音乐图鉴，试听《折页留声》的九首原声和《纸城声景》的七段环境声。点唱片播放或暂停，点进度条跳转，按 F 或点击左下角切换 A、B 面。离开图鉴会恢复原来的配乐。靠近井口时，可直接点井门，或按 S 通行。三个快捷键均可在设置中改绑。
 
 During exploration, press F3 or tap the folded page at the top right for quick tools. On a controller, press Start, then Y. F4 opens the music library. Browse nine tracks, tap the timeline to seek and leave to restore the previous score. Near a shaft, tap its gate or press S to enter. All three keyboard shortcuts can be rebound.
 
@@ -112,9 +125,9 @@ Import [project.godot](project.godot) in **Godot 4.8** and press F5 once the ass
 
 [开发与打包 · Build notes](docs/development.md) · [更新记录 · Changelog](CHANGELOG.md) · [问题反馈 · Issues](https://github.com/fanquanpp/blockism/issues) · [MIT](LICENSE) · [字体许可 · Font licence](assets/fonts/LICENSE.txt)
 
-[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.20/Blockism-0.99.20-x64.msi
-[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.20/Blockism-0.99.20-Windows-x64.zip
-[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.20/Blockism-0.99.20-Android-arm64.apk
-[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.20/SHA256SUMS.txt
+[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.25/Blockism-0.99.25-x64.msi
+[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.25/Blockism-0.99.25-Windows-x64.zip
+[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.25/Blockism-0.99.25-Android-arm64.apk
+[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.25/SHA256SUMS.txt
 
 [纸城制作台 · 任务、演出与环境行为](docs/development.md#v09920-纸城制作台) · [模板、GM 与回归测试](docs/development.md#v09919-开发工作台)

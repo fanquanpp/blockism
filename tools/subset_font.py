@@ -26,7 +26,7 @@ def main():
         required = set("日本語English" + "".join(a + b for a, b in strings.values()))
         required -= {"\n", "\r", "\t"}
     else:
-        required = corpus_chars(include_locales=False)
+        required = corpus_chars()
     missing = sorted(c for c in required - KNOWN_MISSING if ord(c) not in font.getBestCmap())
     if missing:
         raise SystemExit("Missing characters in source " + "".join(missing))

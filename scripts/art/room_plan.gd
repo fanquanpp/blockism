@@ -92,7 +92,7 @@ static func draw(ui,game: Main, archive: CitySection = null) -> void:
 		if not net.window.is_empty():
 			var pos := origin+Vector2(net.window_at.x,-net.window_at.y)*scale
 			Ink.stamp(ui,"door",pos-Vector2(0,14),25,TEAL)
-	for id in ([] if archive else game.roster.slots):
+	for id in (PackedInt32Array() if archive else game.roster.slots):
 		var p := game.roster.member(id)
 		if p==null or p.dying:
 			continue

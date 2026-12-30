@@ -1,32 +1,41 @@
 extends Node2D
-## Keep start-up independent of gameplay resources, fonts and imported scenes.
+## Stream artwork first. Resolve interdependent GDScript classes on the main thread.
 const MAIN := "res://scenes/Main.tscn"
 const COLORS := ["de4435","f0bd36","4b96d6","b186ce","f7ebd4","f28441","b6b6b1"]
 var elapsed := 0.0
 var amount := 0.0
 var quiet := false
-var failed := false
+var pending: Array[String] = []
+var ready_assets: Array[Resource] = []
+var total := 0
 
 func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://city.cfg")==OK:
 		quiet = cfg.get_value("access","reduce",false)==true
-	failed = ResourceLoader.load_threaded_request(MAIN,"PackedScene")!=OK
+	for file in ResourceLoader.list_directory("res://assets/ink/"):
+		if file.ends_with(".png"): request("res://assets/ink/"+file)
+	request("res://data/ui/body.tres")
+	total = pending.size()+1
+
+func request(path: String) -> void:
+	if ResourceLoader.load_threaded_request(path)==OK: pending.append(path)
+
+func _exit_tree() -> void:
+	for path in pending: ResourceLoader.load_threaded_get(path)
 
 func _process(dt: float) -> void:
 	elapsed += dt
-	var data := []
-	var status := ResourceLoader.load_threaded_get_status(MAIN,data)
-	if not data.is_empty():
-		amount = maxf(amount,clampf(data[0],0,1))
+	for i in range(pending.size()-1,-1,-1):
+		var path := pending[i]
+		if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		ready_assets.append(ResourceLoader.load_threaded_get(path))
+		pending.remove_at(i)
+	amount = float(ready_assets.size())/total
 	queue_redraw()
-	if failed or status in [ResourceLoader.THREAD_LOAD_FAILED,ResourceLoader.THREAD_LOAD_INVALID_RESOURCE]:
+	if pending.is_empty():
 		set_process(false)
 		get_tree().change_scene_to_file.call_deferred(MAIN)
-	elif status==ResourceLoader.THREAD_LOAD_LOADED:
-		set_process(false)
-		var scene: PackedScene = ResourceLoader.load_threaded_get(MAIN)
-		get_tree().change_scene_to_packed.call_deferred(scene)
 
 func _draw() -> void:
 	var size := get_viewport_rect().size
@@ -41,8 +50,13 @@ func _draw() -> void:
 		if i==6:
 			draw_arc(Vector2.ZERO,11,0,TAU,40,dye,6,true)
 			continue
-		draw_rect(Rect2(-14,-14,28,28),dye)
-		draw_colored_polygon(PackedVector2Array([Vector2(-14,14),Vector2(14,-14),Vector2(14,14)]),dye.darkened(0.32))
+		var a := Vector2(-10,-16)
+		var b := Vector2(16,-12)
+		var c := Vector2(10,16)
+		var d := Vector2(-16,11)
+		draw_colored_polygon([a,b,c,d],dye)
+		draw_colored_polygon([a,c,d],dye.darkened(0.38))
+		draw_colored_polygon([a,b,Vector2(5,-3)],dye.lightened(0.26))
+		draw_line(a,c,Color("f6eedc"),1,true)
 	draw_set_transform(size*0.5,0,Vector2.ONE*unit)
-	draw_rect(Rect2(-116,42,232,3),Color("30333e"))
-	draw_rect(Rect2(-116,42,232*amount,3),Color("f6eedc"))
+	preload("res://scripts/ui/fold_meter.gd").draw(self,Vector2(-116,44),232,amount,Color("eb4f36"),Color("f6eedc"),0.8)

@@ -60,7 +60,19 @@ static func world(g: Node2D, n: int, leaf: int) -> void:
 const PLANES := ["FarTowers","Silhouette","Bridge","PrintHalls","FoldedRoofs"]
 const PERIODS := [1824.0,1584.0,1572.0,1968.0,2310.0]
 
+# Two recently used variants per plane. Keep only CPU geometry, never scene nodes.
+static var _planes: Array[Dictionary] = [{}, {}, {}, {}, {}]
+
 static func scenery(g: Node2D, layer: int, act_id: int) -> void:
+	var state: int = g.get_parent().get_meta("skyline_state",1037) if layer==1 else 0
+	var key := [act_id,state]
+	var cache := _planes[layer]
+	if cache.has(key):
+		var saved = cache[key]
+		cache.erase(key)
+		cache[key] = saved
+		saved.submit(g,PERIODS[layer])
+		return
 	var ink := Color(TINT[act_id])
 	var sky := DARK.lerp(ink,0.055)
 	var mesh := preload("res://scripts/art/skyline_mesh.gd").new()
@@ -68,7 +80,7 @@ static func scenery(g: Node2D, layer: int, act_id: int) -> void:
 		0: Horizon.distant_city(mesh,ink,sky,act_id)
 		1:
 			var rng := RandomNumberGenerator.new()
-			rng.state = g.get_parent().get_meta("skyline_state",1037)
+			rng.state = state
 			if act_id==2: Horizon.inverted(mesh,rng,ink,sky)
 			if act_id in [3,5,6]: Horizon.folded(mesh,rng,ink,sky,act_id)
 			else: Horizon.skyline(mesh,rng,ink,sky,act_id)
@@ -80,6 +92,8 @@ static func scenery(g: Node2D, layer: int, act_id: int) -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 2493+act_id*97
 			Horizon.roofs(mesh,rng,ink)
+	if cache.size()>=2: cache.erase(cache.keys()[0])
+	cache[key] = mesh
 	mesh.submit(g,PERIODS[layer])
 
 static func slab(g: Node2D, r: Rect2, accent := BLUE, left := false, right := false) -> void:
@@ -116,6 +130,12 @@ static func slab(g: Node2D, r: Rect2, accent := BLUE, left := false, right := fa
 			var b := x+w*(i+1)/bays
 			face(g,[a,z,b,z,lerpf(a,b,0.68),y],Color(DARK,0.29))
 			face(g,[a,z,lerpf(a,b,0.68),y,lerpf(a,b,0.39),z],Color(accent,0.17))
+	if h>14 and w>38:
+		# Exposed plies follow the load-bearing edge, inside the collision shape.
+		var lip := minf(h*0.32,12.0)
+		face(g,[x,y+edge,end,y+edge,end-tuck,y+lip,x+tuck,y+lip],Color(paper,0.21))
+		face(g,[x+tuck,y+lip,end-tuck,y+lip,x+w*0.38,y+lip+minf(8,h*0.27)],Color(DARK,0.42))
+		band(g,Vector2(x+tuck,y+lip),Vector2(end-tuck,y+lip),1,Color(accent,0.68))
 	if left:
 		face(g,[x,y,x+tuck*0.52,y,x,y+tuck],accent)
 	else:

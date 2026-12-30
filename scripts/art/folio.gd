@@ -65,7 +65,14 @@ static func print_sky(g: Node2D, center: Vector2, dye: Color, time: float, seed_
 	var tone := NIGHT.lerp(dye,0.1)
 	g.draw_set_transform(center)
 	var sky := Rect2(-179,-137,358,258)
+	# Offset stock and two folded corners frame the action without obscuring its path.
+	var a := sky.position
+	var b := sky.end
+	g.draw_colored_polygon([a+Vector2(4,6),Vector2(b.x+4,a.y+6),b+Vector2(4,6),Vector2(a.x+4,b.y+6)],Color(Color.BLACK,0.22))
 	g.draw_rect(sky,tone)
+	PrintArt.face(g,[-179,-137,120,-137,-179,78],Color(dye,0.058))
+	PrintArt.face(g,[-179,78,120,-137,179,-137],Color(PAPER,0.043))
+	g.draw_line(Vector2(-179,78),Vector2(120,-137),Color(PAPER,0.11),1,true)
 	var ink := NIGHT.lerp(dye,0.37)
 	var sun := Vector2(68+sin(seed_id*17.0)*36,-55+sin(t)*4)
 	g.draw_circle(sun,61,NIGHT.lerp(dye,0.41),true,-1,true)
@@ -84,7 +91,8 @@ static func print_sky(g: Node2D, center: Vector2, dye: Color, time: float, seed_
 		var x := -178+i*14.7
 		var y := 75.0-fposmod((i*83.76+seed_id*36.3)*(i+1),130)
 		var col := tone.darkened(0.27+(i%3)*0.10)
-		g.draw_rect(Rect2(x,y,13,121-y),col)
+		PrintArt.face(g,[x,y,x+9,y-5,x+13,y,x+13,121,x,121],col)
+		PrintArt.face(g,[x+9,y-5,x+13,y,x+13,121],col.lerp(dye,0.18))
 		if i%4==1:
 			g.draw_line(Vector2(x+8,y),Vector2(x+8,y-21),col,2)
 			g.draw_rect(Rect2(x+6,y-23,4,4),dye)
@@ -98,6 +106,10 @@ static func print_sky(g: Node2D, center: Vector2, dye: Color, time: float, seed_
 	for i in 14:
 		var p := Vector2(-160+fposmod(i*77.1,320)+cos(t+i)*7,-103+fposmod(i*59.7,181)+sin(t+i)*11)
 		g.draw_line(p,p+Vector2(3,-2),Color(PAPER,0.57),1.5,true)
+	preload("res://scripts/art/story_print.gd").grain(g,sky,0.108)
+	PrintArt.face(g,[157,-137,179,-137,179,-115],dye)
+	PrintArt.face(g,[157,-137,179,-115,154,-112],Color(NIGHT,0.69))
+	PrintArt.face(g,[157,-137,179,-115,159,-118],PAPER)
 	for p in [sky.position,sky.end]:
 		var direction := -signf(p.x)
 		g.draw_line(p,p+Vector2(15*direction,0),dye,2)

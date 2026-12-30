@@ -109,6 +109,16 @@ func run() -> void:
 	touch.pressed=true
 	ui._input(touch)
 	w.tick(ui,0.3)
+	w.aim(ui,Vector2.UP.rotated(TAU/6))
+	var origin := touch.position
+	touch.pressed=false
+	touch.position=ui.to_global(ui.bounds.get_center())
+	ui._input(touch)
+	check(not w.visible and game.controls.taps.is_empty(),"center release cancels without a final drag")
+	touch.position=origin
+	touch.pressed=true
+	ui._input(touch)
+	w.tick(ui,0.3)
 	for i in [5,0,1,0]:
 		drag.position=ui.to_global(ui.bounds.get_center()+Vector2.UP.rotated(i*TAU/6)*150*w.scale_for(ui))
 		ui._input(drag)

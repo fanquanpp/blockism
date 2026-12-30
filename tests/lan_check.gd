@@ -96,11 +96,13 @@ func real_session() -> void:
 	root.add_child(game)
 	var xp = game.expedition
 	xp.link = link
+	link.standard = true
 	link.open(host,LOOP,PIN,COURSE+1 if host else 0,port)
 	check(link.pending and link.incoming_aid==0 and link.sent_aid==0 and link.splits.is_empty() and link.end_remote==0 and link.part==-1 and link.rival==Vector2.ZERO and not link.sent_finish,"reused same port and cleared old scores")
 	await wait_for(func(): return xp.active,4200,false)
 	if check(xp.active and game.running and xp.in_race and xp.course==COURSE+1 and xp.route==xp.courses(COURSE+1),"real run launched %s"%[xp.route]):
 		await wait_for(func(): return link.part==0,1400,false)
+		check(xp.standard and not link.offer(0),"standard negotiated")
 		check(link.part==0 and link.connected,"spawn visible during countdown")
 		if host:
 			await create_timer(0.36).timeout

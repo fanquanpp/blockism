@@ -1,18 +1,29 @@
 extends RefCounted
-## Fixed 10 Hz shadow, four bytes per sample. Only the best of the day and last course are kept.
-const VERSION := 991
+## Fixed 10 Hz shadow, four bytes per sample. The run library indexes these samples across courses.
+const VERSION := 2
+const RULES = preload("res://data/rule_id.json")
 
-func edition() -> int:
-	return (VERSION << 16) | Main.Chapters.data.size()
+func edition(mode := "") -> int:
+	if mode=="skill": return int(RULES.data.skill)
+	return int(RULES.data.relay) ^ VERSION
+
+func record_key(code: int, mode: String) -> String:
+	return "%s_%08x_%08d"%[mode,edition(mode),code]
+
+func read_record(cfg: ConfigFile, code: int, mode: String) -> int:
+	var value = preload("res://scripts/journey/score_history.gd").read(cfg,"relay95",record_key(code,mode),0)
+	return value if value is int and value>0 else 0
 
 const LIMIT := 18000
 var previous := PackedByteArray()
 var samples := PackedByteArray()
 var best := 0
 var path := ""
+var archive := ""
 
 func load_best(file: String, code: int, daily: bool) -> void:
 	path = file+(".today" if daily else ".last")
+	archive = ""
 	previous.clear()
 	samples.clear()
 	best = 0
@@ -21,7 +32,11 @@ func load_best(file: String, code: int, daily: bool) -> void:
 	var data := FileAccess.open(path,FileAccess.READ)
 	if not data or data.get_length()<=12 or data.get_length()>LIMIT*4+12 or data.get_length()%4!=0:
 		return
-	if data.get_32()!=edition() or data.get_32()!=code:
+	var stored := data.get_32()
+	if stored!=edition():
+		archive = path+".v%08x"%stored
+		return
+	if data.get_32()!=code:
 		return
 	best = data.get_32()
 	previous = data.get_buffer(data.get_length()-12)
@@ -46,7 +61,15 @@ func save_best(code: int, time_ms: int) -> void:
 	data.store_32(code)
 	data.store_32(time_ms)
 	data.store_buffer(samples)
+	var complete := data.get_position()==12+samples.size() and data.get_error()==OK
 	data.close()
+	if not complete: return
+	if archive:
+		if FileAccess.file_exists(archive):
+			if FileAccess.get_file_as_bytes(archive)!=FileAccess.get_file_as_bytes(path): return
+		elif DirAccess.copy_absolute(path,archive)!=OK:
+			return
+		archive = ""
 	if DirAccess.rename_absolute(path+".tmp",path)==OK:
 		best = time_ms
 

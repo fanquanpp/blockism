@@ -8,6 +8,13 @@ const PAINT := preload("res://shaders/enamel.gdshader")
 
 func _initialize() -> void:
 	var names := FileAccess.get_file_as_string(SOURCE + "manifest.txt").split("\n", false)
+	if "--all-cast" in OS.get_cmdline_user_args():
+		names = PackedStringArray(ACTIVE.slice(0,6))
+		for id in names:
+			if not FileAccess.file_exists(SOURCE+id+".bin"):
+				push_error("Missing model source "+id)
+				quit(1)
+				return
 	if names.is_empty():
 		push_error("Run art_source/export.py in Blender first")
 		quit(1)
@@ -20,6 +27,7 @@ func _initialize() -> void:
 			continue
 		count += 1
 		var arrays := _read(id)
+		if id!="shard": solid_faces(arrays)
 		if id == "shard":
 			var mat := StandardMaterial3D.new()
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -65,3 +73,19 @@ func _read(id: String) -> Array:
 	data[Mesh.ARRAY_TEX_UV] = features
 	data[Mesh.ARRAY_INDEX] = file.get_buffer(total * 4).to_int32_array()
 	return data
+
+# The body and the front decals have independent vertices in the source.
+# Mark entire faces once at bake time. UV.y distinguishes solid stock from ink.
+func solid_faces(data: Array) -> void:
+	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	for i in range(0,indices.size(),3):
+		var a := indices[i]
+		var b := indices[i+1]
+		var c := indices[i+2]
+		if normals[a].z>0.001 or minf(vertices[a].z,minf(vertices[b].z,vertices[c].z))>=0: continue
+		for j in [a,b,c]:
+			uv[j] = Vector2.ONE
+	data[Mesh.ARRAY_TEX_UV] = uv

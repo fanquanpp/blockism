@@ -41,7 +41,8 @@ static func valid(c: ConfigFile) -> bool:
 
 static func migrate(c: ConfigFile) -> void:
 	preload("res://scripts/journey/quest_log.gd").migrate(c)
-	for section in ["passages","wells","cover","bindings","together","relay95"]:
+	preload("res://scripts/journey/workshop_records.gd").migrate(c)
+	for section in ["passages","wells","cover","bindings","together","relay95","split_best"]:
 		if not c.has_section(section): continue
 		for k in c.get_section_keys(section):
 			var v = c.get_value(section,k)
@@ -51,7 +52,7 @@ static func migrate(c: ConfigFile) -> void:
 				"bindings": ok = v is int and v>0 and v<=0x1FFFFFF
 				"cover": ok = v is int and v>=-1 and v<=6
 				"together": ok = v is int and v>=0
-				"relay95": ok = (v is String if k=="date" else v is int and v>=0)
+				"relay95","split_best": ok = preload("res://scripts/journey/score_history.gd").valid(section,k,v)
 				"wells":
 					if k=="at": ok = v is Vector2i and v.x>=0 and v.x<18 and v.y>=0 and v.y<=8
 					elif k=="legacy": ok = v is int and v>=-1 and v<STREETS.data.size()

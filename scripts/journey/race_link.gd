@@ -15,7 +15,10 @@ const AID := 6
 var sent_aid := 0
 var incoming_aid := 0
 
+var standard := false
+
 func offer(leg: int) -> bool:
+	if standard: return false
 	if leg<0 or leg>7 or sent_aid & (1<<leg) or sent_finish or not connected:
 		return false
 	send(AID,Vector2.ZERO,0,leg,1)
@@ -124,7 +127,7 @@ func send(kind: int, pos: Vector2, actor: int, strip: int, value: int) -> void:
 	b.resize(Protocol.RACE_BYTES)
 	b.encode_u32(0,MAGIC)
 	b[4] = kind
-	b[5] = actor
+	b[5] = int(standard) if kind in [HELLO,START] else actor
 	b[6] = strip
 	b[7] = Main.Chapters.data.size() & 255
 	b.encode_u32(8,seq)
@@ -152,7 +155,7 @@ func poll(dt: float) -> void:
 		if connected:
 			close("" if end_remote>0 else "对方已离开，仍可独自跑完")
 		else:
-			close("连接未成功，请确认地址和房间码")
+			close("请确认地址、房间码和竞速规则一致")
 		return
 	if connected and not end_remote and age>12:
 		close("对方已离开，仍可独自跑完")
@@ -184,13 +187,16 @@ func poll(dt: float) -> void:
 		var kind := b[4]
 		if not connected:
 			if kind==HELLO and host:
-				if value!=pin:
+				if value!=pin or b[5]!=int(standard):
 					remote = -1
 					age = 0
 					peer.disconnect_peer(who)
 					continue
 				send(START,Vector2.ZERO,0,0,course)
 			elif kind==START and not host and value>0 and value<2147483647:
+				if b[5]!=int(standard):
+					close("请确认双方选择同一种竞速规则")
+					return
 				course = value
 			else:
 				continue
@@ -203,7 +209,7 @@ func poll(dt: float) -> void:
 			continue
 		# Reliable handoffs are ordered independently of disposable motion samples.
 		if kind==AID:
-			if end_remote==0 and b[6]<8 and value==1 and not (incoming_aid & (1<<b[6])):
+			if not standard and end_remote==0 and b[6]<8 and value==1 and not (incoming_aid & (1<<b[6])):
 				incoming_aid |= 1<<b[6]
 				age = 0
 			continue

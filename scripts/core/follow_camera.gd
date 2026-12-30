@@ -76,7 +76,8 @@ func update(g: Main, dt: float) -> void:
 		# Open the frame on the upper galleries so the descent stays visible.
 		want += smoothstep(3.2,7.2,pos.y if cut else floor_level)*1.45
 	framing = want if cut or quiet else lerpf(framing,want,1.0-exp(-dt*6))
-	cam.size = framing
+	if absf(framing-want)<0.00015: framing=want
+	if cam.size!=framing: cam.size=framing
 	var half := framing*aspect*0.5
 	if tower:
 		max_y = maxf(1.96,g.section.upper_limit-framing*0.5)
@@ -152,6 +153,11 @@ func update(g: Main, dt: float) -> void:
 	var impulse := speed+omega*error
 	center = target+(error+impulse*dt)*decay
 	speed = (speed-omega*impulse*dt)*decay
+	# Remove the subpixel spring tail without snapping a moving subject.
+	for axis in 2:
+		if absf(center[axis]-target[axis])<0.0005 and absf(speed[axis])<0.005:
+			center[axis]=target[axis]
+			speed[axis]=0.0
 	var free := center
 	center.x = clampf(clampf(center.x,pos.x-half*0.64,pos.x+half*0.64),bounds.x,bounds.y)
 	center.y = clampf(clampf(center.y,pos.y-framing*0.37,pos.y+framing*0.33 if tower else max_y),1.96,max_y)
@@ -168,4 +174,5 @@ func update(g: Main, dt: float) -> void:
 		center.y = clampf(center.y,1.96,max_y)
 		if pan_elapsed>=pan_duration:
 			pan_duration = 0.0
-	cam.position = Vector3(center.x,center.y,16)
+	var next := Vector3(center.x,center.y,16)
+	if cam.position!=next: cam.position=next

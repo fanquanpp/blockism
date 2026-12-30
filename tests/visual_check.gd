@@ -51,7 +51,7 @@ func start() -> void:
 	quit()
 
 func shot(file: String) -> void:
-	for frame in 16:
+	for frame in 70:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var path := "res://.shots/review-"+file+".png"

@@ -108,7 +108,7 @@ func run() -> void:
 		await tap(ui.widgets.sky_next.get_center())
 		check(ui.guide.page==2,"next scene")
 		await tap(ui.widgets.sky_clean.get_center())
-		check(ui.gallery.clean and folds.effect=="tab","hide controls")
+		check(ui.gallery.clean and folds.progress==1 and not folds.memory.visible,"hide controls")
 		await tap(Vector2(500,300))
 		check(not ui.gallery.clean,"restore controls")
 		var leave: Rect2 = ui.widgets.back

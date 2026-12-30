@@ -31,7 +31,7 @@ func tick(g: Main, dt: float) -> void:
 	delay -= dt
 	life -= dt
 	if focus and life>0:
-		if duration-life>=minf(1.3,duration*0.5) and not g.settings.cfg.has_section_key("learned",focus.kind):
+		if g.session.journey and duration-life>=minf(1.3,duration*0.5) and not g.settings.cfg.has_section_key("learned",focus.kind):
 			g.settings.cfg.set_value("learned",focus.kind,true)
 		return
 	if focus:

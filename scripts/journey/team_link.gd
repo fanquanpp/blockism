@@ -61,10 +61,18 @@ func frame(kind: int) -> PackedByteArray:
 	b.encode_u32(0,MAGIC)
 	b[4] = kind
 	b.encode_u32(56,int(Protocol.RULES.data.id))
-	if kind in [3,4]:
+	if kind in [3,4,5]:
 		sent_seq = (sent_seq+1)&0xffffffff
 		b.encode_u32(52,sent_seq)
 	return b
+
+func receipt(n: int,ms: int,falls: int) -> void:
+	var b := frame(5)
+	b[5] = n
+	b.encode_u32(8,ms)
+	b.encode_u16(12,falls)
+	b.encode_u16(50,epoch)
+	submit(b)
 
 func submit(b: PackedByteArray) -> void:
 	if pending.size()>=SIZE*8:
@@ -130,21 +138,27 @@ func poll(g: Main, dt: float) -> void:
 					sent = false
 					return
 				server.stop()
-			elif b[4]!=2:
+			elif b[4]!=2 or b[5] not in [0,6,12]:
 				error = "连接未成功，请确认地址和房间码"
 				return
 			# Acknowledge the generation actually created by start(). Otherwise the
 			# first authoritative frame looks like a reset and drops early input.
 			ready = true
-			g.duet.start(g)
+			g.duet.start(g,false,g.expedition.workshop.volume*6 if host else int(b[5]))
 			if host:
 				var accepted := frame(2)
+				accepted[5] = g.duet.first
 				accepted.encode_u16(50,epoch)
 				submit(accepted)
 			else:
 				epoch = b.decode_u16(50)
 		elif host and b[4]==3:
 			if not receive_input(g,b): continue
+			seen_seq = b.decode_u32(52)
+		elif not host and b[4]==5:
+			if epoch!=b.decode_u16(50) or not g.duet.record_room(g,b[5],b.decode_u32(8),b.decode_u16(12)):
+				error = "合作记录不完整，请重新连接"
+				return
 			seen_seq = b.decode_u32(52)
 		elif not host and b[4]==4:
 			if not receive_state(g,b): continue
@@ -212,7 +226,7 @@ func send_state(g: Main) -> void:
 	var b := frame(4)
 	b[5] = g.duet.index
 	b.encode_u16(50,epoch)
-	b[6] = int(g.section.opened("A"))+2*int(g.section.opened("B"))+4*int(g.duet.finished)+8*int(g.overlay.screen!="play")
+	b[6] = int(g.section.opened("A"))+2*int(g.section.opened("B"))+4*int(g.duet.finished)+8*int(g.overlay.screen!="play")+16*int(g.section.opened("pull"))
 	b[7] = roundi(g.duet.charge*255)
 	for i in 2:
 		var p := g.players[i]
@@ -229,6 +243,17 @@ func send_state(g: Main) -> void:
 		b[46+i] = int(p.dash_ready)+2*int(p.has_leap())+4*int(p.is_on_floor())+8*clampi(p.leaps_left(),0,3)
 		b[48+i] = roundi(clampf(p.silence/3.0,0,1)*255)
 		b[off+11] = roundi(clampf(p.charging,0,1)*255)
+	for i in g.duet.ACTIONS.size():
+		if g.duet.marks.has(g.duet.ACTIONS[i]): b[33] |= 1<<i
+	var a := g.abilities
+	if a.anchor:
+		b[60] = 2 if a.anchor.kind=="swing" and a.anchor.position.x>11 else 1
+		b.encode_u16(61,clampi(roundi((a.owner.position.x-g.section.position.x)*100),0,2200))
+	elif "fix" in g.duet.rules:
+		for part in a.trails:
+			if part.trail_color==5 and part.enabled:
+				b[60] = 1
+				b.encode_u16(61,clampi(roundi((part.global_position.x-g.section.position.x)*100),0,2200))
 	for part in g.section.pieces:
 		if part.kind=="trace": b[32] = int(part.enabled)
 	submit(b)
@@ -236,7 +261,7 @@ func send_state(g: Main) -> void:
 func receive_state(g: Main,b: PackedByteArray) -> bool:
 	if g.session.changing: return false
 	var data := Protocol.decode_team(b)
-	if data==null: return false
+	if data==null or data.stage!=mini(g.duet.first+g.duet.receipts.size(),g.duet.last): return false
 	if previous>=0:
 		if data.epoch==epoch and data.stage!=previous: return false
 		if data.epoch!=epoch and not Protocol.newer(data.epoch,epoch,0xffff): return false

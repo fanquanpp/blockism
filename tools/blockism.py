@@ -22,13 +22,22 @@ CHECKS = {
     "template_check": "TEMPLATES roles=6 devices=33 errors=0",
     "production_check": "PRODUCTION errors=0",
     "architecture_check": "ARCHITECTURE failures=0",
+    "library_storage_check": "LIBRARY bytes ",
     "save_fault_check": "SAVE FAULTS PASS",
     "workbench": "WORKBENCH smoke=true",
     "rehearsal_check": "REHEARSAL keys=true",
     "seat_check": "SEATS errors=0",
     "wheel_check": "WHEEL errors=0",
+    "print_memory_check": "PRINT MEMORY failures=0",
+    "folio_controls_check": "FOLIO CONTROLS failures=0",
+    "touch_check": "TOUCH errors=0",
+    "duet_check": "DUET pairs=15 errors=0",
+    "crease_check": "CREASES 36 errors=0",
+    "return_check": "RETURNS errors=0",
     "team_check": "TEAM errors=0",
     "swing_check": "release=true landed=true",
+    "transition_check": "latest checkpoint on disk: true",
+    "folds_check": "FOLDS 0 failures",
     "geometry_check": "checks 0 failed",
     "interaction_check": "assertions, 0 failed",
     "actor_state_check": "checks, 0 failures",
@@ -38,12 +47,15 @@ CHECKS = {
     "session_check": "SESSION 1000 transitions, 6 pooled actors",
     "session_mix": "MIX 1000 PASS",
     "chapter_check": "CHAPTER errors=0",
+    "echo_links_check": "ECHO LINKS errors=0",
+    "resonance_check": "RESONANCE errors=0",
+    "workshop_check": "WORKSHOP errors 0",
     "chapter_traverse": "CHAPTER TRAVERSE errors=0",
     "backtrack_check": "BACKTRACK 107 seams, 0 failures",
     "relay_check": "RELAY 0 failed",
     "traverse": "ROUTE 108 strips, 0 failed, 0 forced restarts",
 }
-UI = {"archive_check":"ARCHIVE pages=","dialogue_layout":"DIALOGUE errors=0","scan_check":"SCAN 0 failures","page_audit":"AUDIT 2 ", "gamepad_check":"GAMEPAD errors=0",
+UI = {"print_gallery_check":"PRINT GALLERY 489","workshop_layout_check":"WORKSHOP LAYOUT 57","page_light_check":"594 frames, 0 failures","archive_check":"ARCHIVE pages=","dialogue_layout":"DIALOGUE errors=0","scan_check":"SCAN 0 failures","page_audit":"AUDIT 2 ", "gamepad_check":"GAMEPAD errors=0",
       "layout_check":"LAYOUT errors=0","locale_check":"LOCALE 0 failures",
       "sky_clock_check":"SKY 14 states errors=0","guide_check":"assertions, 0 failures"}
 LOGS = ROOT/"build"/"workbench"/f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
@@ -88,7 +100,7 @@ def run(name, target, marker, args=(), graphical=False, interactive=False, realt
 
 def network():
     LOGS.mkdir(parents=True,exist_ok=True)
-    for mode, marker in (("team","TEAM errors=0"),("lan","failures 0")):
+    for mode, marker in (("team","TEAM errors=0"),("duet_lan","ALBUM errors=0"),("lan","failures 0")):
         host_log = LOGS/f"{mode}-host.log"
         script = f"res://tests/{mode}_check.gd"
         flags = getattr(subprocess,"CREATE_NO_WINDOW",0)
@@ -117,6 +129,7 @@ def validate():
         subprocess.run([engine(),"--path",str(ROOT),"--headless","--import"],check=True,timeout=300)
     subprocess.run([sys.executable,"tests/test_device_templates.py"],cwd=ROOT,check=True)
     subprocess.run([sys.executable,"tests/test_production.py"],cwd=ROOT,check=True)
+    subprocess.run([sys.executable,"tests/test_rule_id.py"],cwd=ROOT,check=True)
     run("template_check","tests/template_check.gd",CHECKS["template_check"])
 
 

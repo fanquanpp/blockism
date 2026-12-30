@@ -59,8 +59,29 @@ func run() -> void:
 		check(not d.muted,"shown")
 		ui.back()
 		check(not paused,"resume")
+	if DisplayServer.get_name()!="headless":
+		# Force an unusable custom layout, then recover the upper reading lane.
+		var deck: TouchDeck = ui.deck
+		d.elapsed = 1.0
+		var saved_radii := deck.radii.duplicate()
+		deck.subtitle_cache = Rect2(580,520,120,140)
+		deck.subtitle_count = game.players.size()
+		deck.subtitle_sprint = deck.show_sprint
+		deck.radii.jump = ui.bounds.size.x*2
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var before := d.age
+		for i in 5: await process_frame
+		check(d.occluded and d.age==before and not d.lane.has_area(),"blocked card pauses its clock")
+		deck.radii = saved_radii
+		for i in 4: await process_frame
+		check(not d.occluded and d.lane.has_area() and d.age>before,"fallback resumes the same line")
+		check(d.lane.position.y<ui.bounds.get_center().y,"upper lane")
+	var file := game.save_path
 	game.queue_free()
 	for i in 10: await process_frame
+	for ext in ["",".bak",".tmp",".preferences",".preferences.bak"]:
+		if FileAccess.file_exists(file+ext): DirAccess.remove_absolute(file+ext)
 	print("DIALOGUE errors=",errors)
 	if DisplayServer.get_name()!="headless":
 		await create_timer(0.35,true,false,true).timeout

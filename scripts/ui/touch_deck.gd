@@ -1,7 +1,9 @@
 class_name TouchDeck
 extends RefCounted
 const Keys = preload("res://scripts/ui/paper_keys.gd")
+const GameTime = preload("res://scripts/core/game_time.gd")
 var pressure := {"jump":0.0,"skill":0.0,"sprint":0.0}
+var flashes := {}
 const NAMES := ["stick","jump","skill","team","recall","pause","book","sprint","atlas","help"]
 const BASE := [77.0,61.0,48.0,30.0,30.0,30.0,30.0,40.0,30.0,30.0]
 var safe := Rect2(0,0,1280,720)
@@ -210,6 +212,7 @@ func hit(at: Vector2, count: int, edit := false) -> String:
 func clear() -> void:
 	layout_size = -1.0
 	contacts.clear()
+	flashes.clear()
 	pressure.jump = 0.0
 	pressure.skill = 0.0
 	pressure.sprint = 0.0
@@ -218,6 +221,35 @@ func clear() -> void:
 	finger = -10
 	stick = Vector2.ZERO
 	inputs.clear()
+
+# Resolve gameplay fingers before pointer hover, wheel selection and UI sound.
+# A captured drag or release never changes menu focus or another finger's hold.
+func route_action(ui, event: InputEvent) -> bool:
+	var id: int = event.index
+	if event is InputEventScreenDrag:
+		if not contacts.has(id): return false
+		move(id,ui.to_local(event.position))
+		return true
+	if not event.pressed:
+		if not contacts.has(id): return false
+		release(id)
+		return true
+	if contacts.has(id): return true
+	if not positions.has("jump"): return false
+	var at: Vector2 = ui.to_local(event.position)
+	var target := hit(at,ui.game.roster.slots.size())
+	if target not in ["jump","skill","sprint","stick","recall"]: return false
+	var widget: String = ui.over(at)
+	if widget:
+		if not (widget.begins_with("portal_") or widget in ["passage","quick"]): return false
+		if target=="stick" and at.distance_to(positions.stick)>=radii.stick*1.22: return false
+	ui.detected = true
+	ui.pad = false
+	press(ui,id,at,false,target)
+	ui.queue_redraw()
+	ui.impression(event.position)
+	Sfx.play("key_press",-13)
+	return true
 
 func move(id: int, at: Vector2) -> void:
 	if id == drag_id:
@@ -235,11 +267,12 @@ func move(id: int, at: Vector2) -> void:
 			var source := "touch"+str(id)
 			inputs.release(source)
 			inputs.press(source,other)
+			flashes[other] = true
 			contacts[id] = other
 
-func press(g, id: int, at: Vector2, editing: bool) -> void:
+func press(g, id: int, at: Vector2, editing: bool, resolved := "") -> void:
 	var team: PackedInt32Array = g.game.roster.slots
-	var target := hit(at,Geometries.PATHS.size() if editing else team.size(),editing)
+	var target := resolved if resolved else hit(at,Geometries.PATHS.size() if editing else team.size(),editing)
 	if target.begins_with("slot"):
 		target = "slot"+str(team[int(target.right(1))])
 	if target.is_empty():
@@ -260,7 +293,7 @@ func press(g, id: int, at: Vector2, editing: bool) -> void:
 			finger = id
 			# The printed arrows accept a direct tap even in floating mode.
 			var local: Vector2 = (at-positions.stick)/radii.stick
-			var arrow := absf(local.y)<0.40 and absf(local.x)>=0.61 and absf(local.x)<=1.08
+			var arrow := absf(local.y)<0.40 and absf(local.x)>=0.30 and absf(local.x)<=1.08
 			touch_center = positions.stick if prefs.option("fixed") or arrow else at
 			origin = bounded("stick",touch_center)
 			# Float the input from the real contact, keep the print in the thumb lane.
@@ -272,6 +305,7 @@ func press(g, id: int, at: Vector2, editing: bool) -> void:
 			return
 		_:
 			inputs.press("touch"+str(id),target)
+			if target in pressure: flashes[target] = true
 	contacts[id] = target
 
 func release(id: int) -> void:
@@ -300,8 +334,7 @@ func release(id: int) -> void:
 func meter_line(g, at: Vector2, r: float, ratio: float) -> void:
 	var left := at+Vector2(-r*0.82,r*0.96)
 	var width := r*1.5
-	g.draw_line(left,left+Vector2(width,0),Ink.NIGHT,6,true)
-	g.draw_line(left,left+Vector2(width*ratio,0),Ink.GOLD,4,true)
+	preload("res://scripts/ui/fold_meter.gd").draw(g,left,width,ratio,Ink.GOLD,Ink.NIGHT,0.62)
 
 func draw(g, edit: bool) -> void:
 	var alpha: float = 1 if edit else prefs.option("alpha")
@@ -365,9 +398,12 @@ func draw(g, edit: bool) -> void:
 		if key not in pressure:
 			Keys.utility(g,at,r,key,opacity,lit)
 			continue
-		var depth := 1.0 if lit else 0.0
+		# Keep a tap visible for one draw even when down and up shared a tick.
+		var flash := flashes.erase(key)
+		var depth := 1.0 if lit or flash else 0.0
 		if not SettingsManager.reduced_motion:
-			depth = move_toward(pressure[key],depth,g.get_process_delta_time()*(18 if lit else 9))
+			if depth==0.0:
+				depth = move_toward(pressure[key],0.0,GameTime.realtime(g.get_process_delta_time())*20)
 			at.y += 3*depth
 			r *= 1.0-0.07*depth
 		pressure[key] = depth

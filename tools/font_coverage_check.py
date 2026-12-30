@@ -40,7 +40,7 @@ KNOWN_MISSING = set("₀▸◂" +
 def corpus_chars(include_locales=True):
     chars = set()
     pats = ["scripts/**/*.gd", "scripts/journey/*.json", "scenes/**/*.tscn", "levels_native/**/*.tscn",
-            "data/**/*.tres", "data/**/*.gd", "tests/**/*.gd", "project.godot"]
+            "data/workshop.json", "data/creases.json", "data/resonance.json", "data/duet_rooms.json", "data/**/*.tres", "data/**/*.gd", "tests/**/*.gd", "project.godot"]
     if include_locales:
         pats.append("data/ui/locales.json")
     for pat in pats:

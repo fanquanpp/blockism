@@ -3,7 +3,7 @@ extends RefCounted
 const Cover = preload("res://scripts/journey/cover.gd")
 const PAPER := Ink.PAPER
 const NIGHT := Ink.NIGHT
-const END := 2.75
+const END := 2.88
 const SUN := Vector2(942,317)
 const OFFSETS := [-218,-140,-74,-13,63,157,242]
 const NOTES := ["D4","E4","G4","A4","B4","D5","E5"]
@@ -47,8 +47,7 @@ func skip() -> void:
 func tick(dt: float) -> void:
 	if skip_time>=0:
 		skip_time += dt
-		if skip_time>=0.09:
-			t = END
+		t = END
 		if skip_time>=0.23:
 			finish()
 		return
@@ -56,7 +55,7 @@ func tick(dt: float) -> void:
 		t = minf(END,t+dt*END/0.42)
 		return
 	var before := t
-	t = minf(END,t+minf(dt,0.07)*0.84)
+	t = minf(END,t+minf(dt,0.07)*0.74)
 	if before<0.22 and t>=0.22:
 		Sfx.play("paper",-10)
 	if before<0.81 and t>=0.81:
@@ -91,6 +90,19 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 		g.draw_rect(Rect2(-600,-300,1174,1320),Color(NIGHT,1.0-smoothstep(2.34,2.63,motion)))
 	if motion<2.57:
 		print_sun(g,center,radius,punch,1.0-reveal,travel,palette)
+	if motion<1.68 and not quiet:
+		var sweep := smoothstep(0.0,0.78,motion)
+		var fade := sweep*(1.0-smoothstep(0.87,1.68,motion))
+		for i in 12:
+			var dir := Vector2.from_angle(i*TAU/12-0.72+sweep*0.48)
+			var side := dir.orthogonal()
+			var tip := center+dir*(radius+24+sweep*(75 if i%3 else 118))
+			var foot := center+dir*(radius+3)
+			var ridge := foot.lerp(tip,0.68)+side*(13+8*sweep)
+			var dye := tint(i%6)
+			g.draw_colored_polygon([foot,tip,ridge],Color(dye,0.61*fade))
+			g.draw_colored_polygon([foot,foot+side*39,ridge],Color(dye.darkened(0.37),0.65*fade))
+			g.draw_line(foot,ridge,Color(PAPER,fade*0.48),1.3,true)
 	var extend := smoothstep(0.17,0.66,motion)
 	if extend>0:
 		Cover.ramp(g,palette,origin,angle,Vector2(lerpf(0.51,1,travel)*extend,lerpf(0.73,1,travel)*extend),reveal)
@@ -106,6 +118,8 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 			g.draw_set_transform(at,phase*PI)
 			var size := Vector2(16,40).lerp(Vector2(10,10),phase)
 			g.draw_rect(Rect2(-size/2,size),color)
+			g.draw_colored_polygon([-size/2,size/2,Vector2(-size.x,size.y)/2],color.darkened(0.36))
+			g.draw_line(-size/2,size/2,Color(PAPER,0.63),1.1,true)
 			g.draw_set_transform(Vector2.ZERO)
 		else:
 			g.draw_circle(orbit,lerpf(5,6,travel),color)
@@ -139,20 +153,20 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 		else:
 			Ink.actor(g,i,Vector2.ZERO,height,Color(Color.WHITE,entry))
 		if response>0:
-			g.draw_arc(Vector2.ZERO,42+(0 if quiet else (1-response)*31),0,TAU,48,Color(PAPER,response*0.85),2,true)
-			g.draw_set_transform(points[-1]-Vector2(0,62 if quiet else 62+(1-response)*26),0)
+			g.draw_arc(Vector2.ZERO,42+(0.0 if quiet else (1-response)*31),0,TAU,48,Color(PAPER,response*0.85),2,true)
+			g.draw_set_transform(points[-1]-Vector2(0,62.0 if quiet else 62+(1-response)*26),0)
 			Ink.center(g,Vector2.ZERO,NOTES[i],18,Color(PAPER,response),true,62)
 		g.draw_set_transform(Vector2.ZERO)
 	var stamp := smoothstep(0.51,0.97,motion)
 	# Slide clear of the ramp before lifting the type into the menu.
-	var title_x: float = g.title_left()-8 if g.has_method("title_left") else 68.0
-	var base := Vector2(lerpf(452,title_x,smoothstep(1.32,1.96,motion)),lerpf(493,199 if OS.has_feature("mobile") else 217,smoothstep(1.92,2.36,motion)))
 	var title := Ui.Lang.text("方块主义")
-	var px := [94,72,75][Ui.Lang.language] as int
-	g.draw_string(Ui.TITLE,base,title,HORIZONTAL_ALIGNMENT_LEFT,500,px,Color(PAPER,stamp))
+	var title_x: float = g.title_left() if g.has_method("title_left") else 68.0
+	var center_x: float = 640-preload("res://scripts/art/fold_type.gd").width_for(title)*0.5
+	var base := Vector2(lerpf(center_x,title_x,smoothstep(1.32,1.96,motion)),lerpf(493,199 if OS.has_feature("mobile") else 217,smoothstep(1.92,2.36,motion)))
+	preload("res://scripts/art/fold_type.gd").wordmark(g,base,stamp,title)
 	if travel<1:
 		var strength := smoothstep(0.72,1.1,motion)*(1-smoothstep(1.32,1.67,motion))
-		Ink.center(g,Vector2(640,548),"B L O C K I S M",23,Color(PAPER,strength),true,340)
+		Ink.center(g,Vector2(640,548),"P A P E R   C I T Y" if Ui.Lang.language==1 else "B L O C K I S M",23,Color(PAPER,strength),true,340)
 		for side in [-1,1]:
 			g.draw_line(Vector2(640+side*112,548),Vector2(640+side*184,548),Color(PAPER,0.45*strength),1,true)
 		Ink.center(g,Vector2(640,611),"存在与连接",18,Color(Ink.MUTED,strength),false,270)
@@ -160,8 +174,6 @@ func draw(g: Node2D, act: int, clock: float) -> void:
 		var opacity := 1-smoothstep(0,END,t)
 		curtain(g,opacity)
 		bars(g,opacity)
-	if skip_time>=0:
-		curtain(g,smoothstep(0,0.09,skip_time)*(1-smoothstep(0.09,0.23,skip_time)))
 
 func print_sun(g: Node2D, center: Vector2, radius: float, amount: float, alpha: float, travel: float, act: int) -> void:
 	if amount<=0:

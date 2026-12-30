@@ -35,10 +35,11 @@ func update_time(t: float, quiet: bool, quality: int) -> void:
 		hour = preview if preview>=0 else local_hour(clock_mode)
 		next_read = ticks+10000
 	var arc := (hour-6.0)*TAU/24.0
-	phase = 0 if quiet else t
-	position = Vector2(800-145*(act%3)-109*cos(arc)*sin(arc),260-53*absf(sin(arc)))
+	phase = 0.0 if quiet else t
+	var target := Vector2(800-145*(act%3)-109*cos(arc)*sin(arc),260-53*absf(sin(arc)))
 	if not quiet:
-		position += Vector2(9*sin(phase*0.11),6*cos(phase*0.17))
+		target += Vector2(9*sin(phase*0.11),6*cos(phase*0.17))
+	position = target
 	var frame := int(phase*(6 if quality==0 else 16))
 	if refresh or frame!=last_frame:
 		last_frame = frame

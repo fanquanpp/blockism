@@ -16,11 +16,13 @@ static func edge(id: int,direction: String) -> int:
 	return content_id(INDEX.data[STREET_IDS.data[id]][direction])
 
 func illustration(id: int) -> CitySection:
-	return city.illustration(id,street(id))
+	return city.illustration(id,streets[id])
 
 var streets: Array[CitySection] = []
 
 func street(id: int) -> CitySection:
+	if expedition.album.room and id==index: return expedition.album.room
+	if expedition.workshop.instance and id==index: return expedition.workshop.instance
 	return streets[id]
 
 const SCORE := ["prologue","act1","act2","act3","act4","act5","act6"]
@@ -37,6 +39,7 @@ static func following(n: int) -> int:
 	return edge(n,"east")
 
 func era() -> int:
+	if expedition.album.active: return 0
 	return int(Chapters.data[index].get("after",index+1))-1
 
 var well_art := preload("res://scripts/art/well_ink.gd").new()
@@ -154,6 +157,7 @@ func toast(text: String) -> void:
 	captions.post(text)
 
 func play() -> void:
+	if running: to_title()
 	session.start()
 	overlay.open("play")
 	# Saves predating the junctions followed a single compulsory sequence.
@@ -161,8 +165,8 @@ func play() -> void:
 		settings.cfg.set_value("wells","legacy",Chapters.data.size()-1 if settings.finished() else int(Chapters.data[settings.checkpoint()].rank))
 	var guest: bool = settings.cfg.get_value("wells","guest",false)==true
 	var back: bool = settings.cfg.get_value("resume","back",false)==true
-	var street := int(settings.cfg.get_value("chapter1","street",-1))
-	if street==settings.checkpoint() and chapter.cross(street,true): return
+	var saved_street := int(settings.cfg.get_value("chapter1","street",-1))
+	if saved_street==settings.checkpoint() and chapter.cross(saved_street,true): return
 	enter(settings.checkpoint(),false,back,guest,true)
 	wells.restore()
 	if not wells.inside:
@@ -180,11 +184,15 @@ func to_title() -> void:
 	helpers.coop = false
 	helpers.reset()
 	chapter.stop()
+	expedition.workshop.close(self)
 	expedition.restore()
 	wells.leave()
 	abilities.reset()
 	session.home()
 	roster.clear_team()
+	devices.reset()
+	section = null
+	window_ids.clear()
 	city.retain([])
 	paper.speed_ink.update(paper,players)
 	overlay.open("title")
@@ -206,13 +214,17 @@ func reset_room(room: CitySection) -> void:
 
 func enter(n: int, seamless: bool, backwards := false, via_well := false, restoring := false) -> void:
 	if session.changing or n<0 or n>=streets.size() or n>=Chapters.data.size() or duet.active: return
+	if expedition.album.active or expedition.workshop.live: return
 	var window := [edge(n,"west"),n,edge(n,"east")]
 	if expedition.active and n==expedition.route[expedition.cursor]: window = expedition.neighbors()
 	window.erase(-1)
 	session.submit(self,arrival,_enter_street.bind(n,seamless,backwards,via_well,restoring),_prepare_window.bind(window))
 
 func _prepare_window(window: Array) -> bool:
-	if not city.prepare(self,window): return false
+	var started := Time.get_ticks_usec() if samples else 0
+	var prepared: bool = city.prepare(self,window)
+	if samples: samples.loads.append(Time.get_ticks_usec()-started)
+	if not prepared: return false
 	window_ids = window
 	return true
 
@@ -222,8 +234,8 @@ func _enter_street(n: int,seamless: bool,backwards: bool,via_well: bool,restorin
 		if settings.cfg.has_section_key("chapter1","street"): settings.cfg.erase_section_key("chapter1","street")
 	wells.leave()
 	session.locate(session.Place.STREET)
-	reset_room(street(n))
 	index = n
+	reset_room(street(n))
 	crossed_seam = seamless and not expedition.active
 	returning = backwards and not expedition.active
 	if returning:
@@ -264,6 +276,9 @@ func _enter_street(n: int,seamless: bool,backwards: bool,via_well: bool,restorin
 	paper.refresh()
 
 func recall() -> void:
+	if expedition.workshop.live:
+		expedition.workshop.start(self,expedition.workshop.selected)
+		return
 	if duet.active:
 		if not duet.guest: duet.enter(self,duet.index)
 		return
@@ -287,7 +302,7 @@ func recall() -> void:
 	section.reset()
 	roster.assemble(wells.street_team(wells.guest>=0),section.position,false)
 	clock = 0
-	if not expedition.active:
+	if session.street:
 		autosave.begin(self)
 		settings.save_progress()
 	controls.clear()
@@ -298,6 +313,8 @@ func recall() -> void:
 	toast("同伴已归队")
 
 func on_player_died(p: Player) -> void:
+	if duet.active and not duet.guest and not duet.finished: duet.falls += 1
+	if expedition.workshop.live: expedition.workshop.faults += 1
 	helpers.note("fall%d"%p.index)
 	if p==helpers.partner:
 		helpers.second.clear()
@@ -311,15 +328,17 @@ func on_player_died(p: Player) -> void:
 		section.mistakes += 1
 		if expedition.active:
 			expedition.falls+=1
-			expedition.bonus-=2000
+			if not expedition.standard: expedition.bonus+=expedition.effects.adjust("fall",-2000)
 			expedition.speed_chain=0
 
 func _physics_process(dt: float) -> void:
 	if not running:
 		return
+	if expedition.workshop.live and not expedition.workshop.settled: expedition.workshop.tick(self,expedition.GameTime.realtime(dt))
 	if expedition.ready_time>0:
 		controls.clear()
 		return
+	if duet.active and not duet.guest and not duet.finished: duet.seconds += expedition.GameTime.realtime(dt)
 	clock += dt
 	city_time += dt
 	captions.tick(dt)
@@ -358,7 +377,7 @@ func resolve_room(p: Player,dt: float) -> void:
 	if (local_x > section.length or local_x < 0) and p.phase:
 		p.phase = false
 		abilities.resolve_phase(p)
-	var final_strip := following(index)<0 or (expedition.active and expedition.cursor==expedition.route.size()-1)
+	var final_strip := expedition.album.active or following(index)<0 or (expedition.active and expedition.cursor==expedition.route.size()-1)
 	if p.position.x >= section.position.x + section.length + (-0.75 if final_strip else 1.45) and p.gravity_dir > 0 and p.is_on_floor() and not p.hidden_body():
 		if expedition.active:
 			expedition.advance()
@@ -376,7 +395,6 @@ func resolve_room(p: Player,dt: float) -> void:
 
 func _process(dt: float) -> void:
 	settings.poll_save()
-	if samples: samples.render(self)
 	if not running:
 		return
 	follow.update(self,dt)

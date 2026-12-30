@@ -104,25 +104,51 @@ func tick(g: Main, dt: float) -> void:
 func visible(g: Main) -> bool:
 	return not muted and not words.is_empty() and not g.captions.text and not g.overlay.wheel.visible
 
+func clear_lane(ui, rect: Rect2, scale: float) -> bool:
+	if not ui.bounds.encloses(rect): return false
+	var g: Main = ui.game
+	for p in g.players:
+		if rect.grow(27*scale).has_point(g.camera.unproject_position(p.position)):
+			return false
+	if not ui.touch(): return true
+	if g.helpers.local_pair():
+		for key in ui.pair_deck.boxes:
+			if rect.intersects(key): return false
+		return true
+	var deck: TouchDeck = ui.deck
+	var count := g.players.size()
+	for key in deck.NAMES:
+		if key=="sprint" and not deck.show_sprint: continue
+		if key=="team" and count<2: continue
+		var padded := rect.grow(deck.radii[key]+8)
+		for i in (count if key=="team" else 1):
+			var at: Vector2 = deck.team_pos(i,count) if key=="team" else deck.positions[key]
+			if padded.has_point(at): return false
+	return true
+
+func fallback(ui, size: Vector2, scale: float) -> Rect2:
+	var v: Rect2 = ui.bounds
+	# Try the top, then either shoulder. Use the actual measured card,
+	# including its wrapped lines, for every touch and actor clearance check.
+	for row in [0.0,1.0]:
+		var y: float = v.position.y+112*scale+row*(size.y+10)
+		for x in [v.get_center().x-size.x/2,v.position.x+18,v.end.x-size.x-18]:
+			var rect := Rect2(Vector2(x,y).round(),size)
+			if clear_lane(ui,rect,scale): return rect
+	return Rect2()
+
 func draw(ui, band: Rect2) -> void:
 	var g: Main = ui.game
 	lane = Rect2()
 	if not visible(g):
 		return
-	occluded = false
+	# Until a valid lane is actually drawn, do not consume any reading time.
+	occluded = true
 	var v: Rect2 = ui.bounds
 	var scale := clampf(minf(v.size.x/1280.0,v.size.y/720.0),0.74,1.55)
-	var w := minf(646*scale,band.size.x-22)
-	if w<240 and ui.touch():
-		# A custom thumb layout can occupy the entire bottom band.
-		band = Rect2(v.get_center().x-v.size.x*0.20,v.position.y+68,v.size.x*0.4,130*scale)
-		for key in ui.deck.positions:
-			var hit := Rect2(ui.deck.positions[key],Vector2.ZERO).grow(ui.deck.radii[key]+8)
-			if hit.intersects(band):
-				return
-		w = band.size.x-18
-	if w<240:
-		return
+	var narrow := band.size.x<maxf(262,438*scale)
+	var w := minf(646*scale,v.size.x-36 if narrow else band.size.x-22)
+	if w<240: return
 	var font_size := roundi(22.0*scale*float(g.settings.option("text_scale")))
 	var h := 103*scale
 	var border := 6*scale
@@ -141,11 +167,10 @@ func draw(ui, band: Rect2) -> void:
 	h = maxf(h,44*scale+rows*pitch)
 	var bottom := minf(band.end.y-6,v.end.y-(25 if ui.touch() else 54)*scale)
 	lane = Rect2(roundf(band.get_center().x-w/2),roundf(bottom-h),w,h)
-	for p in g.players:
-		if lane.grow(27*scale).has_point(g.camera.unproject_position(p.position)):
-			lane = Rect2()
-			occluded = true
-			return
+	if narrow or not clear_lane(ui,lane,scale):
+		lane = fallback(ui,lane.size,scale)
+		if not lane.has_area(): return
+	occluded = false
 	var ink := Geometries.get_def(speaker).color if speaker<6 else Color("797c83")
 	var pos := lane.position
 	var tint := ink.darkened(0.23) if speaker not in [1,4] else (Color("916007") if speaker==1 else Print.BLACK)

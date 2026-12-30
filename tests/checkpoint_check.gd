@@ -36,7 +36,15 @@ func run() -> void:
 	g.section.seal("A")
 	check(g.overlay.cable_hint().is_empty(),"stop tutorial on success")
 	g.enter(2,false)
+	const Hud = preload("res://scripts/ui/gameplay_hud.gd")
+	check(Hud.spring_hint(g).contains("踏板下方"),"stage the spring")
+	var yellow := g.roster.member(1)
+	yellow.position.x = g.section.position.x+9.8
+	check(Hud.spring_hint(g).contains("换红"),"prompt handoff at platform")
 	g.roster.switch_to(0)
+	actor.rider_of = yellow
+	check(Hud.spring_hint(g).contains("再跳一次"),"explain top jump")
+	actor.rider_of = null
 	g.section.seal("A")
 	actor.recall_to(g.section.position+Vector3(6,actor.def.height_units()/2+0.018,Player.PLANE_Z))
 	await frames(100)

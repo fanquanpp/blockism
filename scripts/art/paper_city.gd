@@ -269,7 +269,7 @@ func draw(ui, at: Vector2, zoom: float, t: float, selected: bool, day: float) ->
 			var blades := 4 if style==1 else 8
 			for i in blades:
 				var dir := Vector2.RIGHT.rotated(i*TAU/blades+t*(0.63 if style==1 else -0.18))
-				var tip: Vector2 = hub+dir*(54 if style==1 else 48+10*cos(t*2.2+i*PI))
+				var tip: Vector2 = hub+dir*(54.0 if style==1 else 48+10*cos(t*2.2+i*PI))
 				var edge := hub+dir*18+dir.orthogonal()*(26 if style==1 else 10)
 				ui.draw_colored_polygon([hub,tip,edge],ivory)
 				ui.draw_colored_polygon([hub,tip,hub+dir*19-dir.orthogonal()*9],dye.darkened(0.27))

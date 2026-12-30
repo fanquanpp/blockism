@@ -1,8 +1,20 @@
 [
-{"id": "duet.seals", "cast": [0, 1], "scenery": 1, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
-{"id": "duet.reflection", "cast": [0, 2], "scenery": 4, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
-{"id": "duet.slip", "cast": [3, 0], "scenery": 7, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
-{"id": "duet.steps", "cast": [1, 4], "scenery": 10, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
-{"id": "duet.sides", "cast": [2, 3], "scenery": 13, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
-{"id": "duet.hinge", "cast": [4, 0], "scenery": 19, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20}
+{"revision": 1, "id": "duet.seals", "cast": [0, 1], "scenery": 1, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"revision": 1, "id": "duet.reflection", "cast": [0, 2], "scenery": 4, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"revision": 1, "id": "duet.slip", "cast": [3, 0], "scenery": 7, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"revision": 1, "id": "duet.steps", "cast": [1, 4], "scenery": 10, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"revision": 1, "id": "duet.sides", "cast": [2, 3], "scenery": 13, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"revision": 1, "id": "duet.hinge", "cast": [4, 0], "scenery": 19, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20},
+{"revision": 1, "id": "duet.spring", "cast": [1, 0], "scenery": 4, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "借力上楼", "hint": "黄在台下接住红，红借力登台。黄回到左印。", "rule": "boost", "spots": [[4, 0], [9, 4]]},
+{"revision": 1, "id": "duet.ferry", "cast": [5, 4], "scenery": 7, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "系线成桥", "hint": "橙站在岸边系线，白沿线过岸踩印。", "rule": "rope", "spots": [[6, 0], [14, 0]]},
+{"revision": 1, "id": "duet.invert", "cast": [1, 2], "scenery": 10, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "天井", "hint": "黄借阶登上高台，蓝翻身贴住顶印。", "rule": "steps", "spots": [[8, 3], [10, 0]]},
+{"revision": 1, "id": "duet.mist", "cast": [3, 4], "scenery": 13, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "雾中描边", "hint": "紫穿墙触发暗记，白描出高台后站稳。", "rule": "wall ink", "spots": [[8, 0], [11, 2]]},
+{"revision": 1, "id": "duet.kite", "cast": [5, 0], "scenery": 19, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "引线", "hint": "橙在左印系住绳结，红冲刺后踏上右台。", "rule": "knot dash", "spots": [[5, 0], [11, 1]]},
+{"revision": 1, "id": "duet.pendulum", "cast": [5, 1], "scenery": 1, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "摆渡", "hint": "黄守左印，橙从崖边系住高环后起跳，摆过缺口。", "rule": "swing", "spots": [[12, 0], [4, 0]]},
+{"revision": 1, "id": "duet.lock", "cast": [5, 3], "scenery": 4, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "隔岸解扣", "hint": "紫穿墙开启暗记，橙在断口系线，紫过桥。", "rule": "wall rope", "spots": [[8, 0], [15, 0]]},
+{"revision": 1, "id": "duet.arc", "cast": [5, 2], "scenery": 7, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "弧顶", "hint": "蓝倒挂点亮顶印，橙在蓝就位后系环起跳摆过断口。", "rule": "swing sky", "spots": [[12, 0], [7, 0]]},
+{"revision": 1, "id": "duet.spire", "cast": [1, 3], "scenery": 10, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "穿云", "hint": "紫先开暗记，再借黄弹上右台。黄守下印。", "rule": "wall boost", "spots": [[8, 0], [11, 4]]},
+{"revision": 1, "id": "duet.mirror", "cast": [2, 4], "scenery": 13, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "对折描影", "hint": "白沿阶描出高台，蓝翻身与白上下对齐。", "rule": "ink", "spots": [[10, 0], [10, 2]]},
+{"revision": 1, "id": "duet.anchor", "cast": [5, 4], "scenery": 19, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "留线", "hint": "橙站左印系线，白靠近描边固定线桥，再过岸。", "rule": "rope fix", "spots": [[6, 0], [15, 0]]},
+{"revision": 1, "id": "duet.ribbon", "cast": [5, 0], "scenery": 1, "x": -65, "y": -5, "width": 22, "height": 17, "length": 20, "title": "双环收卷", "hint": "红冲刺守左印。橙起跳系环，空中按跳跃换到第二环。", "rule": "swing double dash", "spots": [[14, 0], [5, 0]]}
 ]

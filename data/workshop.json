@@ -1,0 +1,1330 @@
+[
+  {
+	"id": "spring",
+	"kind": "solo",
+	"street": "ch01.s03",
+	"cast": [
+	  1,
+	  0
+	],
+	"title": [
+	  "借来的高度",
+	  "Borrowed Height",
+      "借りた高さ"
+	],
+	"task": [
+	  "黄在高台下站稳，红借力踩亮红板。",
+	  "Park Yellow below the ledge. Bounce Red onto the pad.",
+      "黄を高台の下に置き、赤で跳んでスイッチを踏もう。"
+	],
+	"success": [
+	  "红借黄的高度登上高台。",
+	  "Red reached the ledge with Yellow’s help.",
+      "黄の力で赤が高台に届いた。"
+	],
+	"revision": 1,
+	"hints": [
+	  [
+		"高台下方有能借力的落点。",
+		"Look for a springboard below the ledge.",
+        "高台の下で足場を探そう。"
+	  ],
+	  [
+		"黄停在高台左端下方，换红向黄跳。",
+		"Leave Yellow below the left edge. Jump Red onto Yellow.",
+        "高台の左下に黄を置き、赤で黄に乗ろう。"
+	  ],
+	  [
+		"红落稳后再跳一次，向右踩板。",
+		"Jump again from Yellow and steer right onto the pad.",
+        "黄の上でもう一度跳び、右の板へ。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录实际用时，带回刻印可得金印。",
+	  "Raw time. Collect the seal for gold.",
+      "実時間を記録。印を取ってゴールド獲得。"
+	],
+	"bonus": [
+	  "出口已开。向左跳上两级薄台可取金印。",
+	  "Exit open. Jump up the two ledges to the left for gold.",
+      "出口が開いた。左の足場を二段上がると金の印。"
+	]
+  },
+  {
+	"id": "gravity",
+	"kind": "solo",
+	"street": "ch01.s04",
+	"cast": [
+	  2,
+	  0
+	],
+	"title": [
+	  "反面车站",
+	  "Inverted Station",
+      "裏の駅"
+	],
+	"task": [
+	  "蓝翻到顶面触碰圆环，再落回地面。",
+	  "Flip Blue to the ring above, then return to the floor.",
+      "青で天井の輪に触れて、地面に戻ろう。"
+	],
+	"success": [
+	  "蓝把天花板变成了路。",
+	  "Blue made a path along the ceiling.",
+      "青が天井を道に変えた。"
+	],
+	"revision": 1,
+	"hints": [
+	  [
+		"落水前翻到天花板。",
+		"Flip before the floor runs out.",
+        "床が途切れる前に反転しよう。"
+	  ],
+	  [
+		"蓝按跳跃翻面，沿顶面向右穿环。",
+		"Jump to flip Blue. Move right through the ring above.",
+        "青のジャンプで反転し、右の輪を通ろう。"
+	  ],
+	  [
+		"过环后先落地，再翻上去绕过台阶。",
+		"Drop after the ring. Flip up again to bypass the step.",
+        "輪を越えたら着地し、再び反転して段差を越えよう。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录实际用时，带回刻印可得金印。",
+	  "Raw time. Collect the seal for gold.",
+      "実時間を記録。印を取ってゴールド獲得。"
+	],
+	"bonus": [
+	  "出口已开。回到圆环下的新桥上可取金印。",
+	  "Exit open. Return to the bridge below the ring for gold.",
+      "出口が開いた。輪の下の橋に戻ると金の印。"
+	],
+	"stamp": [
+	  10.2,
+	  0.12
+	]
+  },
+  {
+	"id": "cable",
+	"kind": "solo",
+	"street": "ch01.s24",
+	"cast": [
+	  5,
+	  4
+	],
+	"title": [
+	  "留一座桥",
+	  "Hold the Line",
+      "橋を残す"
+	],
+	"task": [
+	  "橙在岸边系线，换白过桥踩板。",
+	  "Tie a line with Orange. Switch to White and cross to the pad.",
+      "橙で糸を結び、白に替えて橋の先のスイッチへ。"
+	],
+	"success": [
+	  "橙留下的线，成了白的桥。",
+	  "Orange’s thread became White’s bridge.",
+      "橙の糸が白の橋になった。"
+	],
+	"revision": 1,
+	"hints": [
+	  [
+		"对岸的小环可以系线。",
+		"The far ring holds a line.",
+        "対岸の輪に糸を結べる。"
+	  ],
+	  [
+		"橙靠近岸边，站稳后按能力。",
+		"Stand Orange near the edge and use the ability.",
+        "橙で岸の端に立ち、能力を使おう。"
+	  ],
+	  [
+		"留橙在原地，白跳过橙再沿线过河。",
+		"Leave Orange there. Jump White over Orange and cross.",
+        "橙を残し、白で橙を跳び越えて糸を渡ろう。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录实际用时，带回刻印可得金印。",
+	  "Raw time. Collect the seal for gold.",
+      "実時間を記録。印を取ってゴールド獲得。"
+	],
+	"bonus": [
+	  "出口已开。白在高台下二段跳可取金印。",
+	  "Exit open. Double jump with White to reach the seal.",
+      "出口が開いた。白の二段ジャンプで高台の印へ。"
+	]
+  },
+  {
+	"id": "relay",
+	"kind": "pair",
+	"cast": [
+	  1,
+	  0
+	],
+	"title": [
+	  "回程台",
+	  "Return Lift",
+      "帰りの足場"
+	],
+	"task": [
+	  "黄托起红，红踩高处印记。两人一起到右岸。",
+	  "Bounce Red off Yellow onto the high seal. Both cross.",
+      "黄が赤を弾き、赤が上の印を踏む。二人で右岸へ。"
+	],
+	"success": [
+	  "黄托起红，红为黄打开了回程台。",
+	  "Yellow lifted Red. Red raised the return platform.",
+      "黄が赤を弾き、赤が帰りの足場を開いた。"
+	],
+	"revision": 1,
+	"hints": [
+	  [
+		"两人先走到高台下，红在前。",
+		"Move under the ledge with Red in front.",
+        "赤を先にして二人で高台の下へ。"
+	  ],
+	  [
+		"黄站在红板正下方，红回跳到黄头顶。",
+		"Park Yellow below the pad. Jump Red back onto Yellow.",
+        "板の下に黄を置き、赤で黄の上に戻ろう。"
+	  ],
+	  [
+		"红落稳后再按跳跃，踩板后两人向右。",
+		"Jump again from Yellow. Hit the pad, then both go right.",
+        "黄の上で再度跳び、板を踏んだら二人で右へ。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录用时，两人均无失误得金印。",
+	  "Timed together. No falls for gold.",
+      "時間を記録。二人とも落下なしで金の印。"
+	]
+  },
+  {
+	"id": "ferry",
+	"kind": "pair",
+	"cast": [
+	  5,
+	  4
+	],
+	"title": [
+	  "系住彼岸",
+	  "The Ferryman",
+      "対岸を結ぶ"
+	],
+	"task": [
+	  "橙在岸边保持系线，白踩对岸印记，再一起过门。",
+	  "Orange holds the line. White steps on the far seal. Both exit.",
+      "橙が糸を保ち、白が対岸の印を踏む。二人で出口へ。"
+	],
+	"success": [
+	  "橙稳住线，白从对岸接通了桥。",
+	  "Orange held the line. White opened the bridge.",
+      "橙が糸を支え、白が対岸から橋を架けた。"
+	],
+	"revision": 1,
+	"hints": [
+	  [
+		"白先靠近岸边，为橙留出空间。",
+		"Move White to the edge first to make room.",
+        "先に白を岸の端へ動かそう。"
+	  ],
+	  [
+		"橙靠近白，按能力系线，留在岸边。",
+		"Bring Orange close, use the ability and stay there.",
+        "橙を白に近づけ、能力で糸を結んで待とう。"
+	  ],
+	  [
+		"白沿线踩板，实桥升起后橙再走。",
+		"White steps on the far pad. Orange crosses on the lift.",
+        "白が対岸の板を踏んでから橙も渡ろう。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录用时，两人均无失误得金印。",
+	  "Timed together. No falls for gold.",
+      "時間を記録。二人とも落下なしで金の印。"
+	]
+  },
+  {
+	"id": "cut",
+	"kind": "board",
+	"cast": [
+	  0
+	],
+	"title": [
+	  "越过裁口",
+	  "Paper Cuts",
+      "切り込み"
+	],
+	"task": [
+	  "红沿直线自动跃过一个缺口。金印可选。",
+	  "Red skips one gap in a straight line. Gold seal optional.",
+      "赤は穴を一つ飛び越える。金の印は任意。"
+	],
+	"faces": [
+	  [
+		"S.##E",
+		"##.#.",
+		"..#..",
+		".#.#.",
+        "..*.."
+	  ]
+	],
+	"success": [
+	  "红沿直线跃过裁口，落在纸边。",
+	  "Red skipped the cuts and reached the edge.",
+      "赤が切り込みを越えて紙の端へ。"
+	],
+	"revision": 1,
+	"hints": [
+	  [
+		"红可以跨一格，不能跨两格。",
+		"Red can jump one hole, never two.",
+        "赤が飛び越せる穴は一つだけ。"
+	  ],
+	  [
+		"先去中间一行找跨越裁口的落点。",
+		"Look for a landing in the middle row.",
+        "中央の行に着地点を探そう。"
+	  ],
+	  [
+		"按金框方向走一步。",
+		"Follow the gold outline for one move.",
+        "金枠の方向へ一手進もう。"
+	  ]
+	],
+	"recovery": [
+	  "走错可撤销，重试会清空步数和提示。",
+	  "Undo a move or retry to clear moves and hints.",
+      "一手戻せます。再挑戦で手数とヒントをリセット。"
+	],
+	"result": [
+	  "以步数计，金印与无提示分别保留。",
+	  "Fewest moves wins. Gold and hint-free clears are saved separately.",
+      "最少手数を記録。金の印とヒントなしは別々に保存。"
+	]
+  },
+  {
+	"id": "reverse",
+	"kind": "board",
+	"cast": [
+	  2
+	],
+	"title": [
+	  "背面来信",
+	  "On the Reverse",
+      "裏からの手紙"
+	],
+	"task": [
+	  "蓝在原格翻面。虚线格在另一面，金印可选。",
+	  "Flip Blue in place. Dotted tiles are on the other side.",
+      "青は同じ位置で裏返る。点線は反対側の道。"
+	],
+	"faces": [
+	  [
+		"S..##",
+		"####E",
+		"...#.",
+		".####",
+        "..*.."
+	  ],
+	  [
+		"##...",
+		"##.#.",
+		"...##",
+		"##.##",
+        "##.##"
+	  ]
+	],
+	"success": [
+	  "蓝把正反两条断路连成了一条。",
+	  "Blue joined two paths on opposite faces.",
+      "青が表と裏の道をつないだ。"
+	],
+	"revision": 1,
+	"hints": [
+	  [
+		"虚线标出另一面的路。",
+		"The dashed outline shows the reverse path.",
+        "点線は裏側の道。"
+	  ],
+	  [
+		"在实心且带虚线的格子上翻面。",
+		"Flip on a solid tile with a dashed outline.",
+        "点線付きの足場で反転しよう。"
+	  ],
+	  [
+		"金框是从当前位置算出的下一步。",
+		"Gold marks the next move from here.",
+        "金枠が今の位置からの次の一手。"
+	  ]
+	],
+	"recovery": [
+	  "走错可撤销，重试会清空步数和提示。",
+	  "Undo a move or retry to clear moves and hints.",
+      "一手戻せます。再挑戦で手数とヒントをリセット。"
+	],
+	"result": [
+	  "以步数计，金印与无提示分别保留。",
+	  "Fewest moves wins. Gold and hint-free clears are saved separately.",
+      "最少手数を記録。金の印とヒントなしは別々に保存。"
+	]
+  },
+  {
+	"id": "thread",
+	"kind": "board",
+	"cast": [
+	  5
+	],
+	"title": [
+	  "骑缝线",
+	  "Stitch Across",
+      "綴じ糸"
+	],
+	"task": [
+	  "橙在圆环之间牵引。绕路可取金印。",
+	  "Pull Orange between the rings. Detour for gold.",
+      "橙は輪から輪へ移動。寄り道で金の印へ。"
+	],
+	"faces": [
+	  [
+		"S..##",
+		".#O##",
+		"*####",
+		"##O#.",
+        "##..E"
+	  ]
+	],
+	"success": [
+	  "橙用一根线缝合了两岸。",
+	  "Orange stitched the banks together.",
+      "橙が二つの岸を縫い合わせた。"
+	],
+	"revision": 1,
+	"hints": [
+	  [
+		"通往出口的路分成了两块。",
+		"The path is split into two islands.",
+        "出口への道は二つに分かれている。"
+	  ],
+	  [
+		"进入上方的圆环，再按牵引。",
+		"Stand in the upper ring and pull.",
+        "上の輪に入ってから引こう。"
+	  ],
+	  [
+		"按金框向出口前进。",
+		"Use the gold outline to reach the exit.",
+        "金枠に従って出口へ。"
+	  ]
+	],
+	"recovery": [
+	  "走错可撤销，重试会清空步数和提示。",
+	  "Undo a move or retry to clear moves and hints.",
+      "一手戻せます。再挑戦で手数とヒントをリセット。"
+	],
+	"result": [
+	  "以步数计，金印与无提示分别保留。",
+	  "Fewest moves wins. Gold and hint-free clears are saved separately.",
+      "最少手数を記録。金の印とヒントなしは別々に保存。"
+	]
+  },
+  {
+	"id": "ridge",
+	"kind": "solo",
+	"street": "ch01.s01",
+	"cast": [
+	  0
+	],
+	"title": [
+	  "屋脊连跳",
+	  "Rooftop Rhythm",
+      "屋根の連跳"
+	],
+	"task": [
+	  "跳过断口，落稳再起跳。",
+	  "Jump the gaps and land before jumping again.",
+      "切れ目を越え、着地してから跳ぶ。"
+	],
+	"revision": 1,
+	"success": [
+	  "屋脊连跳 · 练习完成",
+	  "Rooftop Rhythm · Complete",
+      "屋根の連跳 · 完了"
+	],
+	"hints": [
+	  [
+		"跳过断口，落稳再起跳。",
+		"Jump the gaps and land before jumping again.",
+        "切れ目を越え、着地してから跳ぶ。"
+	  ],
+	  [
+		"最后一跳在空中再跳一次。",
+		"Double jump across the last gap.",
+        "最後の穴は二段ジャンプ。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "最后一跳在空中再跳一次。",
+	  "Double jump across the last gap.",
+      "最後の穴は二段ジャンプ。"
+	],
+	"medal": "clean",
+	"runout": 4
+  },
+  {
+	"id": "brake",
+	"kind": "solo",
+	"street": "ch01.s02",
+	"cast": [
+	  0
+	],
+	"title": [
+	  "檐边收步",
+	  "Edge Control",
+      "軒先の制動"
+	],
+	"task": [
+	  "在短台上收步，再越过下一道缺口。",
+	  "Brake on short ledges before the next gap.",
+      "短い足場で止まり、次の穴へ。"
+	],
+	"revision": 1,
+	"success": [
+	  "檐边收步 · 练习完成",
+	  "Edge Control · Complete",
+      "軒先の制動 · 完了"
+	],
+	"hints": [
+	  [
+		"在短台上收步，再越过下一道缺口。",
+		"Brake on short ledges before the next gap.",
+        "短い足場で止まり、次の穴へ。"
+	  ],
+	  [
+		"升到最高点再按第二次跳跃。",
+		"Save the second jump for the apex.",
+        "頂点で二度目のジャンプ。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "升到最高点再按第二次跳跃。",
+	  "Save the second jump for the apex.",
+      "頂点で二度目のジャンプ。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "returnstep",
+	"kind": "solo",
+	"street": "ch01.s23",
+	"cast": [
+	  0,
+	  1
+	],
+	"title": [
+	  "回程梯",
+	  "Return Stair",
+      "戻り階段"
+	],
+	"task": [
+	  "红守第一板，黄开回程梯。",
+	  "Park Red on the first pad. Yellow opens the stairs.",
+      "赤で最初の板を押し、黄で階段を開く。"
+	],
+	"revision": 1,
+	"success": [
+	  "回程梯 · 练习完成",
+	  "Return Stair · Complete",
+      "戻り階段 · 完了"
+	],
+	"hints": [
+	  [
+		"红守第一板，黄开回程梯。",
+		"Park Red on the first pad. Yellow opens the stairs.",
+        "赤で最初の板を押し、黄で階段を開く。"
+	  ],
+	  [
+		"黄踩板后换回红，沿梯跳上去。",
+		"After Yellow lands, switch back to Red and climb.",
+        "黄が踏んだら赤に戻り、階段を登る。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "黄踩板后换回红，沿梯跳上去。",
+	  "After Yellow lands, switch back to Red and climb.",
+      "黄が踏んだら赤に戻り、階段を登る。"
+	],
+	"medal": "clean",
+	"runout": 4
+  },
+  {
+	"id": "charge",
+	"kind": "solo",
+	"street": "ch01.s07",
+	"cast": [
+	  1,
+	  0
+	],
+	"title": [
+	  "蓄力接棒",
+	  "Charged Handoff",
+      "ためて交代"
+	],
+	"task": [
+	  "让黄蓄力，换红落到黄头顶。",
+	  "Charge Yellow. Land Red on top.",
+      "黄をためて赤を乗せる。"
+	],
+	"revision": 1,
+	"success": [
+	  "蓄力接棒 · 练习完成",
+	  "Charged Handoff · Complete",
+      "ためて交代 · 完了"
+	],
+	"hints": [
+	  [
+		"让黄蓄力，换红落到黄头顶。",
+		"Charge Yellow. Land Red on top.",
+        "黄をためて赤を乗せる。"
+	  ],
+	  [
+		"靠近高台左缘，按住能力一秒再换人。",
+		"Hold the ability for a second near the left edge, then switch.",
+        "左端で能力を一秒押して交代。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "靠近高台左缘，按住能力一秒再换人。",
+	  "Hold the ability for a second near the left edge, then switch.",
+      "左端で能力を一秒押して交代。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "welllift",
+	"kind": "solo",
+	"street": "ch01.s08",
+	"cast": [
+	  0,
+	  1
+	],
+	"title": [
+	  "井底弹射",
+	  "From the Well",
+      "井戸の跳躍"
+	],
+	"task": [
+	  "黄压住井底，红借力上跳。",
+	  "Hold the lower pad with Yellow. Bounce Red up.",
+      "黄で下の板を押し、赤を弾く。"
+	],
+	"revision": 1,
+	"success": [
+	  "井底弹射 · 练习完成",
+	  "From the Well · Complete",
+      "井戸の跳躍 · 完了"
+	],
+	"hints": [
+	  [
+		"黄压住井底，红借力上跳。",
+		"Hold the lower pad with Yellow. Bounce Red up.",
+        "黄で下の板を押し、赤を弾く。"
+	  ],
+	  [
+		"先让黄站稳。红点亮上层后立刻过桥。",
+		"Set Yellow first. Cross as soon as Red lights the top.",
+        "黄を固定。赤が上を灯したらすぐ渡る。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "先让黄站稳。红点亮上层后立刻过桥。",
+	  "Set Yellow first. Cross as soon as Red lights the top.",
+      "黄を固定。赤が上を灯したらすぐ渡る。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "overpass",
+	"kind": "solo",
+	"street": "ch01.s05",
+	"cast": [
+	  0,
+	  1,
+	  2
+	],
+	"title": [
+	  "上下两闸",
+	  "Two Locks",
+      "上下の門"
+	],
+	"task": [
+	  "蓝守顶环，黄压岸边，红过桥。",
+	  "Blue holds the ring, Yellow the pad. Red crosses.",
+      "青は上の輪、黄は板、赤は橋へ。"
+	],
+	"revision": 1,
+	"success": [
+	  "上下两闸 · 练习完成",
+	  "Two Locks · Complete",
+      "上下の門 · 完了"
+	],
+	"hints": [
+	  [
+		"蓝守顶环，黄压岸边，红过桥。",
+		"Blue holds the ring, Yellow the pad. Red crosses.",
+        "青は上の輪、黄は板、赤は橋へ。"
+	  ],
+	  [
+		"先翻蓝，再放黄。最后用红二段跳。",
+		"Flip Blue first, park Yellow, then double jump with Red.",
+        "青を反転、黄を置き、赤で二段跳び。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "先翻蓝，再放黄。最后用红二段跳。",
+	  "Flip Blue first, park Yellow, then double jump with Red.",
+      "青を反転、黄を置き、赤で二段跳び。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "tide",
+	"kind": "solo",
+	"street": "ch01.s22",
+	"cast": [
+	  2,
+	  4
+	],
+	"title": [
+	  "静水换向",
+	  "Still Water",
+      "水面の反転"
+	],
+	"task": [
+	  "蓝在水波上带白一起翻转。",
+	  "Flip both from the water with Blue.",
+      "水面で青と白を同時に反転。"
+	],
+	"revision": 1,
+	"success": [
+	  "静水换向 · 练习完成",
+	  "Still Water · Complete",
+      "水面の反転 · 完了"
+	],
+	"hints": [
+	  [
+		"蓝在水波上带白一起翻转。",
+		"Flip both from the water with Blue.",
+        "水面で青と白を同時に反転。"
+	  ],
+	  [
+		"先站到水波上按能力，再到顶环翻回。",
+		"Use the ability on the water, then flip back at the ring.",
+        "水面で能力を使い、上の輪で戻る。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "先站到水波上按能力，再到顶环翻回。",
+	  "Use the ability on the water, then flip back at the ring.",
+      "水面で能力を使い、上の輪で戻る。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "veil",
+	"kind": "solo",
+	"street": "ch01.s10",
+	"cast": [
+	  3
+	],
+	"title": [
+	  "薄墙穿行",
+	  "Thin Walls",
+      "薄壁抜け"
+	],
+	"task": [
+	  "紫隐没穿墙，恢复实体踩板。",
+	  "Phase through the wall, then turn solid for the pad.",
+      "紫で壁を抜け、実体に戻って板へ。"
+	],
+	"revision": 1,
+	"success": [
+	  "薄墙穿行 · 练习完成",
+	  "Thin Walls · Complete",
+      "薄壁抜け · 完了"
+	],
+	"hints": [
+	  [
+		"紫隐没穿墙，恢复实体踩板。",
+		"Phase through the wall, then turn solid for the pad.",
+        "紫で壁を抜け、実体に戻って板へ。"
+	  ],
+	  [
+		"完全走出墙体后再按一次能力。",
+		"Use the ability again only once clear of the wall.",
+        "壁を出てからもう一度能力を使う。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "完全走出墙体后再按一次能力。",
+	  "Use the ability again only once clear of the wall.",
+      "壁を出てからもう一度能力を使う。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "patrol",
+	"kind": "solo",
+	"street": "ch01.s12",
+	"cast": [
+	  3
+	],
+	"title": [
+	  "巡灯间隙",
+	  "Between Beams",
+      "巡回の隙間"
+	],
+	"task": [
+	  "紫避开巡灯，安全穿过光区。",
+	  "Cross the beams unseen with Violet.",
+      "紫で光を避けて進む。"
+	],
+	"revision": 1,
+	"success": [
+	  "巡灯间隙 · 练习完成",
+	  "Between Beams · Complete",
+      "巡回の隙間 · 完了"
+	],
+	"hints": [
+	  [
+		"紫避开巡灯，安全穿过光区。",
+		"Cross the beams unseen with Violet.",
+        "紫で光を避けて進む。"
+	  ],
+	  [
+		"先隐没，穿过光区再显形起跳。",
+		"Phase before the beam. Turn solid beyond it and jump.",
+        "光の前で消え、通過後に戻って跳ぶ。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "先隐没，穿过光区再显形起跳。",
+	  "Phase before the beam. Turn solid beyond it and jump.",
+      "光の前で消え、通過後に戻って跳ぶ。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "memory",
+	"kind": "solo",
+	"street": "ch01.s14",
+	"cast": [
+	  3,
+	  0
+	],
+	"title": [
+	  "隐桥回路",
+	  "Hidden Span",
+      "隠れ橋"
+	],
+	"task": [
+	  "紫看清隐桥，红去右岸压板。",
+	  "Reveal the bridge with Violet. Send Red to the far pad.",
+      "紫で橋を見て、赤で対岸の板へ。"
+	],
+	"revision": 1,
+	"success": [
+	  "隐桥回路 · 练习完成",
+	  "Hidden Span · Complete",
+      "隠れ橋 · 完了"
+	],
+	"hints": [
+	  [
+		"紫看清隐桥，红去右岸压板。",
+		"Reveal the bridge with Violet. Send Red to the far pad.",
+        "紫で橋を見て、赤で対岸の板へ。"
+	  ],
+	  [
+		"记住桥边再恢复实体，换人后沿原路走。",
+		"Memorize the edges before switching to Red.",
+        "橋の端を覚えて赤に交代。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "记住桥边再恢复实体，换人后沿原路走。",
+	  "Memorize the edges before switching to Red.",
+      "橋の端を覚えて赤に交代。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "trace",
+	"kind": "solo",
+	"street": "ch01.s17",
+	"cast": [
+	  4
+	],
+	"title": [
+	  "四秒描桥",
+	  "Four Seconds",
+      "四秒の橋"
+	],
+	"task": [
+	  "白靠近断线，描出临时桥面。",
+	  "Trace the broken line into a temporary bridge.",
+      "白で途切れた線を橋にする。"
+	],
+	"revision": 1,
+	"success": [
+	  "四秒描桥 · 练习完成",
+	  "Four Seconds · Complete",
+      "四秒の橋 · 完了"
+	],
+	"hints": [
+	  [
+		"白靠近断线，描出临时桥面。",
+		"Trace the broken line into a temporary bridge.",
+        "白で途切れた線を橋にする。"
+	  ],
+	  [
+		"在断口前描边，四秒内落上桥面。",
+		"Trace at the edge and land within four seconds.",
+        "端で描いて四秒以内に着地。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "在断口前描边，四秒内落上桥面。",
+	  "Trace at the edge and land within four seconds.",
+      "端で描いて四秒以内に着地。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "solid",
+	"kind": "solo",
+	"street": "ch01.s18",
+	"cast": [
+	  4,
+	  3
+	],
+	"title": [
+	  "边缘定形",
+	  "Set the Edge",
+      "端を固める"
+	],
+	"task": [
+	  "白接通长桥，紫穿过薄墙。",
+	  "White completes the bridge. Violet slips through.",
+      "白で橋をつなぎ、紫で薄壁を抜ける。"
+	],
+	"revision": 1,
+	"success": [
+	  "边缘定形 · 练习完成",
+	  "Set the Edge · Complete",
+      "端を固める · 完了"
+	],
+	"hints": [
+	  [
+		"白接通长桥，紫穿过薄墙。",
+		"White completes the bridge. Violet slips through.",
+        "白で橋をつなぎ、紫で薄壁を抜ける。"
+	  ],
+	  [
+		"白先走到对岸，再换紫穿墙踩板。",
+		"Cross with White first, then phase Violet to the pad.",
+        "先に白で渡り、紫で壁を抜けて板へ。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "白先走到对岸，再换紫穿墙踩板。",
+	  "Cross with White first, then phase Violet to the pad.",
+      "先に白で渡り、紫で壁を抜けて板へ。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "outline",
+	"kind": "solo",
+	"street": "ch01.s19",
+	"cast": [
+	  4,
+	  3
+	],
+	"title": [
+	  "隐没描边",
+	  "Trace a Shadow",
+      "影の輪郭"
+	],
+	"task": [
+	  "让白描出隐没的紫。",
+	  "Outline Violet while phased.",
+      "消えた紫を白で描く。"
+	],
+	"revision": 1,
+	"success": [
+	  "隐没描边 · 练习完成",
+	  "Trace a Shadow · Complete",
+      "影の輪郭 · 完了"
+	],
+	"hints": [
+	  [
+		"让白描出隐没的紫。",
+		"Outline Violet while phased.",
+        "消えた紫を白で描く。"
+	  ],
+	  [
+		"紫停在空框里，白靠近到四格内再按能力。",
+		"Park Violet in the frame. Trace within four tiles.",
+        "紫を枠に置き、白で四マス以内から描く。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "紫停在空框里，白靠近到四格内再按能力。",
+	  "Park Violet in the frame. Trace within four tiles.",
+      "紫を枠に置き、白で四マス以内から描く。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "swing",
+	"kind": "solo",
+	"street": "ch01.s26",
+	"cast": [
+	  5
+	],
+	"title": [
+	  "双环换锚",
+	  "Ring Transfer",
+      "二つの輪"
+	],
+	"task": [
+	  "橙向前荡，换到第二个环。",
+	  "Swing forward and transfer to the next ring.",
+      "橙で前に振り、次の輪へ。"
+	],
+	"revision": 1,
+	"success": [
+	  "双环换锚 · 练习完成",
+	  "Ring Transfer · Complete",
+      "二つの輪 · 完了"
+	],
+	"hints": [
+	  [
+		"橙向前荡，换到第二个环。",
+		"Swing forward and transfer to the next ring.",
+        "橙で前に振り、次の輪へ。"
+	  ],
+	  [
+		"向前上升时跳跃换环，再按能力松手。",
+		"Jump on the upswing to transfer, then release with ability.",
+        "上昇中に跳んで輪を替え、能力で離す。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "向前上升时跳跃换环，再按能力松手。",
+	  "Jump on the upswing to transfer, then release with ability.",
+      "上昇中に跳んで輪を替え、能力で離す。"
+	],
+	"medal": "clean"
+  },
+  {
+	"id": "tow",
+	"kind": "solo",
+	"street": "ch01.s27",
+	"cast": [
+	  5,
+	  0
+	],
+	"title": [
+	  "牵引靠岸",
+	  "Tow to Shore",
+      "引き寄せ"
+	],
+	"task": [
+	  "橙拉动悬台，红从中间借步。",
+	  "Tow the platform with Orange. Cross with Red.",
+      "橙で台を引き、赤で渡る。"
+	],
+	"revision": 1,
+	"success": [
+	  "牵引靠岸 · 练习完成",
+	  "Tow to Shore · Complete",
+      "引き寄せ · 完了"
+	],
+	"hints": [
+	  [
+		"橙拉动悬台，红从中间借步。",
+		"Tow the platform with Orange. Cross with Red.",
+        "橙で台を引き、赤で渡る。"
+	  ],
+	  [
+		"先等悬台到中线，再让红起跳。",
+		"Wait until the platform reaches the middle before jumping.",
+        "台が中央に来てから赤で跳ぶ。"
+	  ],
+	  [
+		"失误后先稳住，再按分段标记调整起跳点。",
+		"Regain your footing. Adjust takeoff using the split markers.",
+        "足場を確かめ、区間の印で踏切を調整。"
+	  ]
+	],
+	"recovery": [
+	  "失足会回到落点。暂停可重开本折。",
+	  "A fall returns you to safety. Pause to retry.",
+      "落下時は足場に戻る。ポーズから再挑戦。"
+	],
+	"result": [
+	  "记录三段用时。零失误过关得金印。",
+	  "Three splits. Clear without falling for gold.",
+      "三区間を記録。落下なしで金の印。"
+	],
+	"bonus": [
+	  "先等悬台到中线，再让红起跳。",
+	  "Wait until the platform reaches the middle before jumping.",
+      "台が中央に来てから赤で跳ぶ。"
+	],
+	"medal": "clean"
+  }
+]

@@ -1,6 +1,8 @@
 class_name SettingsManager
 extends RefCounted
 
+const History = preload("res://scripts/journey/score_history.gd")
+const Shadows = preload("res://scripts/journey/shadow_store.gd")
 const Save = preload("res://scripts/journey/progress.gd")
 const PATH := "user://city.cfg"
 const DEFAULTS := {
@@ -10,7 +12,7 @@ const DEFAULTS := {
 	"music": 0.8, "sfx": 0.8, "reduce": false, "contrast": false, "reveal": false,
 	"echo": true, "notes": true, "touch": false, "lefty": false, "size": 1.0,
 	"alpha": 0.8, "fixed": false, "touch_sprint": true, "fullscreen": false, "muted": false,
-	"ui_scale": 1.0, "window_mode": 0, "resolution": 1, "frames": 0, "vsync": true, "quality": 1,
+	"ui_scale": 1.0, "ui_margin": 0.0, "window_mode": 0, "resolution": 1, "frames": 0, "vsync": true, "quality": 1,
 	"master": 1.0, "deadzone": 0.20, "swap_buttons": false, "auto_hide": true,
 	"reading": 1.0, "text_scale": 1.0, "idle_mute": true, "stick_nav": true
 }
@@ -19,7 +21,7 @@ const CAPS := [0,30,60,90,120,144,165,240]
 const RANGES := {
 	"note_volume":[0,1,0.05],"wheel_delay":[0.14,0.44,0.02],
 	"cursor_size":[0.65,2.0,0.05],"cursor_time":[0.5,5.0,0.5],
-	"ui_scale":[0.8,1.05,0.05],
+	"ui_scale":[0.8,1.05,0.05], "ui_margin":[0.0,0.08,0.01],
 	"size":[0.8,1.2,0.1],"alpha":[0.4,1.0,0.1],"deadzone":[0.05,0.40,0.05],
 	"reading":[0.8,2.0,0.2],"text_scale":[0.9,1.3,0.1],"music":[0,1,0.05],"master":[0,1,0.05],"sfx":[0,1,0.05]
 }
@@ -48,6 +50,7 @@ var progress := Save.new()
 var cfg := ConfigFile.new()
 var path: String
 var failed := false
+var preferences_failed := false
 var last_saved := ""
 
 # Only the main thread touches live settings. Each worker owns a serialized
@@ -57,6 +60,40 @@ var writer: WriteJob
 var last_result: WriteJob.SaveResult
 var active_slot := 0
 var preferences := ""
+
+var preferences_backup := ""
+
+func backup_preferences() -> bool:
+	drain()
+	preferences_backup = ""
+	var dst := preferences+".saved-%d-%d"%[int(Time.get_unix_time_from_system()),Time.get_ticks_usec()]
+	for suffix in ["",".bak"]:
+		var src: String = preferences+suffix
+		if not FileAccess.file_exists(src): continue
+		var copy: String = dst+suffix
+		if FileAccess.file_exists(copy) or DirAccess.copy_absolute(src,copy)!=OK: return false
+		if not FileAccess.get_sha256(src) or FileAccess.get_sha256(src)!=FileAccess.get_sha256(copy): return false
+	preferences_backup = dst
+	return true
+
+func rebuild_preferences() -> bool:
+	if not preferences_failed or not backup_preferences(): return false
+	var revision := 0
+	for suffix in ["",".bak"]:
+		var old := ConfigFile.new()
+		if old.load(preferences+suffix)!=OK: continue
+		var version = old.get_value("version","schema",1)
+		if version is int and version>Save.SCHEMA: return false
+		if Save.Schema.valid(old): revision = maxi(revision,old.get_value("version","revision",0))
+	var fresh := ConfigFile.new()
+	WriteJob.merge_preferences(cfg,fresh)
+	fresh.set_value("story","next",0)
+	fresh.set_value("version","revision",revision)
+	var staged := preferences_backup+".new"
+	if not Save.new().commit(fresh,staged): return false
+	if DirAccess.rename_absolute(staged,preferences)!=OK: return false
+	preferences_failed = not WriteJob.read_preferences(preferences,ConfigFile.new())
+	return not preferences_failed
 
 func prepare_write(snapshot: String) -> WriteJob:
 	var job := WriteJob.new()
@@ -70,6 +107,7 @@ func finish_write(job: WriteJob) -> void:
 	last_result = job.result
 	write_us = job.elapsed_us
 	failed = not last_result.ok
+	preferences_failed = not last_result.preferences_ok
 	if not failed:
 		last_saved = job.snapshot
 		saved_at = Time.get_ticks_msec()
@@ -103,7 +141,7 @@ func save_progress() -> void:
 	queued = false
 	cfg.set_value("version","schema",Save.SCHEMA)
 	var snapshot := cfg.encode_to_text()
-	if not failed and snapshot==last_saved:
+	if not failed and not preferences_failed and snapshot==last_saved:
 		return
 	writer = prepare_write(snapshot)
 	task = WorkerThreadPool.add_task(writer.write,false,"Journey checkpoint")
@@ -123,7 +161,10 @@ func restore(file := PATH) -> void:
 		import_journey("user://journey_v04.cfg")
 	else:
 		progress.restore(cfg, path)
-	WriteJob.read_preferences(preferences,cfg)
+		if not progress.protected:
+			Shadows.migrate(cfg,path)
+			History.attach(cfg,path)
+	preferences_failed = not WriteJob.read_preferences(preferences,cfg) and (FileAccess.file_exists(preferences) or FileAccess.file_exists(preferences+".bak"))
 	# Older saves may already own a newly introduced default. Keep that mapping.
 	var used := {}
 	for name in KEY_DEFAULTS:
@@ -136,7 +177,17 @@ func restore(file := PATH) -> void:
 					break
 		used[code] = true
 	failed = progress.protected
+	initial_language()
 	apply()
+
+func initial_language() -> int:
+	var stored = cfg.get_value("access","language",-1)
+	if stored is int and stored>=0 and stored<Ui.Lang.NAMES.size(): return stored
+	var language := Ui.Lang.initial(cfg,OS.get_locale())
+	# The shared preference file must not create a journey or change its checkpoint.
+	if not preferences_failed and not progress.protected:
+		preferences_failed = not WriteJob.write_preferences(preferences,cfg)
+	return language
 
 func import_journey(source: String) -> void:
 	# Import progress by narrative beat. Obsolete mode data stays in the original.
@@ -215,8 +266,8 @@ func mapped_key(code: int) -> String:
 
 func apply(key := "") -> void:
 	reduced_motion = option("reduce")
-	Ambience.set_volume_scale(0 if option("muted") else option("music"))
-	Sfx.set_volume_scale(0 if option("muted") else option("sfx"))
+	Ambience.set_volume_scale(0.0 if option("muted") else option("music"))
+	Sfx.set_volume_scale(0.0 if option("muted") else option("sfx"))
 	mix()
 	if DisplayServer.get_name()=="headless":
 		return
@@ -233,10 +284,15 @@ func apply(key := "") -> void:
 			window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if quality<2 else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 		window.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][maxi(0,quality-int(mobile))]
 		window.scaling_3d_scale = [0.75,0.9,1.0][quality] if mobile else (0.8 if quality==0 else 1.0)
+		if mobile and quality==2:
+			# Bound 3D fill on high-DPI devices. Keep HUD and touch mapping native.
+			var size := DisplayServer.window_get_size()
+			window.scaling_3d_scale = minf(1.0,1080.0/maxi(1,mini(size.x,size.y)))
 	if not OS.has_feature("pc"):
 		return
 	if key in ["","vsync"]:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if option("vsync") else DisplayServer.VSYNC_DISABLED)
+	if Engine.is_embedded_in_editor(): return
 	if key not in ["","window_mode","resolution"]:
 		return
 	var window_type: int = option("window_mode")
@@ -249,7 +305,7 @@ func apply(key := "") -> void:
 		var work := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
 		var chosen := fit_resolution(option("resolution"),work.size)
 		DisplayServer.window_set_size(chosen)
-		DisplayServer.window_set_position(work.position+(work.size-chosen)/2)
+		DisplayServer.window_set_position(work.position+Vector2i(Vector2(work.size-chosen)*0.5))
 
 static func fit_resolution(index: int, area: Vector2i) -> Vector2i:
 	var target: Vector2i = RESOLUTIONS[index]
@@ -277,10 +333,19 @@ func commit() -> void:
 
 func flush() -> bool:
 	drain()
-	if not failed and (cfg.get_sections().is_empty() or (last_saved==cfg.encode_to_text() and FileAccess.file_exists(path))):
+	if not failed and not preferences_failed and (cfg.get_sections().is_empty() or (last_saved==cfg.encode_to_text() and FileAccess.file_exists(path))):
 		return true
 	commit()
 	return not failed
+
+# Bookmarks follow journey slots, never the shared input/display profile.
+func restore_archive(guide) -> void:
+	guide.restore(cfg)
+
+func save_archive(guide) -> void:
+	if progress.protected: return
+	guide.write_view(cfg)
+	save_progress()
 
 func checkpoint() -> int:
 	return cfg.get_value("story", "next", 0)

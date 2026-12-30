@@ -94,7 +94,7 @@ static func draw(g, item: CityPiece, p: Player, origin: Vector2) -> void:
 	if badge.x<32 and origin.x+w>64: badge.x = minf(origin.x+w-32,64)
 	g.signage(badge,item.kind,edge)
 	if near:
-		g.draw_arc(badge,26,-PI/2,TAU*(1 if engaged else 0.5)-PI/2,36,edge,2.4,true)
+		g.draw_arc(badge,26,-PI/2,TAU*(1.0 if engaged else 0.5)-PI/2,36,edge,2.4,true)
 
 static func surface(g, item: CityPiece, at: Vector2, p: Player) -> void:
 	var u: float = g.scale_px

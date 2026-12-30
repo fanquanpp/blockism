@@ -7,6 +7,14 @@ static var language := 0
 static var by_initial := {}
 static var cache := {}
 
+static func initial(cfg: ConfigFile, locale: String) -> int:
+	var saved = cfg.get_value("access","language",-1)
+	if saved is int and saved>=0 and saved<NAMES.size(): return saved
+	var tag := locale.strip_edges().to_lower().replace("-","_").get_slice("_",0)
+	var detected := 0 if tag=="zh" else 2 if tag=="ja" else 1
+	cfg.set_value("access","language",detected)
+	return detected
+
 static func choose(value: Variant) -> void:
 	language = value if value is int and value in [0,1,2] else 0
 	cache.clear()

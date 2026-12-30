@@ -266,7 +266,7 @@ func reader(ui,ch) -> void:
 		elif text.contains("   "): text = text.substr(text.find("   ")+3)
 	paragraph(ui,text,Rect2(x,y+98,width,body.end.y-y-136))
 	if ch.empty_book(): return
-	ui.draw_rect(Rect2(body.position.x,body.end.y-6,body.size.x*(ch.page+1)/ch.pages.size(),6),ink)
+	preload("res://scripts/ui/fold_meter.gd").draw(ui,Vector2(body.position.x+8,body.end.y-6),body.size.x-16,float(ch.page+1)/ch.pages.size(),ink,Ink.NIGHT,0.72)
 
 func poster(ui,ch) -> void:
 	var cfg: ConfigFile = ch.game.settings.cfg

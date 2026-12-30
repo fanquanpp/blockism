@@ -50,7 +50,7 @@ func _process(dt: float) -> void:
 		return
 	var p := game.roster.leader()
 	veil = move_toward(veil,1.0 if p and p.hidden_body() else 0.0,dt*4.0)
-	target = BEDS[PrintArt.act(game.index)] if game.running else -1
+	target = BEDS[PrintArt.act(game.wells.scenery())] if game.running else -1
 	var water := 0.0
 	if game.running and p:
 		for tile: CityPiece in game.section.by_kind.get("water",[]):

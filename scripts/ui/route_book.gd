@@ -1,5 +1,8 @@
 extends RefCounted
+const DuetRules = preload("res://scripts/journey/duet.gd")
+const ResonanceView = preload("res://scripts/ui/resonance_view.gd")
 ## Event-driven menu. Cache slot labels instead of reading files in draw().
+const DuetView = preload("res://scripts/ui/duet_view.gd")
 const Race = preload("res://scripts/journey/race_link.gd")
 const WHITE := Ink.PAPER
 const NAVY := Ink.NIGHT
@@ -15,6 +18,7 @@ var route_input := ""
 var prompt := 0
 var host_text := ""
 var team := false
+var lobby_action := ""
 var mode := ""
 
 func setup(expedition) -> void:
@@ -28,6 +32,7 @@ func location(c: ConfigFile) -> String:
 	return Main.Chapters.data[int(c.get_value("story","next",0))].title
 
 func page(ui, name: String) -> void:
+	var previous:String = xp.phase
 	xp.phase = name
 	mode = name
 	ui.held.clear()
@@ -36,6 +41,9 @@ func page(ui, name: String) -> void:
 	ui.hot = ""
 	ui.widgets.clear()
 	ui.age = 0
+	if name=="network" and lobby_action:
+		focus = maxi(0,options().find(lobby_action))
+		lobby_action = ""
 	if name=="files":
 		labels.clear()
 		pending = -1
@@ -56,12 +64,16 @@ func page(ui, name: String) -> void:
 	if name=="seed":
 		route_input = ""
 	if name=="connect":
-		prompt = 0
-		code = ""
-		address = ""
+		if previous=="waiting":
+			focus = options().find("submit")
+		else:
+			prompt = 0
+			code = ""
+			address = ""
 	ui.queue_redraw()
 
 func options() -> Array:
+	if xp.phase in xp.workshop.PAGES: return xp.workshop.options(xp.phase)
 	match xp.phase:
 		"home":
 			if xp.game.running:
@@ -74,24 +86,40 @@ func options() -> Array:
 				rows.append("delete"+str(i))
 			return rows
 		"delete": return ["keep","destroy"]
-		"network": return ["pair_host","pair_join","pair_local","host","join"] if xp.game.duet.supports_local() else ["pair_host","pair_join","host","join"]
+		"network": return ["pair_host","pair_join","pair_local","host","join","relay_host","relay_join","volume"]
 		"seed": return ["1","2","3","4","5","6","7","8","9","last","0","erase","run"]
 		"connect": return ["1","2","3","4","5","6","7","8","9",".","0","erase","field","submit"]
 		"waiting": return ["cancel"]
-		"result": return ["return"] if xp.in_race else ["retry","return"]
+		"result": return ["retry","details","shelf","return"] if xp.album.active else ["return"] if xp.in_race else ["retry","return"]
 	return []
 
 func back(ui) -> void:
+	if xp.phase=="files" and xp.workshop.direct_files:
+		xp.workshop.direct_files = false
+		page(ui,"home")
+		ui.open("title")
+		return
+	if xp.phase in ["network","seed"] and xp.workshop.route_parent:
+		var parent:String = xp.workshop.route_parent
+		xp.workshop.route_parent = ""
+		xp.workshop.return_to(xp.game,parent,"albumcode" if parent=="resonance" else xp.phase)
+		return
+	if xp.phase in xp.workshop.PAGES:
+		xp.workshop.back(xp.game)
+		return
 	match xp.phase:
 		"waiting":
 			xp.link.close()
 			xp.game.duet.link.close()
-			page(ui,"network")
+			page(ui,"connect" if lobby_action.ends_with("join") else "network")
 		"delete":
 			var row := pending
 			page(ui,"files")
 			focus = maxi(row,0)
-		"files","network","seed": page(ui,"home")
+		"files","network","seed":
+			var child:String = xp.phase
+			page(ui,"home")
+			focus = maxi(0,options().find(child))
 		"connect": page(ui,"network")
 		"draft":
 			trigger(ui,"xp_skip")
@@ -102,6 +130,21 @@ func back(ui) -> void:
 			focus = 0
 
 func key(ui,k: int) -> void:
+	if xp.phase in ["skills","library","gifts","links","pairs","puzzles"] and k in [KEY_Q,KEY_E]:
+		trigger(ui,"xp_prev" if k==KEY_Q else "xp_next")
+		return
+	if xp.phase=="board" and ui.pad:
+		var axes := {KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN,KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT}
+		if axes.has(k):
+			focus = xp.workshop.View.adjacent(options(),focus,axes[k])
+			ui.hot = ""
+			Sfx.play("ui_hover",-6)
+			return
+	if xp.phase=="board" and not ui.pad:
+		var keys := {KEY_UP:"up",KEY_W:"up",KEY_DOWN:"down",KEY_S:"down",KEY_LEFT:"left",KEY_A:"left",KEY_RIGHT:"right",KEY_D:"right",KEY_SPACE:"fold",KEY_F:"fold",KEY_Z:"undo",KEY_R:"again",KEY_H:"hint",KEY_TAB:"swap",KEY_C:"seam",KEY_G:"goal"}
+		if keys.has(k):
+			trigger(ui,"xp_"+keys[k])
+			return
 	var list := options()
 	if list.is_empty():
 		return
@@ -140,7 +183,25 @@ func key(ui,k: int) -> void:
 		ui.hot = ""
 		Sfx.play("ui_hover",-6)
 		return
-	var step := 3 if xp.phase in ["connect","seed"] else 1
+	if xp.phase in ["network","pairs","puzzles"] and k in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+		var grid := [[0,1,2,7],[3,4],[5,6]] if xp.phase=="network" else [[0,1,2],[3,4,5],[6,7,8,9]]
+		if xp.phase=="puzzles":
+			grid=[]
+			var cards:int = list.size()-5
+			for start in range(0,cards,3): grid.append(range(start,mini(cards,start+3)))
+			grid.append(range(cards,cards+5))
+		for i in grid.size():
+			var col:int = grid[i].find(focus)
+			if col<0: continue
+			if k in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+				focus = grid[i][posmod(col+(-1 if k in [KEY_LEFT,KEY_A] else 1),grid[i].size())]
+			else:
+				var row:Array = grid[posmod(i+(-1 if k in [KEY_UP,KEY_W] else 1),grid.size())]
+				focus = row[floori((col+0.5)*row.size()/grid[i].size())]
+			ui.hot = ""
+			Sfx.play("ui_hover",-6)
+			return
+	var step := 4 if xp.phase=="resonance" else 2 if xp.phase=="studio" or (xp.phase=="proof" and list.size()==4) else 3 if xp.phase in ["connect","seed","skills","cabinet","pairs"] else 1
 	match k:
 		KEY_UP,KEY_W: focus -= step
 		KEY_DOWN,KEY_S: focus += step
@@ -163,6 +224,10 @@ func trigger(ui,action: String) -> void:
 	if v not in options():
 		return
 	Sfx.play("ui_back" if v in ["keep","cancel"] else "ui_click",-4)
+	if xp.phase=="network" and v in ["pair_join","pair_host","host","join","relay_host","relay_join"]: lobby_action = v
+	if xp.phase in xp.workshop.PAGES:
+		xp.workshop.choose(game,v)
+		return
 	match v:
 		"delete0","delete1","delete2":
 			pending = int(v.right(1))
@@ -177,6 +242,17 @@ func trigger(ui,action: String) -> void:
 			Sfx.play("paper" if ok else "ui_error")
 		"resume": ui.open("play")
 		"leave": ui.ask_leave(false)
+		"details":
+			var id: String = xp.library.key
+			game.to_title()
+			xp.workshop.origin = "resonance"
+			xp.workshop.entry = id
+			xp.workshop.ids = xp.library.entries(xp.workshop.config(game))
+			xp.workshop.shelf = floori(maxi(0,xp.workshop.ids.find(id))/5.0)
+			xp.workshop.show(game,"details" if id in xp.workshop.ids else "library")
+		"shelf":
+			game.to_title()
+			xp.workshop.show(game,"resonance")
 		"return":
 			game.to_title()
 			page(ui,"home")
@@ -185,13 +261,17 @@ func trigger(ui,action: String) -> void:
 			focus = xp.slot
 		"network","seed": page(ui,v)
 		"last":
-			route_input = "%08d"%int(game.settings.cfg.get_value("relay95","last",xp.daily()))
+			route_input = "%08d"%xp.album.seed_code if xp.workshop.route_parent=="resonance" else "%08d"%int(game.settings.cfg.get_value("relay95","last",xp.daily()))
 		"run":
 			if route_input.length()!=8 or route_input.to_int()<=0:
 				Sfx.play("ui_error")
 				xp.message = "需要八位非零路线码"
 				return
-			xp.launch(route_input.to_int())
+			if xp.workshop.route_parent=="resonance":
+				xp.workshop.route_parent = ""
+				xp.album.seed_code = route_input.to_int()
+				xp.workshop.return_to(game,"resonance","albumcode")
+			else: xp.launch(route_input.to_int())
 		"save0","save1","save2":
 			var row := int(v.right(1))
 			if not xp.use_slot(row):
@@ -203,20 +283,25 @@ func trigger(ui,action: String) -> void:
 		"random": xp.launch(xp.random_code())
 		"retry":
 			var seed_number: int = xp.course if xp.phase=="result" else int(game.settings.cfg.get_value("relay95","last",xp.daily()))
-			xp.launch(clampi(seed_number,1,99999999))
+			xp.launch(clampi(seed_number,1,99999999),false,-1 if xp.album.active else xp.daily(),xp.record_mode if xp.album.active else "")
 		"pair_local":
-			game.duet.start(game,true)
+			game.duet.start(game,true,xp.workshop.volume*6)
+		"volume":
+			xp.workshop.volume = (xp.workshop.volume+1)%3
+			ui.age = 0
 		"pair_host":
 			team = true
 			host_text = Race.addresses()
 			game.duet.link.open(true,"",randi_range(1000,9999))
 			if game.duet.link.server: page(ui,"waiting")
 			else: xp.message = game.duet.link.error
-		"pair_join","join":
+		"pair_join","join","relay_join":
+			xp.link.standard = v=="join"
 			team = v=="pair_join"
 			page(ui,"connect")
 		"cancel": back(ui)
-		"host":
+		"host","relay_host":
+			xp.link.standard = v=="host"
 			team = false
 			host_text = Race.addresses()
 			xp.link.open(true,"",randi_range(1000,9999),xp.random_code())
@@ -242,9 +327,13 @@ func trigger(ui,action: String) -> void:
 				xp.message = xp.link.error
 		"gift0","gift1","gift2","skip":
 			if xp.active and xp.phase=="draft":
+				if xp.album.active: xp.album.last_gift = -1
 				if v!="skip":
 					var slot := v.right(1).to_int()
 					if slot>=xp.picks.size() or not xp.effects.grant(xp.picks[slot]): return
+					if xp.album.active:
+						xp.album.last_gift = xp.picks[slot]
+						xp.album.fresh_pick = true
 					Sfx.play("buff",-7)
 				xp.roll()
 		_:
@@ -279,6 +368,15 @@ func draw(ui) -> void:
 	if mode!=xp.phase:
 		mode = xp.phase
 		focus = 0
+	if xp.phase in ["pairs","duet_end","network"] or (xp.phase=="result" and xp.in_race):
+		DuetView.draw(ui,self,cfg)
+		return
+	if xp.album.active and xp.phase in ["draft","result"]:
+		ResonanceView.draw(ui,self)
+		return
+	if xp.phase in xp.workshop.PAGES:
+		xp.workshop.View.draw(ui,self,cfg)
+		return
 	var top := "挑战路线" if game.running else "存档与挑战"
 	match xp.phase:
 		"seed": top = "同路挑战"
@@ -286,7 +384,7 @@ func draw(ui) -> void:
 		"delete": top = "删除旅程"
 		"draft": top = "挑选回响"
 		"network": top = "双人同行"
-		"connect","waiting": top = "六折合作" if team else "双人竞速"
+		"connect","waiting": top = "六折合作" if team else ("标准竞速" if xp.link.standard else "娱乐接力")
 		"result": top = "穿过纸城"
 	var section := "JOURNEYS" if xp.phase=="home" else "RELAY"
 	if xp.phase=="network" or (team and xp.phase in ["waiting","connect"]): section = "DUET"
@@ -294,12 +392,11 @@ func draw(ui) -> void:
 		section = "SAVE   FILES"
 	ui.paper_header(top,section)
 	var foot := "方向键选择    ·    确定进入    ·    返回退出" if not ui.touch() else "轻触纸签选择"
-	var pt := Vector2(91,188)
 	var note := ""
 	match xp.phase:
 		"home":
 			var scores := int(cfg.get_value("relay95","count",0))
-			var daily := int(cfg.get_value("relay95","daily",0)) if cfg.get_value("relay95","date","")==str(xp.daily()) else 0
+			var daily: int = xp.ghost.read_record(cfg,xp.daily(),"daily")
 			var names := ["旅程存档   /   %d"%(xp.slot+1),"随机共鸣","今日同路","输入路线码","双人同行"]
 			if game.running:
 				names = ["继续行走","结束本次旅程"]
@@ -322,7 +419,7 @@ func draw(ui) -> void:
 					var at := Vector2(557+i*95,306-absf(2.5-i)*14)
 					if i>0: ui.draw_line(at,Vector2(at.x-95,306-absf(3.5-i)*14),Ink.GOLD,3,true)
 					Ink.actor(ui,i,at,49)
-				Ink.text(ui,Vector2(518,402),"同屏或跨设备合作。也可以选择八折竞速。" if game.duet.supports_local() else "跨设备合作，或是来一场八折竞速。",21,WHITE,false,628)
+				Ink.text(ui,Vector2(518,402),"同屏或跨设备合作。也可以选择八折竞速。" if DuetRules.supports_local() else "跨设备合作，或是来一场八折竞速。",21,WHITE,false,628)
 				Ink.text(ui,Vector2(518,451),"连接同一局域网，两台设备使用相同版本。",19,Ink.MUTED,false,628)
 				ui.divider()
 				Ink.text(ui,Vector2(80,658),foot,20,Ink.MUTED,false,1110)
@@ -368,45 +465,30 @@ func draw(ui) -> void:
 				var k: int = xp.picks[i]
 				var x := 67+i*388
 				var color: Color = [Ink.GOLD,Ink.BLUE,Ink.MINT][i]
-				ui.draw_rect(Rect2(x,161,356,348),Color(color,0.12 if i==focus else 0.055))
-				ui.draw_rect(Rect2(x,161,356,5),color)
+				ui.FoldPrint.stock(ui,Rect2(x,161,356,348),ui.FoldPrint.SLATE.lerp(color,0.17 if i==focus else 0.04),color,1.0,i==focus)
 				Ink.stamp(ui,["dash","jump","timed","spring","knot","memory","mark","chalk","thin","book","speed","stamp","relay","dash","ghost","rope","gravity","trace","spring"][k],Vector2(x+178,236),77,color)
 				button(ui,Rect2(x+19,309,318,70),xp.GIFTS[k][0],i)
 				ui.draw_multiline_string(Ui.BODY,Vector2(x+31,431),Ui.Lang.text(xp.GIFTS[k][1]),HORIZONTAL_ALIGNMENT_LEFT,300,20,3,WHITE)
 			button(ui,Rect2(900,530,300,60),"保留原有手感",3)
 			foot = "已经穿过 %d 折。选择一枚带走，或按返回保持现状。"%(xp.cursor+1)
-		"network":
-			Ink.text(ui,pt,"六折合作",28,Ink.GOLD,true,334)
-			Ink.text(ui,Vector2(450,188),"两人各控制一个同伴，一起到达右岸。",21,Ink.MUTED,false,700)
-			var choices := 3 if game.duet.supports_local() else 2
-			var stride := 1080.0/choices
-			for i in choices:
-				button(ui,Rect2(93+stride*i,221,stride-20,87),["创建房间","输入地址加入","本地双人"][i],i)
-			var s := game.settings
-			var keys := "P1   %s / %s    %s    %s       ·       P2   %s / %s    %s    %s"%[s.binding("left"),s.binding("right"),s.binding("jump"),s.binding("skill"),s.binding("p2_left"),s.binding("p2_right"),s.binding("p2_jump"),s.binding("p2_skill")]
-			if choices==2: keys = "连接同一局域网，两台设备使用相同版本。"
-			elif ui.touch(): keys = "左右两组按键分别控制 P1 和 P2。"
-			elif ui.pad: keys = "开启双人后，在另一只手柄上按 Start 加入。"
-			Ink.center(ui,Vector2(624,343),keys,19,Ink.GOLD,true,1050)
-			Ink.text(ui,Vector2(91,400),"双人竞速",28,Ink.MINT,true,330)
-			Ink.text(ui,Vector2(450,400),"拾取刻印送对方护页。两人同段互赠，接力总分再减两秒。",20,Ink.MUTED,false,700)
-			button(ui,Rect2(93,435,515,87),"创建房间",choices)
-			button(ui,Rect2(640,435,515,87),"输入地址加入",choices+1)
-			foot = "连接同一局域网，两台设备使用相同版本。" if choices==3 else "轻触纸签选择"
 		"seed":
 			Ink.text(ui,Vector2(91,226),"输入八位数字，走一次朋友走过的路。",24)
 			Ink.text(ui,Vector2(91,333),route_input.rpad(8,"_"),57,Ink.GOLD,true)
-			Ink.text(ui,Vector2(91,426),"今日路线     %08d"%xp.daily(),22,Ink.MUTED)
+			var album_input: bool = xp.workshop.route_parent=="resonance"
+			var label: String = (xp.workshop.View.local("共鸣册","Resonance","共鳴帳")+"   /   %02d    #%08d"%[4 if xp.album.compact else 8,xp.album.seed_code]) if album_input else "今日路线     %08d"%xp.daily()
+			Ink.text(ui,Vector2(91,426),label,22,Ink.MUTED)
 			for i in 12:
 				var key_text: String = controls[i]
 				if i==9:
-					key_text = "上次" if cfg.has_section_key("relay95","last") else "今日"
+					key_text = xp.workshop.View.local("当前","Current","現在") if album_input else "上次" if cfg.has_section_key("relay95","last") else "今日"
 				if i==11:
 					key_text = "退格"
 				button(ui,Rect2(712+i%3*153,169+82*floori(i/3.0),136,69),key_text,i)
-			button(ui,Rect2(712,499,442,71),"出发",12)
-			foot = "相同版本的路线码会生成相同的八段地形。"
+			button(ui,Rect2(712,499,442,71),xp.workshop.View.local("预览","Preview","確認") if xp.workshop.route_parent=="resonance" else "出发",12)
+			foot = xp.workshop.View.local("选择相同局长，输入相同路线码，即可复现编排。","Match length and code to replay this edition.","同じ長さとコードで再現。") if album_input else "相同版本的路线码会生成相同的八段地形。"
 		"connect":
+			ui.FoldPrint.stock(ui,Rect2(64,165,571,308),ui.FoldPrint.SLATE,Ink.MINT,ui.FoldPrint.phase(ui))
+			ui.draw_dashed_line(Vector2(68,312),Vector2(628,312),Color(WHITE,0.35),1,6)
 			Ink.text(ui,Vector2(88,219),"房主地址",22,Ink.MUTED)
 			Ink.text(ui,Vector2(88,274),address+("_" if prompt==0 else ""),32,Ink.GOLD if prompt==0 else WHITE,true)
 			Ink.text(ui,Vector2(88,359),"房间码",22,Ink.MUTED)
@@ -415,7 +497,7 @@ func draw(ui) -> void:
 				button(ui,Rect2(712+i%3*153,169+82*floori(i/3.0),136,69),controls[i] if i!=11 else "退格",i)
 			button(ui,Rect2(712,499,216,71),"切换输入",12)
 			button(ui,Rect2(944,499,211,71),"加入房间",13)
-			foot = "Tab 切换输入    ·    数字和小数点填写地址    ·    房间码为四位数字"
+			foot = "输入房主地址，再点「切换输入」填写四位房间码。" if ui.touch() else "Tab 切换输入    ·    数字和小数点填写地址    ·    房间码为四位数字"
 		"waiting":
 			var session = game.duet.link if team else xp.link
 			Ink.center(ui,Vector2(640,220),"等待另一名玩家" if session.host else "正在连接房主",31,WHITE,true,900)
@@ -425,18 +507,19 @@ func draw(ui) -> void:
 			button(ui,Rect2(475,493,330,78),"离开房间",0)
 		# Results are already committed when the run ends.
 		"result":
-			Ink.center(ui,Vector2(640,211),"路线   %08d     /     八折共鸣"%xp.course,22,Ink.MUTED,false,920)
-			Ink.center(ui,Vector2(640,299),xp.time_text(xp.score),65,Ink.GOLD,true,870)
-			Ink.center(ui,Vector2(640,380),"刻印  %d     ·     最长连跳  %d     ·     失足  %d"%[xp.seals.size(),xp.best_chain,xp.falls],23,WHITE,false,900)
-			Ink.center(ui,Vector2(640,424),"目标达成   %d / 8"%xp.goals_met,19,Ink.MINT,true,750)
-			if xp.in_race:
-				foot = "对方还在路上" if not xp.link.end_remote else "对方用时   "+xp.time_text(xp.link.end_remote)
-				if xp.team_score()>0:
-					foot+="      双人接力   "+xp.time_text(xp.team_score())+"      互赠   %d"%xp.matched()
-				button(ui,Rect2(450,472,380,84),"返回标题",0)
-			else:
-				button(ui,Rect2(210,470,410,84),"再跑一次",0)
-				button(ui,Rect2(655,470,410,84),"返回标题",1)
-				foot = "最佳用时   "+xp.time_text(xp.record)
+			if not xp.in_race:
+				var folio = xp.workshop.View.Folio
+				Ink.text(ui,Vector2(82,193),"# %08d"%xp.course,28,WHITE,true)
+				Ink.text(ui,Vector2(82,267),xp.time_text(xp.score),52,Ink.GOLD,true)
+				Ink.text(ui,Vector2(82,319),folio.t("实耗  ","Raw  ","実時間  ")+xp.time_text(roundi(xp.elapsed*1000))+"   /   "+("%+.2fs"%(-xp.bonus*0.001)),21,Ink.MUTED)
+				Ink.text(ui,Vector2(82,370),folio.gift_names(xp,xp.perks),22,Ink.MINT,true,486)
+				Ink.text(ui,Vector2(82,421),"目标达成   %d / %d"%[xp.goals_met,xp.route.size()],20,WHITE)
+				folio.split_table(ui,xp,xp.library.legs,xp.library.prior,Vector2(637,152))
+				button(ui,Rect2(82,497,496,74),"再跑一次",0)
+				button(ui,Rect2(637,497,550,74),"返回标题",1)
+				ui.divider()
+				Ink.center(ui,Vector2(640,652),folio.t("最佳  ","Best  ","最高  ")+xp.time_text(xp.record)+"       /       "+folio.t("右栏   本次分段  ·  此前最佳","Splits   /   Previous best","区間   /   前のベスト"),21,Ink.PAPER,false,1050)
+				return
+
 	ui.divider()
 	Ink.text(ui,Vector2(68,657),xp.message if xp.message else foot,20,Ink.GOLD if xp.message else Ink.MUTED,false,1120)

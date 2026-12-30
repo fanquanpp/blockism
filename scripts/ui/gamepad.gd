@@ -141,13 +141,17 @@ func hints(ui) -> void:
 				marks[ui.actions()[ui.focus]] = "A"
 			else:
 				marks.defaults = "Y"
+				if ui.focus==ui.actions().size()-1: marks.credits = "A"
 		"ending":
 			marks["travel" if ui.focus else "title"] = "A"
 		"quick":
 			marks[ui.quick.entries(ui.game)[ui.focus]] = "A"
 			marks.back = "B"
 		"travel","atlas":
-			marks["travel_go" if ui.travel.detail else "city_open"] = "A"
+			if ui.travel.blueprint or ui.room_view:
+				marks.back = "B"
+			elif not ui.travel.shafts:
+				marks[("travel_go" if ui.widgets.has("travel_go") else "notes") if ui.travel.detail else "city_open"] = "A"
 			marks.travel_back = "B"
 			marks.travel_prev = "LB"
 			marks.travel_next = "RB"
@@ -160,9 +164,18 @@ func hints(ui) -> void:
 		"book":
 			marks["tab"+str(posmod(ui.guide.tab-1,FieldGuide.HEADINGS.size()))] = "LB"
 			marks["tab"+str(posmod(ui.guide.tab+1,FieldGuide.HEADINGS.size()))] = "RB"
-			if ui.guide.tab==4: marks.music_toggle = "A"
-			if ui.guide.tab==3:
-				marks["gallery" if ui.collection.action==0 else "apply_"+str(ui.collection.action-1)] = "A"
+			marks[ui.guide.current(ui)] = "A"
+			if ui.guide.tab==5 and ui.guide.exhibition.clean:
+				marks.previous = "LB"
+				marks.following = "RB"
+				marks.art_variant = "X"
+				marks.art_motion = "Y"
+				marks.art_medium = "R3"
+			elif ui.guide.tab==4:
+				if ui.guide.current(ui)!="music_replay": marks.music_replay = "Y"
+			elif ui.guide.tab==5 and not ui.guide.exhibition.clean:
+				if ui.guide.current(ui)!="art_variant": marks.art_variant = "X"
+				if ui.guide.current(ui)!="art_clean": marks.art_clean = "Y"
 		"gallery":
 			marks.sky_freeze = "X"
 			marks.sky_light = "Y"

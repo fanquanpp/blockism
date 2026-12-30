@@ -18,7 +18,8 @@ func hour(sample_only := false) -> float:
 
 const KEYS := ["backdrop","palette","music"]
 const LABELS := ["主页背景","主页配色","主页音乐"]
-const DEFAULTS := ["轮换已解锁背景","跟随背景","标题曲"]
+const Press = preload("res://scripts/art/record_press.gd")
+const DEFAULTS := ["轮换已解锁背景","跟随背景",Press.NAMES[0]]
 var available: Array[int] = [0]
 var known := {}
 var choices := [-1,-1,-1]
@@ -46,7 +47,6 @@ func refresh(g: Main) -> void:
 	known.clear()
 	var cfg := g.settings.cfg
 	var complete := g.settings.finished()
-	preview = -1
 	sample = -1
 	for i in SKY_KEYS.size():
 		var saved = cfg.get_value("cover",SKY_KEYS[i],0)
@@ -57,7 +57,7 @@ func refresh(g: Main) -> void:
 		var act := PrintArt.act(id)
 		if act not in available and (act!=6 or complete):
 			available.append(act)
-		var room: CitySection = g.street(id)
+		var room: CitySection = g.streets[id]
 		for kind in room.definition.kinds:
 			if not known.has(kind):
 				known[kind] = room.landmark
@@ -83,14 +83,20 @@ func choose(ui, index: int) -> void:
 		card.queue_redraw()
 		ui.plate.queue_redraw()
 		return
-	cfg.set_value("cover",KEYS[index],-1 if choices[index]==act else act)
+	choices[index] = -1 if choices[index]==act else act
+	cfg.set_value("cover",KEYS[index],choices[index])
 	ui.game.settings.commit()
-	refresh(ui.game)
-	ui.turn_cover()
-	ui.cover_time = 2.0
+	match index:
+		0: ui.turn_cover()
+		1:
+			pigment = choices[1]
+			card.queue_redraw()
+			ui.plate.queue_redraw()
+		2:
+			if not ui.game.running: ui.game.music.set_motif(Main.SCORE[act] if choices[2]>=0 else "title")
 
 func update_card(ui) -> void:
-	var show: bool = ui.screen=="book" and ui.guide.tab==3 and ui.guide.page in available
+	var show: bool = ui.screen=="book" and ui.guide.tab==3 and ui.guide.page<PrintArt.ACT.size()
 	clip.visible = show
 	if not show:
 		return
@@ -103,6 +109,7 @@ func update_card(ui) -> void:
 		minute = floori(hour(true)*60)
 	if sample!=ui.guide.page or pigment!=choices[1] or sample_clock!=minute:
 		sample_clock = minute
+		if sample>=0 and sample!=ui.guide.page: preview = -1
 		sample = ui.guide.page
 		pigment = choices[1]
 		card.queue_redraw()
@@ -118,8 +125,7 @@ func draw(ui) -> void:
 		var active := page==i
 		var id := "entry"+str(i)
 		if active or ui.hot==id:
-			ui.draw_rect(box,Color(tint,0.16))
-			ui.draw_rect(Rect2(at,Vector2(5,61)),tint)
+			preload("res://scripts/ui/fold_print.gd").leaf(ui,box,Ink.NIGHT.lerp(tint,0.18),tint,active)
 		var phase: float = ui.elapsed*0.75+i
 		var sun := at+Vector2(39,29)
 		if unlocked and not SettingsManager.reduced_motion:
@@ -130,29 +136,31 @@ func draw(ui) -> void:
 			var edge := at+Vector2(8+j*10,52)
 			var h := 6+posmod(i*19+j*13,26)
 			ui.draw_colored_polygon(PackedVector2Array([edge,edge+Vector2(10,-h),edge+Vector2(16,0)]),tint.darkened(0.4+j*0.09))
-		Ink.text(ui,at+Vector2(81,39),PrintArt.ACT[i] if unlocked else "未解锁",22,Ink.PAPER if active else Ink.MUTED,true,box.size.x-133)
+		Ink.text(ui,at+Vector2(81,39),PrintArt.ACT[i],22,Ink.PAPER if active else Ink.MUTED,true,box.size.x-133)
 		Ink.center(ui,Vector2(box.end.x-24,at.y+30),"%02d"%(i+1),16,tint,true,44)
 		ui.register(box,id)
+	ui.register(Rect2(clip.position,clip.size),"gallery_card")
+	if page not in available: action = 0
+	City.link(ui,Rect2(392,615,249,66),"全屏欣赏","gallery",Ink.MINT,action==0)
 	if page in available:
-		ui.register(Rect2(clip.position,clip.size),"gallery_card")
-		City.link(ui,Rect2(392,615,249,66),"全屏欣赏","gallery",Ink.MINT,action==0)
 		for i in 6:
 			var x := 394+(i%3)*274
-			var y := 446+(i/3)*78
+			var y := 446+(floori(i/3.0))*78
 			var r := Rect2(x,y,260,73)
 			var id := "apply_"+str(i)
 			var on: bool = action==i+1 or ui.hot==id
 			var selected: bool = choices[i]==page if i<3 else sky[i-3]!=0
 			var color := Ink.GOLD if selected else Ink.MINT
-			if on: ui.draw_rect(r,Color(color,0.10))
+			if on: preload("res://scripts/ui/fold_print.gd").leaf(ui,r,Ink.NIGHT.lerp(color,0.12),color,true)
 			ui.draw_line(r.position,r.position+Vector2(260,0),color if on else Color(Ink.PAPER,0.21),2)
 			Ink.text(ui,r.position+Vector2(12,26),LABELS[i] if i<3 else SKY_LABELS[i-3],16,Ink.MUTED,false,220)
 			var value: String = SKY_VALUES[i-3][sky[i-3]] if i>=3 else (PrintArt.ACT[choices[i]] if choices[i]>=0 else DEFAULTS[i])
+			if i==2 and choices[i]>=0: value=Press.NAMES[Press.TRACKS.find(Main.SCORE[choices[i]])]
 			Ink.text(ui,r.position+Vector2(12,57),value,21,color if on or selected else Ink.PAPER,true,211)
 			Ink.stamp(ui,"play",r.position+Vector2(239,40),16,color)
 			ui.register(r,id)
 	else:
-		Ink.center(ui,Vector2(805,335),"未解锁",34,Ink.PAPER,true)
-		Ink.center(ui,Vector2(805,395),"继续探索，收集沿途的风景。",21,Ink.MUTED,false,650)
+		Ink.center(ui,Vector2(805,493),"自由欣赏",34,Ink.PAPER,true)
+		Ink.center(ui,Vector2(805,549),"在旅程中抵达这一幕后，可设为主页背景。",21,Ink.MUTED,false,650)
 	Ink.text(ui,Vector2(left,658),"%02d / %02d"%[available.size(),PrintArt.ACT.size()],23,Ink.GOLD,true)
 	Ink.text(ui,Vector2(675,656),"点按下排按钮可切换日夜和日月样式" if ui.touch() else "左右翻页，上下选择，确认应用或轮换日月样式。",18,Ink.MUTED,false,532)

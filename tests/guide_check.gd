@@ -50,6 +50,21 @@ func start() -> void:
 	verify(book.swipe(Vector2(-94,-12)) and book.page==0,"swipe to next")
 	verify(not book.swipe(Vector2(-7,-100)) and book.page==0,"vertical drag ignored")
 	await process_frame
+	await process_frame
+	var bar: Rect2=o.widgets.diagram_seek
+	var touch:=InputEventScreenTouch.new()
+	touch.index=5
+	touch.position=o.to_global(bar.position+Vector2(12,26))
+	touch.pressed=true
+	o._input(touch)
+	var move:=InputEventScreenDrag.new()
+	move.index=5
+	move.position=o.to_global(bar.get_center()+Vector2(70,0))
+	o._input(move)
+	touch.position=move.position
+	touch.pressed=false
+	o._input(touch)
+	verify(book.page==0 and book.paused and book.play_time>3.3,"scrubbing owns swipe and pauses the current diagram")
 	var freeze := book.play_time
 	book.paused = true
 	for k in 4:

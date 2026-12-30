@@ -37,10 +37,42 @@ func _initialize() -> void:
 	assert(job.result.ok and job.result.slot==2 and job.result.revision==1)
 	assert(Save.read(c,job.file) and not c.has_section("access"))
 	assert(SettingsManager.WriteJob.read_preferences(job.profile,c) and c.get_value("access","music")==0.25)
+	# Invalid settings in memory cannot prevent progress either.
+	source.set_value("access","music",-2.0)
+	job.snapshot = source.encode_to_text()
+	job.write()
+	assert(job.result.ok and not job.result.preferences_ok and job.result.revision==2)
+	source.set_value("access","music",0.5)
+	source.set_value("story","next",6)
+	job.snapshot = source.encode_to_text()
+	for suffix in ["",".bak"]:
+		var damaged := ConfigFile.new()
+		damaged.set_value("story","next",-1)
+		damaged.save(job.profile+suffix)
+	var original := FileAccess.get_file_as_bytes(job.profile)
+	job.write()
+	assert(job.result.ok and not job.result.preferences_ok and job.result.revision==3)
+	assert(Save.read(c,job.file) and c.get_value("story","next")==6 and not c.has_section("access"))
+	assert(FileAccess.get_file_as_bytes(job.profile)==original and FileAccess.get_file_as_bytes(job.profile+".bak")==original)
+	var manager := SettingsManager.new()
+	manager.restore(job.file)
+	manager.preferences = job.profile
+	manager.advance(8,true)
+	manager.drain()
+	assert(manager.preferences_failed and not manager.failed and manager.flush())
+	assert(Save.read(c,job.file) and c.get_value("story","next")==8)
+	manager.cfg.set_value("access","music",0.5)
+	assert(manager.rebuild_preferences())
+	var backup := manager.preferences_backup
+	assert(FileAccess.get_file_as_bytes(backup)==original and FileAccess.get_file_as_bytes(backup+".bak")==original)
+	assert(Save.read(c,job.file) and c.get_value("story","next")==8)
+	assert(SettingsManager.WriteJob.read_preferences(job.profile,c) and c.get_value("access","music")==0.5)
+	for suffix in ["",".bak"]: DirAccess.remove_absolute(backup+suffix)
+	assert(manager.flush() and not manager.preferences_failed)
 	job.file = path+"/missing/cfg"
 	job.write()
 	assert(not job.result.ok and job.result.error!=OK)
-	for ext in ["",".bak",".tmp",".2",".preferences"]:
+	for ext in ["",".bak",".tmp",".2",".2.bak",".preferences",".preferences.bak"]:
 		if FileAccess.file_exists(path+ext): DirAccess.remove_absolute(path+ext)
 	print("SAVE FAULTS PASS")
 	quit()

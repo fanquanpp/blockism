@@ -1,6 +1,6 @@
 extends RefCounted
-## Compile one period of a parallax plane in painter order. Local to one
-## draw callback. The canvas owns the submitted arrays until the next redraw.
+## Compile one period of a parallax plane in painter order. Immutable after
+## first submission so repeated visits can reuse the arrays.
 var points := PackedVector2Array()
 var inks := PackedColorArray()
 var indices := PackedInt32Array()

@@ -16,7 +16,7 @@ func slot_file(i: int) -> String:
 	return base_path if i==0 else base_path+".%d"%i
 
 func has_journey(c: ConfigFile, i: int) -> bool:
-	return c.has_section("chapter1") or c.has_section("seen") or c.has_section("marks") or c.has_section("relay95") \
+	return c.has_section("workshop") or c.has_section("chapter1") or c.has_section("seen") or c.has_section("marks") or c.has_section("relay95") \
 		or c.get_value("story","next",0)!=0 or c.get_value("story","complete",false) \
 		or FileAccess.file_exists(slot_file(i)+".today") or FileAccess.file_exists(slot_file(i)+".last")
 
@@ -48,7 +48,7 @@ func clear_slot(i: int) -> bool:
 	# Keep the original primary until the last rename. Roll back sidecars on failure.
 	var ready := true
 	var moved: Array[String] = []
-	for ext in [".bak",".tmp",".bak.new",".today",".last",".today.tmp",".last.tmp"]:
+	for ext in [".bak",".tmp",".bak.new",".today",".last",".today.tmp",".last.tmp",".scores",".scores.tmp"]:
 		var src := file+str(ext)
 		if not FileAccess.file_exists(src):
 			continue
@@ -60,6 +60,7 @@ func clear_slot(i: int) -> bool:
 	if ready and DirAccess.rename_absolute(staged,file)==OK:
 		for src in moved:
 			DirAccess.remove_absolute(src+".discard")
+		SettingsManager.Shadows.collect(file,clean)
 		if i==slot:
 			game.settings.cfg = clean
 			game.overlay.reset_collection()
@@ -76,6 +77,7 @@ func clear_slot(i: int) -> bool:
 func use_slot(i: int, keep := true) -> bool:
 	if game.running or i<0 or i>=3:
 		return false
+	if i!=slot: game.overlay.save_reader()
 	var prev := game.settings.cfg
 	game.settings.drain()
 	var file := slot_file(i)
@@ -87,11 +89,11 @@ func use_slot(i: int, keep := true) -> bool:
 		return false
 	if keep and i==slot:
 		return true
+	SettingsManager.Shadows.migrate(test,file)
+	SettingsManager.History.attach(test,file)
 	var prefs := game.settings.preferences
 	if keep:
-		if not SettingsManager.WriteJob.write_preferences(prefs,prev):
-			game.expedition.message = "切换失败，仍使用原存档"
-			return false
+		game.settings.preferences_failed = not SettingsManager.WriteJob.write_preferences(prefs,prev)
 		for group in SettingsManager.WriteJob.GLOBAL:
 			if test.has_section(group): test.erase_section(group)
 		if not test.has_section("story"):
@@ -104,7 +106,11 @@ func use_slot(i: int, keep := true) -> bool:
 		if pref.save(base_path+".profile.tmp")!=OK or DirAccess.rename_absolute(base_path+".profile.tmp",base_path+".profile")!=OK:
 			game.expedition.message = "切换失败，仍使用原存档"
 			return false
-	SettingsManager.WriteJob.read_preferences(prefs,test)
+	if keep or game.settings.preferences_failed:
+		# Carry the active controls across a switch even when the shared file is locked.
+		SettingsManager.WriteJob.merge_preferences(prev,test)
+	else:
+		SettingsManager.WriteJob.read_preferences(prefs,test)
 	game.settings.active_slot = i
 	game.settings.cfg = test
 	game.settings.last_saved = test.encode_to_text() if not save.recovered else ""

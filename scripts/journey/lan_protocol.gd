@@ -24,6 +24,9 @@ class TeamFrame:
 	var flags: int
 	var charge: float
 	var trace: bool
+	var actions: int
+	var anchor: int
+	var origin: float
 	var points: Array[Vector2]
 	var actors: Array[ActorFrame] = []
 
@@ -37,6 +40,10 @@ static func decode_team(b: PackedByteArray) -> TeamFrame:
 	data.flags = b[6]
 	data.charge = b[7]/255.0
 	data.trace = b[32]!=0
+	data.actions = b[33]
+	data.anchor = b[60]
+	data.origin = b.decode_u16(61)*0.01
+	if data.anchor>2 or data.origin>22 or data.actions>63: return null
 	for i in 2:
 		var actor := ActorFrame.new()
 		actor.flags = b[16+i*12]
@@ -59,7 +66,7 @@ static func newer(candidate: int, previous: int, mask: int) -> bool:
 
 static func positions(frame: PackedByteArray) -> Array[Vector2]:
 	var points: Array[Vector2] = []
-	if frame.size()!=TEAM_BYTES or frame[4]!=4 or frame[6]>15 or frame[5]>=ROOMS.data.size(): return points
+	if frame.size()!=TEAM_BYTES or frame[4]!=4 or frame[6]>31 or frame[5]>=ROOMS.data.size(): return points
 	var room: Dictionary = ROOMS.data[frame[5]]
 	var bounds := Rect2(room.x,room.y,room.width,room.height).grow(3)
 	for i in 2:

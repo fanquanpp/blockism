@@ -1,5 +1,73 @@
 {
+ "2D 立绘": ["2D Portrait", "2D 立ち絵"],
+ "3D 模型": ["3D Model", "3D モデル"],
+ "Q / E 换栏      A / D 翻页      W / S 选择操作      Enter 确认": ["Q / E Tabs      A / D Pages      W / S Actions      Enter Confirm", "Q / E タブ      A / D ページ      W / S 操作      Enter 決定"],
+ "风在装订之前": ["Before the Binding", "綴じる前の風"],
+ "那时，整座城还摊在桌上。": ["A whole city lay open on the desk.", "街はまだ机の上に広がっていた。"],
+ "一毫米的黎明": ["A Millimetre of Dawn", "一ミリの夜明け"],
+ "光先从尺子的缺口漏进来。": ["Light slipped through a nick in the ruler.", "定規の欠けたところから光が差した。"],
+ "空拍里有人": ["Someone on the Rest", "休符に誰かいる"],
+ "我停了一拍，听见另一双鞋。": ["I missed a beat and heard another pair of shoes.", "一拍休むと、別の靴音がした。"],
+ "倒悬的渡口": ["The Inverted Ferry", "逆さの渡し場"],
+ "船在头顶，水在我衣袋里。": ["A boat overhead. A river in my pocket.", "頭上に舟、ポケットに川。"],
+ "雪落在错字上": ["Snow on a Misprint", "誤植に降る雪"],
+ "擦去一个名字，用了整个冬天。": ["It took all winter to erase one name.", "ひとつの名を消すのに冬を費やした。"],
+ "把河缝进衣袖": ["A River up My Sleeve", "袖に縫い込む川"],
+ "你牵住线头，我就有了岸。": ["You held the thread. I had a shore.", "君が糸をつかみ、私に岸ができた。"],
+ "朱红迟到一拍": ["Vermilion, One Beat Late", "一拍遅れの朱"],
+ "最后一种颜色，跑着赶来。": ["The last colour came running.", "最後の色は駆けてきた。"],
+ "页码止于海边": ["Where the Numbers End", "頁は海辺まで"],
+ "潮水翻过去的那一页，没有背面。": ["The page the tide turned had no other side.", "潮がめくった頁に裏はなかった。"],
+ "八次折返，一次飞行": ["Eight Turns, One Flight", "八つの折り目、一度の飛行"],
+ "第九次松手，纸没有落地。": ["The ninth time, the paper stayed aloft.", "九度目、紙は地に落ちなかった。"],
+
+ "全屏后拖动旋转": ["Drag in full screen to rotate", "全画面でドラッグして回転"],
+ "纸窗微风": ["Breeze at the Paper Window", "紙窓の風"],
+ "暗巷灯声": ["Lamps in the Alley", "路地の灯"],
+ "倒影下的雨": ["Rain Beneath the Reflection", "映る雨"],
+ "空房回响": ["An Empty Room", "空き部屋の響き"],
+ "雾港来信": ["Letters from the Fog Port", "霧の港の便り"],
+ "夜班印刷机": ["Midnight Press", "夜の印刷機"],
+ "天亮以后": ["After Daybreak", "夜明けの後"],
+ "纸城档案": ["City Archive", "紙の街の記録"],
+ "美术馆": ["Art gallery", "美術館"],
+ "悬浮纸城": ["Floating cities", "空中紙都市"],
+ "角色立绘": ["Portraits", "立ち絵"],
+ "故事版画": ["Story prints", "物語の版画"],
+ "双人剪影": ["Duet cutouts", "二人の切り絵"],
+ "自由欣赏": ["Open preview", "自由鑑賞"],
+ "在旅程中抵达这一幕后，可设为主页背景。": ["Reach this act to use it on the title screen.", "旅でこの幕に着くと表紙の背景にできます。"],
+ "原色套印": ["First edition", "原色刷り"],
+ "夜间反印": ["Night edition", "夜の刷り"],
+ "折痕分解": ["Fold study", "折り目の分解"],
+ "切换差分": ["Change edition", "差分切替"],
+ "屋顶晨光": ["First light on the roofs", "屋根の朝日"],
+ "没有地址的信": ["Letter without an address", "宛先のない手紙"],
+ "墨点种子": ["A seed of ink", "インクの種"],
+ "破纸而生": ["Through the page", "紙を破る芽"],
+ "向光开花": ["Bloom into light", "光に咲く"],
+ "潮汐刻度": ["Tide marks", "潮の目盛り"],
+ "风轮工厂": ["Windmill works", "風車工場"],
+ "山谷折线": ["Valley fold", "谷折り"],
+ "单程票根": ["One-way ticket", "片道切符"],
+ "消失的笔迹": ["Vanishing script", "消える筆跡"],
+ "纸纤维": ["Paper fibres", "紙の繊維"],
+ "密集街区": ["Crowded blocks", "密集街区"],
+ "空心日轮": ["The hollow sun", "空洞の太陽"],
+ "叠页之间": ["Between the leaves", "重なる紙の間"],
+ "折页留声": ["Sounds on Paper", "折り紙の音盤"],
+ "纸城序曲": ["Paper City Overture", "紙の街の序曲"],
+ "黑夜有回声": ["Echoes in the Dark", "夜のこだま"],
+ "看不见的桥": ["The Invisible Bridge", "見えない橋"],
+ "橡皮屑的雪": ["Eraser Snow", "消し屑の雪"],
+ "两岸之间": ["Between Two Shores", "両岸の間"],
+ "让颜色回来": ["Bring Back the Colours", "色を取り戻して"],
+ "纸页以外": ["Beyond the Page", "紙の向こうへ"],
+ "八折回旋": ["Eightfold Rondo", "八折りのロンド"],
  "音乐图鉴": ["Soundtrack", "音楽図鑑"],
+ "重播": ["Replay", "再生し直す"],
+ "Q / E 切换类别": ["Q / E Categories", "Q / E 分類"],
+ "继续试听": ["Resume", "試聴を再開"],
  "播放试听": ["Listen", "試聴する"],
  "暂停试听": ["Pause", "一時停止"],
  "上一曲": ["Previous", "前の曲"],
@@ -218,106 +286,67 @@
   "Land on it with Orange",
   "橙で着地しよう"
  ],
- "续风": [
-  "continued wind",
-  "続風"
- ],
+ "续风": ["Tailwind", "追い風"],
  "离开地面后，红可多冲刺一次。": [
   "After leaving the ground, red can be hit once.",
   "地面を離れた後、赤は一回の衝撃を受ける。"
  ],
- "回折": [
-  "Returns",
-  "逆転"
- ],
+ "回折": ["Air jump", "空中跳び"],
  "可跳跃的同伴多一次空中起跳。": [
   "The hopable companion jumped in the air several times.",
   "ジャンプできる仲間は何度も空を飛び降りる。"
  ],
- "借时": [
-  "Lending time.",
-  "借金時間"
- ],
+ "借时": ["Borrowed time", "借りた時間"],
  "节拍桥亮起更久，巡查灯锁定更慢。": [
   "The bridge shines longer, and the lighting is locked slower.",
   "ブリッジはより長く点灯し、監視ライトはゆっくりと閉じます。"
  ],
- "余温": [
-  "The Heat",
-  "余温"
- ],
+ "余温": ["Warmth", "余熱"],
  "黄的待命蓄力与恢复时间减半。": [
   "Yellow waiting for life and recovery time decreased by half.",
   "黄色の待命力と回復時間は半減。"
  ],
- "牵丝": [
-  "The Tire",
-  "引っ張り"
- ],
+ "牵丝": ["Long reach", "長い糸"],
  "橙的系线范围增加两格。": [
   "The range of the orange line increases twice.",
   "オレンジの接続範囲は2グラム増加します。"
  ],
- "照夜": [
-  "by night.",
-  "夜に"
- ],
+ "照夜": ["Night light", "夜の光"],
  "隐桥常亮，遗忘幕不再遮住梁面。": [
   "The bridge is always light, the forgotten walls no longer cover the linen.",
   "橋は常に明るく、忘れ幕はもはや線面を覆うことはない。"
  ],
- "拾光": [
-  "pick up the light.",
-  "照明を"
- ],
+ "拾光": ["Light gatherer", "集光"],
  "刻印吸附范围扩大，额外减时两秒。": [
   "The print absorption range is expanded, with additional reduction of time for two seconds.",
   "印刷吸収範囲を拡大し、追加の短縮時間は2秒。"
  ],
- "余白": [
-  "The remaining",
-  "残り白"
- ],
+ "余白": ["White space", "余白"],
  "白的描边距离增加，持续时间翻倍。": [
   "The white painting side distance increases, the duration doubles.",
   "白い絵の側面距離は増加し、持続時間は倍にします。"
  ],
- "纸翼": [
-  "The paper wings.",
-  "紙の翼"
- ],
+ "纸翼": ["Paper wings", "紙の翼"],
  "离开边缘后有更长的起跳宽限。": [
   "After leaving the edge there is a longer jumping width.",
   "端を離れた後には、より長い起動幅が存在します。"
  ],
- "护页": [
-  "Protecting page",
-  "保護ページ"
- ],
+ "护页": ["Page guard", "守り紙"],
  "每段路首次失足免罚时。零失足目标仍会中断。": [
   "Every step of the road is free for the first time. zero failure goal will still be interrupted.",
   "各段階の道は、最初に無償で、ゼロ無償の目標が中断されます。"
  ],
- "长拍": [
-  "The long shot.",
-  "長い撮影"
- ],
+ "长拍": ["Rhythm", "長い拍"],
  "连跳可间隔两秒半。从第三跳起，每跳减时半秒。": [
   "The jump can be between two and a half seconds. from the third jump, every drop time is half a second.",
   "ジャンプは2秒半の間隔で、第3ジャンプからスタートし、それぞれのジャンプが減少する時間は1秒半です。"
  ],
- "双印": [
-  "Twin stamps",
-  "二つの印"
- ],
+ "双印": ["Twin seals", "二つの印"],
  "达成目标多减一秒半。同段也取得刻印，再多减一秒。": [
   "The goal is reduced more than one and a half seconds. the same section also gets printed, another decrease of a second.",
   "目標を達成するには1秒半減し、同じ段階も印刷され、1秒以上減ります。"
  ],
- "合页": [
-  "Hinge",
-  "最後の折り目"
- ],
+ "合页": ["Hinge", "蝶番"],
  "第一次打开每组机关减时半秒。每段至多三组，召回不会刷新。": [
   "The first time opening each group of organs decreases half a second. Each section up to three groups, calls back will not be updated.",
   "各グループのオープン時間は半秒減ります.各段階で最大3つのグループ、再呼び出しは更新されません。"
@@ -1370,6 +1399,10 @@
   "Main menu",
   "タイトルへ"
  ],
+ "共享设置不可用，本次调整仅在当前会话生效": [
+  "Shared settings unavailable. Changes apply to this session only.",
+  "共通設定が使えません。変更は今回のみ有効です。"
+ ],
  "无法写入进度，已保护原存档": [
   "Save failed. Previous save protected.",
   "保存失敗。前のデータを保護しました"
@@ -1589,6 +1622,30 @@
  "风轨加速": [
   "Wind boost",
   "風で加速"
+ ],
+ "红已站稳，再跳一次借力登上高台": [
+  "Jump again from Yellow to reach the ledge.",
+  "黄の上でもう一度跳んで、高台に上がろう。"
+ ],
+ "换红，从黄头顶起跳": [
+  "Switch to Red and jump from Yellow.",
+  "赤に切り替えて黄の頭から跳ぼう。"
+ ],
+ "红跳到黄头顶，借力弹上高台": [
+  "Land Red on Yellow, then bounce up to the ledge.",
+  "赤で黄の頭に乗り、反動で高台へ跳ぼう。"
+ ],
+ "让红踩亮高台上的红色踏板": [
+  "Step on the red pad above with Red.",
+  "赤で高台の赤いスイッチを踏もう。"
+ ],
+ "先让黄站到红色踏板下方": [
+  "Move Yellow under the red pad first.",
+  "まず黄を赤いスイッチの真下に置こう。"
+ ],
+ "黄留在这里，换红跳到黄头顶": [
+  "Leave Yellow here. Switch to Red and land on Yellow.",
+  "黄をここに残し、赤に切り替えて黄の頭に乗ろう。"
  ],
  "黄已待命，换人跳到它头顶": [
   "Yellow ready. Switch and jump on top.",
@@ -5019,7 +5076,7 @@
   "保存せず戻る"
  ],
  "背景图鉴": [
-  "Scenery Gallery",
+  "Scenery",
   "背景ギャラリー"
  ],
  "上一幕": [
@@ -5122,6 +5179,11 @@
   "Six floors per shaft. Jump up the middle, drop at the sides. Press M or tap the folded map at top right.",
   "各井戸は6階。中央の足場を上り、両端から下りる。Mか右上の地図で井戸マップを開く。"
  ],
+ "制作与致谢": ["Credits", "クレジット"],
+ "翻开末页，看看这座纸城的来历。": ["Open the last page to see how Paper City was made.", "最後のページで紙の街の成り立ちを読む。"],
+ "谢谢你，给这张纸折出了一条路。": ["Thank you for folding a path through this page.", "この紙に道を折ってくれて、ありがとう。"],
+ "屏幕边距": ["Screen margin", "画面の余白"],
+ "从安全区四边向内收，松手后应用。0% 恢复默认边距。": ["Inset all edges of the safe area on release. Set 0% to reset.", "指を離すと安全領域の四辺に余白を追加。0%で初期値に戻ります。"],
  "菜单缩放": [
   "Menu scale",
   "メニュー倍率"
@@ -5242,9 +5304,9 @@
   "Story mode",
   "ストーリーモード"
  ],
- "七个几何体，沿着彼此留下的路前行。": [
-  "Seven shapes follow the paths they leave for one another.",
-  "七つの形が仲間の残した道を進む。"
+ "六位同行者，一起把纸上的路走完。": [
+  "Six companions share a road drawn on paper.",
+  "六人の仲間と、紙の上の道を最後まで。"
  ],
  "长按轮盘": [
   "Hold for wheel",
@@ -5518,9 +5580,9 @@
   "Night",
   "夜"
  ],
- "点击主页上的七个几何体，弹出不同的音符。": [
-  "Tap the seven shapes on the cover to play notes.",
-  "表紙の七つの形を押すと音が鳴ります。"
+ "轻触主页上的图形，听听它的声音。": [
+  "Tap a shape on the cover to hear its note.",
+  "表紙の図形を押すと音が鳴ります。"
  ],
  "对白时让音乐轻一些，转场时保留前一幕的余音。": [
   "Lower the music under dialogue and blend tracks at scene changes.",
@@ -6281,5 +6343,106 @@
  "弯月": [
   "Crescent",
   "三日月"
- ]
+ ],
+ "双人大厅": ["Multiplayer", "二人のロビー"],
+ "初遇": ["Meeting", "出会い"],
+ "互助": ["Support", "助け合い"],
+ "合奏": ["Ensemble", "合奏"],
+ "房主选册，一同抵达右岸。": ["Choose a set. Cross together.", "親機が選んで二人で渡る。"],
+ "同屏双人": ["Local pair", "同じ画面"],
+ "切换册": ["Next set", "次の巻"],
+ "标准竞速": ["Standard race", "標準レース"],
+ "同路无回响，比个人实耗。": ["Raw time, no echoes.", "同じ道で実時間を競う。"],
+ "娱乐接力": ["Casual relay", "協力リレー"],
+ "交替计时，同折互赠减两秒。": ["Trade help to save 2 s.", "同じ区間で助け合うと2秒短縮。"],
+ "连接同一局域网，双方选择相同的玩法。房间码由房主提供。": ["Join the same LAN and choose the same mode. The host shares the room code.", "同じネットワークとモードを選び、親機の番号で接続。"],
+ "紫隐身穿墙，在墙后暗记处停留。": ["Phase through the wall as Violet and stop on the hidden seal.", "紫で壁を抜けて裏の印に立つ。"],
+ "双纸同行": ["Duets", "二人で歩く"],
+ "上一册": ["Previous set", "前の巻"],
+ "下一册": ["Next set", "次の巻"],
+ "同屏连玩六折": ["Play six together", "六折連続"],
+ "联机与竞速": ["LAN & races", "通信と競走"],
+ "同屏练习   ›": ["Local practice", "同じ画面で練習"],
+ "选一折同屏练习，或从本册第一折连续挑战。": ["Practice a single room or play all six in order.", "一つ選んで練習、または六折続けて挑戦。"],
+ "同行结算": ["Duet results", "二人の結果"],
+ "无失足": ["Clean", "落下なし"],
+ "单折最佳": ["Room best", "区間ベスト"],
+ "同屏再玩": ["Play locally", "同じ画面で再挑戦"],
+ "返回选房": ["Room select", "部屋選択"],
+ "每折单独记录最佳用时与无失足印记。": ["Best times and clean clears are recorded for each room.", "各部屋の最高記録と落下なしを保存。"],
+ "个人实耗": ["Raw time", "実時間"],
+ "队伍用时": ["Team time", "チーム記録"],
+ "个人调整用时": ["Adjusted", "調整後"],
+ "同折互赠": ["Shared aid", "助け合い"],
+ "折次": ["Leg", "区間"],
+ "我的用时": ["My time", "自分"],
+ "领先方": ["Leader", "先頭"],
+ "计入队伍": ["Scorer", "採用"],
+ "我方": ["Me", "自分"],
+ "等待对方抵达": ["Waiting for the other runner", "相手の到着を待っています"],
+ "队伍最佳": ["Team best", "チーム最高"],
+ "按末列交替计时，互赠优惠只计一次。": ["Alternate legs. Shared aid counts once.", "交代で計時。助け合いは一度のみ。"],
+ "两人并肩在出口右侧落地。": ["Land together beyond the exit.", "出口の右で二人とも着地。"],
+ "蓝翻回地面，和同伴一起走到出口右侧。": ["Flip Blue back down. Cross the exit together.", "青を地面に戻し、二人で出口の右へ。"],
+ "紫解除隐身，和同伴一起走到出口右侧。": ["Reveal Violet. Cross the exit together.", "紫の姿を戻し、二人で出口の右へ。"],
+ "两枚印记亮起，稍等片刻。": ["Both seals lit. Hold still.", "二つの印が点灯。そのまま待とう。"],
+ "橙越过第一环时按跳跃换环，在右岸松绳。": ["Jump past the first ring to switch. Release on the far bank.", "最初の輪を越えたら跳んで次の輪へ。右岸で離す。"],
+ "线桥已固定，白过桥，橙守住左印。": ["Bridge fixed. White crosses while Orange holds left.", "橋を固定。橙が左を守り、白が渡る。"],
+ "上台后守住右印，黄在低处接应。": ["Hold the upper seal. Yellow stays below.", "上の印に立ち、黄は下で待つ。"],
+ "牵引台已升起，红冲刺上台，橙守左印。": ["Red dashes up. Orange holds the left seal.", "赤は上に突進。橙は左の印へ。"],
+ "橙向右摆，上岸后松绳，双方守住同色印。": ["Swing right and release. Hold your matching seals.", "右へ振って離し、それぞれの色の印へ。"],
+ "双印同步": ["Sync", "同時"],
+ "翻转对位": ["Invert", "反転"],
+ "隐身开墙": ["Phase", "壁抜け"],
+ "高低接应": ["Two heights", "高低"],
+ "穿墙倒挂": ["Wall flip", "壁と天井"],
+ "描边铺路": ["Trace", "描く"],
+ "借力弹跳": ["Boost", "反動"],
+ "系线渡桥": ["Tether", "糸の橋"],
+ "上下呼应": ["Above", "上下"],
+ "穿墙描边": ["Phase & ink", "壁と線"],
+ "牵引冲刺": ["Dash", "突進"],
+ "单环摆荡": ["Swing", "振り子"],
+ "暗记架桥": ["Unlock", "解除"],
+ "倒挂摆荡": ["High swing", "空中"],
+ "穿墙借力": ["Launch", "上昇"],
+ "镜面对齐": ["Mirror", "鏡"],
+ "定形线桥": ["Anchor", "固定"],
+ "双环换锚": ["Transfer", "輪渡り"],
+ "借力上楼": ["Lift off", "踏み台"],
+ "系线成桥": ["Thread bridge", "糸の橋"],
+ "天井": ["Skylight", "天窓"],
+ "雾中描边": ["Fog lines", "霧の線"],
+ "引线": ["Pull", "引く"],
+ "摆渡": ["Ferry", "渡し"],
+ "隔岸解扣": ["Far lock", "対岸の鍵"],
+ "弧顶": ["High arc", "弧"],
+ "穿云": ["Clouds", "雲の上"],
+ "对折描影": ["Reflection", "鏡"],
+ "留线": ["Stay", "残る糸"],
+ "双环收卷": ["Two rings", "二つの輪"],
+ "黄在台下接住红，红借力登台。黄回到左印。": ["Bounce Red up with Yellow, then return Yellow to the left seal.", "黄が赤を上に弾き、左の印へ戻る。"],
+ "橙站在岸边系线，白沿线过岸踩印。": ["Orange ties the line. White crosses to the seal.", "橙が糸を結び、白が渡る。"],
+ "黄借阶登上高台，蓝翻身贴住顶印。": ["Yellow climbs. Blue flips onto the ceiling seal.", "黄が登り、青が天井の印へ。"],
+ "紫穿墙触发暗记，白描出高台后站稳。": ["Violet finds the hidden seal. White inks the platform.", "紫が印を開き、白が台を描く。"],
+ "橙在左印系住绳结，红冲刺后踏上右台。": ["Orange pulls from the left seal. Red dashes right.", "橙が左から引き、赤が右に突進。"],
+ "黄守左印，橙从崖边系住高环后起跳，摆过缺口。": ["Yellow holds left. Orange hooks the ring and swings over.", "黄は左、橙は輪を使って渡る。"],
+ "紫穿墙开启暗记，橙在断口系线，紫过桥。": ["Violet opens the lock. Orange makes a bridge for Violet.", "紫が鍵を開き、橙が橋を作る。"],
+ "蓝倒挂点亮顶印，橙在蓝就位后系环起跳摆过断口。": ["Blue holds the ceiling seal. Orange hooks and swings.", "青が天井へ。橙が輪で渡る。"],
+ "紫先开暗记，再借黄弹上右台。黄守下印。": ["Violet opens the lock and bounces up. Yellow holds below.", "紫が鍵を開き黄を踏んで跳ぶ。"],
+ "白沿阶描出高台，蓝翻身与白上下对齐。": ["White draws a ledge. Blue flips to line up with White.", "白が台を描き、青と上下に並ぶ。"],
+ "橙站左印系线，白靠近描边固定线桥，再过岸。": ["Orange ties the line. White inks it in place and crosses.", "橙が糸を結び、白が固定して渡る。"],
+ "红冲刺守左印。橙起跳系环，空中按跳跃换到第二环。": ["Red dashes left. Orange jumps mid-swing to change rings.", "赤は左。橙は空中で跳んで輪を移る。"],
+ "余迹": ["Dash trail", "残像"],
+ "红冲刺留下两秒可站立的纸带。": ["Red leaves a solid trail for two seconds after dashing.", "赤の突進の跡に2秒間乗れる。"],
+ "浮墨": ["Ink steps", "浮き墨"],
+ "紫隐没时为同行者留下短暂的桥面。": ["Violet leaves a short-lived bridge while phased.", "紫が消えると短い間だけ橋が残る。"],
+ "长线": ["Long line", "残る糸"],
+ "橙松手后，绳桥继续保持四秒。": ["Orange’s bridge stays for four seconds after release.", "橙が糸を離しても橋が4秒残る。"],
+ "反折": ["Reverse", "反転"],
+ "蓝每次离开地面后，可在空中再翻转一次。": ["Blue can flip once more in midair.", "青が空中でもう一度反転できる。"],
+ "弹墨": ["Spring ink", "弾む墨"],
+ "在白描出的桥上起跳，获得额外弹力。": ["Jump higher from a bridge drawn by White.", "白の描いた橋から高く跳べる。"],
+ "震纸": ["Shockwave", "紙の波"],
+ "黄落地反弹时，让身旁站稳的同伴一同跃起。": ["Yellow’s bounce lifts nearby grounded companions.", "黄が弾むと近くの仲間も跳ぶ。"]
 }

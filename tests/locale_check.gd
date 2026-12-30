@@ -18,6 +18,10 @@ func snap(id: String, ticks := 18) -> void:
 		root.get_texture().get_image().save_png("res://.shots/lang-"+id+".png")
 
 func run() -> void:
+	for sample in [["zh_CN",0],["zh-Hant-TW",0],["ja_JP",2],["ja",2],["en-US",1],["de_DE",1]]:
+		var profile:=ConfigFile.new()
+		check(Ui.Lang.initial(profile,sample[0])==sample[1],"first locale "+sample[0])
+		check(Ui.Lang.initial(profile,"zh_CN")==sample[1],"saved locale wins")
 	var path := "user://.locale_%d.cfg"%OS.get_process_id()
 	game = load("res://scenes/Main.tscn").instantiate()
 	game.save_path = path
@@ -25,6 +29,9 @@ func run() -> void:
 	var ui = game.overlay
 	ui.pause_on_blur = false
 	ui.opening.finish()
+	var first:=ConfigFile.new()
+	check(first.load(path+".preferences")==OK and first.get_value("access","language")==Ui.Lang.language,"first launch writes global language")
+	Ui.use_language(0)
 	for i in [1,2,0]:
 		if i==2:
 			ui.trigger("language",-1) # Left half of a button still cycles forward.
@@ -58,7 +65,8 @@ func run() -> void:
 		if i==1:
 			ui.guide.pick(6)
 			ui.trigger("gallery")
-			check(ui.screen=="book","locked finale")
+			check(ui.screen=="gallery" and ui.gallery.current_act==6,"free finale preview")
+			ui.back()
 			ui.trigger("apply_1")
 			check(ui.collection.choices[1]==-1,"locked palette")
 			game.settings.cfg.set_value("story","complete",true)
@@ -75,6 +83,8 @@ func run() -> void:
 		check(ui.gallery.time==clock,"gallery motion stopped")
 		ui.navigate(KEY_P)
 		check(ui.gallery.clean and not game.running,"gallery hides interface")
+		ui.back()
+		check(ui.screen=="gallery" and not ui.gallery.clean,"restore hidden controls first")
 		ui.back()
 		check(ui.screen=="book" and ui.guide.tab==3,"return to scene collection")
 		ui.guide.pick(1)

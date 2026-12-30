@@ -7,9 +7,11 @@ var finger := NONE
 var origin := Vector2.ZERO
 var vector := Vector2.ZERO
 var age := 0.0
+var pressed_at := 0
 var visible := false
 var selected := -1
-var time := preload("res://scripts/core/game_time.gd").new()
+const GameTime = preload("res://scripts/core/game_time.gd")
+var time := GameTime.new()
 var arrival := -1
 var port := -1
 var directions := {}
@@ -31,6 +33,7 @@ func begin(ui, key: String, action: String, id := NONE, point := Vector2.ZERO, d
 	port = device
 	arrival = ui.game.arrival
 	age = 0
+	pressed_at = Time.get_ticks_usec()
 	vector = Vector2.ZERO
 	sticks.fill(Vector2.ZERO)
 	active_stick = -1
@@ -63,7 +66,7 @@ func tick(ui, dt: float) -> void:
 		if not current or current.dying:
 			aim(ui,vector)
 	if not visible:
-		age += dt
+		age = maxf(age+GameTime.realtime(dt),(Time.get_ticks_usec()-pressed_at)*0.000001)
 		if age < ui.game.settings.option("wheel_delay"):
 			return
 		visible = true
@@ -78,11 +81,11 @@ func aim(ui, delta: Vector2) -> void:
 	vector = delta
 	if not visible:
 		return
-	var best := 0.58 if ui.game.players.size()==6 else 0.0
+	var best := 0.82
 	var choice := -1
 	if delta.length() > (0.23 if selected>=0 else 0.34):
 		for p in ui.game.players:
-			if p.dying:
+			if p.dying or p==ui.game.helpers.partner:
 				continue
 			var score := delta.normalized().dot(Vector2.UP.rotated(p.index*TAU/6))
 			# A small angular margin prevents chatter between adjacent folds.
@@ -113,19 +116,25 @@ func handle(ui, e: InputEvent) -> bool:
 		var id: int = e.index if touch else -1
 		var pos: Vector2 = ui.to_local(e.position)
 		if not e.pressed and id==finger:
-			finish(ui,e.canceled or (not visible and pos.distance_to(origin)>50))
+			# On touchscreens the last motion can be coalesced into the release.
+			var centered := visible and pos.distance_to(ui.bounds.get_center())<=53*scale_for(ui)
+			if visible and not centered and not e.canceled and pos.distance_to(origin)>2:
+				var hub: Vector2 = ui.bounds.get_center()
+				var absolute := using_drag or pos.distance_to(hub)<minf(ui.bounds.size.y*0.36,280)
+				aim(ui,(pos-hub)/(230.0*scale_for(ui)) if absolute else (pos-origin)/maxf(42,ui.bounds.size.y*0.085))
+			finish(ui,e.canceled or centered or (not visible and pos.distance_to(origin)>50))
 			return true
 		if e.pressed and source.is_empty():
-			var action: String = ui.over(pos)
+			var target_action: String = ui.over(pos)
 			if touch:
 				ui.detected = true
-			if not action and (touch or ui.touch()) and ui.deck.positions.has("team"):
-				action = ui.deck.hit(pos,game.players.size())
-				if action.begins_with("slot"):
-					action = "slot"+str(game.roster.slots[int(action.right(1))])
-			if action.begins_with("slot"):
+			if not target_action and (touch or ui.touch()) and ui.deck.positions.has("team"):
+				target_action = ui.deck.hit(pos,game.players.size())
+				if target_action.begins_with("slot"):
+					target_action = "slot"+str(game.roster.slots[int(target_action.right(1))])
+			if target_action.begins_with("slot"):
 				ui.pad = false
-				begin(ui,"pointer",action,id,pos)
+				begin(ui,"pointer",target_action,id,pos)
 				return true
 		return false
 	if e is InputEventMouseMotion or e is InputEventScreenDrag:
@@ -155,6 +164,8 @@ func handle(ui, e: InputEvent) -> bool:
 		return false
 	var pad := e is InputEventJoypadButton
 	var key: int = ui.controller.MENU.get(e.button_index,0) if pad else (e.keycode if e.keycode else e.physical_keycode)
+	if visible and pad and port>=0 and port!=e.device:
+		return e.pressed
 	if visible and not pad:
 		var movement := game.settings.mapped_key(e.physical_keycode if e.physical_keycode else key)
 		if movement=="left": key = KEY_LEFT
@@ -257,10 +268,20 @@ func draw(ui) -> void:
 	var hub: Vector2 = ui.bounds.get_center()
 	var fit := scale_for(ui)
 	var now := Time.get_ticks_msec()
-	var progress := 1.0 if SettingsManager.reduced_motion else smoothstep(0,194,now-opened_at)
+	var progress := 1.0 if SettingsManager.reduced_motion else lerpf(0.65,1.0,smoothstep(0,100,now-opened_at))
 	var lift := 1.0 if SettingsManager.reduced_motion else smoothstep(0,132,now-picked_at)
-	ui.draw_rect(ui.bounds,Color(DARK,0.44+progress*0.12))
+	# Keep the street at its normal exposure around the selector.
+	ui.draw_circle(hub,fit*(236+23*progress),Color(DARK,0.58*progress),true,-1,true)
 	ui.draw_set_transform(hub,0,Vector2.ONE*fit)
+	for i in 6:
+		var angle := i*TAU/6-PI*0.5
+		var arc := 0.45*progress
+		var ink: Color = INKS[i] if game.roster.member(i) else Color(CREAM,0.14)
+		ui.draw_arc(Vector2.ZERO,260,angle-arc,angle+arc,20,ink,5 if i==selected else 1.6,true)
+		if i==selected:
+			var ray := Vector2.from_angle(angle)
+			var wing := ray.orthogonal()*10
+			ui.draw_colored_polygon([ray*267+wing,ray*267-wing,ray*253],CREAM)
 	var hex := PackedVector2Array()
 	for id in 6:
 		hex.append(Vector2.RIGHT.rotated(id*TAU/6)*116)

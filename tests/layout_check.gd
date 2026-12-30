@@ -59,12 +59,33 @@ func run() -> void:
 		check(ui.screen=="play" and not paused,"return from "+action)
 	ui.open("pause")
 	ui.trigger("settings")
+	ui.navigate(KEY_UP)
+	check(ui.actions()[ui.focus]=="credits","credits accessible by keyboard")
+	ui.navigate(KEY_ENTER)
+	await snap("credits",60)
+	check(ui.screen=="credits" and paused,"credits keep journey paused")
+	ui.back()
+	check(ui.screen=="settings" and ui.actions()[ui.focus]=="credits","credits restore settings focus")
+	ui.navigate(KEY_DOWN)
+	var original: Rect2 = ui.bounds
+	game.settings.change("ui_margin",0.08)
+	ui.adjust()
+	check(original.encloses(ui.bounds) and ui.bounds.size.y<original.size.y,"margin insets safe area")
+	check(ui.prefs.grab(ui,"ui_margin",4,Vector2(ui.prefs.TRACK_X,176)),"drag margin")
+	var stable: Rect2 = ui.bounds
+	ui.adjust()
+	check(ui.bounds==stable,"no slider drift")
+	ui.prefs.release(ui,true)
+	check(is_equal_approx(game.settings.option("ui_margin"),0.08),"cancel margin edit")
 	for size in [0.8,1.05]:
 		game.settings.cfg.set_value("access","ui_scale",size)
 		await snap("settings"+str(size))
 		if DisplayServer.get_name()!="headless":
 			for r: Rect2 in ui.widgets.values():
 				check(ui.bounds.encloses(Rect2(ui.to_global(r.position),r.size*ui.scale)),"safe "+str(r))
+	game.settings.change("ui_margin",0.0)
+	ui.adjust()
+	check(ui.bounds==original,"zero restores safe area")
 	ui.back()
 	ui.back()
 	for size in [Vector2(1280,720),Vector2(1600,720),Vector2(1024,768)]:

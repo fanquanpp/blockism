@@ -1,29 +1,38 @@
 extends SceneTree
-# Run with godot --headless --script tools/bake_icon.gd. Only the launcher
-# layers use the Android mask inset. The desktop icon uses the full drawing.
-const ROOT := "res://assets/brand/"
+## Keep the launcher artwork separate from the Android mask and monochrome layer.
 func _initialize() -> void:
-	var svg := FileAccess.get_file_as_string(ROOT+"blockism.svg")
-	var header := svg.get_slice("<!-- sky -->",0)
-	var background := svg.get_slice("<!-- sky -->",1).get_slice("<!-- runner -->",0)
-	var runner := svg.get_slice("<!-- runner -->",1).get_slice("<!-- end -->",0)
-	var inset := '<g transform="translate(102.4 102.4) scale(0.60)">'
-	var mono := '<g transform="translate(0 39) rotate(-22 256 256)"><path fill="white" fill-rule="evenodd" d="M156 69H383V302H156Z M187 98V212H225V98Z M36 326H476L426 364H80Z M62 177H135V204H88Z M31 229H135V249H50Z"/></g>'
-	var jobs := {
-		"res://icon.png":[svg,256],
-		ROOT+"icon_192.png":[svg,192],
-		ROOT+"icon_bg_432.png":[header+background+"</svg>",432],
-		ROOT+"icon_fg_432.png":[header+inset+runner+"</g></svg>",432],
-		ROOT+"icon_mono_432.png":[header+inset+mono+"</g></svg>",432]
-	}
-	for file in jobs:
+	var paper := Image.load_from_file(ProjectSettings.globalize_path("res://assets/ink/rag_stock.png"))
+	if paper==null or paper.is_empty():
+		quit(1)
+		return
+	for output in ["res://icon.png","res://assets/brand/icon_192.png","res://assets/brand/icon_bg_432.png","res://assets/brand/icon_fg_432.png","res://assets/brand/icon_mono_432.png"]:
+		var source := "res://art_source/brand_layers/"+String(output).get_file()
 		var image := Image.new()
-		var size: int = jobs[file][1]
-		if image.load_svg_from_string(jobs[file][0],3.0)!=OK:
+		if image.load(ProjectSettings.globalize_path(source))!=OK:
+			push_error(source)
 			quit(1)
 			return
+		var size := 256 if output=="res://icon.png" else (192 if "192" in output else 432)
 		image.resize(size,size,Image.INTERPOLATE_LANCZOS)
-		if image.save_png(file)!=OK:
+		if not "mono" in output:
+			emboss(image,paper,size)
+		if image.save_png(output)!=OK:
 			quit(1)
 			return
 	quit()
+
+# Apply the same paper relief at each export size without moving adaptive masks.
+func emboss(image: Image, paper: Image, size: int) -> void:
+	image.convert(Image.FORMAT_RGBA8)
+	var grain := paper.duplicate() as Image
+	grain.resize(size,size,Image.INTERPOLATE_LANCZOS)
+	for y in size:
+		for x in size:
+			var c := image.get_pixel(x,y)
+			if c.a==0: continue
+			var d := (x*0.63+y)/size-0.81
+			var crease := signf(d)*maxf(0,1-absf(d)*34)
+			var relief := (grain.get_pixel(x,y).r-0.6)*0.76+crease*0.22
+			if d<0: relief += 0.024
+			var edge := Color(1,0.95,0.79,c.a) if relief>0 else Color(0.04,0.02,0.05,c.a)
+			image.set_pixel(x,y,c.lerp(edge,minf(absf(relief),0.46)))

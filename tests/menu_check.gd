@@ -83,6 +83,11 @@ func suite() -> void:
 	for y in range(490,618,2):
 		motion(Vector2(175,y))
 		check(ui.focus>=3,"cursor between rows "+str(y))
+	# The utility buttons share a horizontal row. Visit the actual fifth
+	# and sixth targets before leaving the sheet through its right gutter.
+	for index in [4,5]:
+		motion(ui.widgets[ui.actions()[index]].get_center())
+		check(ui.focus==index,"utility target "+str(index))
 	motion(Vector2(688,619))
 	check(ui.focus==5,"gutter keeps selection")
 	key(KEY_UP)
@@ -260,8 +265,18 @@ func suite() -> void:
 	key(KEY_P)
 	game.settings.cfg.erase_section("bindings")
 	key(KEY_ESCAPE)
+	ui.trigger("quick")
+	await shot("quick")
+	ui.back()
+	ui.aim(0)
 	var settings_row: int = ui.actions().find("settings")
-	for i in settings_row: key(KEY_DOWN)
+	for i in ui.actions().size():
+		if ui.focus==settings_row: break
+		key(KEY_DOWN)
+	check(ui.focus==settings_row,"pause grid reaches settings")
+	key(KEY_RIGHT)
+	check(ui.actions()[ui.focus]=="title","pause grid bottom row")
+	key(KEY_LEFT)
 	await shot("pause")
 	key(KEY_ENTER)
 	check(ui.screen=="settings","settings from pause")

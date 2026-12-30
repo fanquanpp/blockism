@@ -18,10 +18,15 @@ var reference_x := 0.0
 var tram: Node2D
 var depth_rise := 0.0
 const SCROLL := [2.6,7.0,13.0,21.0,32.0]
-var mobile := OS.has_feature("mobile")
 var decor: Node2D
+const DECOR_HZ := [15.0,20.0,30.0]
 var decor_age := 0.0
+var visual_time := 0.0
+var parallax := Vector2.INF
+var last_size := Vector2.ZERO
 var decor_key := Vector4.INF
+var decor_origin := Vector2.ZERO
+var breeze: Node2D
 var high := false
 var quiet := false
 var quality := 1
@@ -37,6 +42,9 @@ const PAPER := Ink.PAPER
 const DARK := Ink.NIGHT
 
 func refresh() -> void:
+	# Camera positions already come from the rendered frame.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	parallax = Vector2.INF
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	build_sky(game.wells.scenery(),game.section.position.x)
 
@@ -81,12 +89,19 @@ func build_sky(record: int, origin: float) -> void:
 		(shade.material as ShaderMaterial).shader = preload("res://shaders/cut_shadow.gdshader")
 		add_child(shade)
 	move_child(shade,-1)
-	if mobile and game:
+	if game:
 		if not decor:
+			breeze = Node2D.new()
+			breeze.show_behind_parent = true
+			breeze.draw.connect(draw_breeze)
+			add_child(breeze)
 			decor = Node2D.new()
 			decor.show_behind_parent = true
-			decor.draw.connect(draw_decor.bind(decor))
+			decor.draw.connect(draw_decor)
+			# Keep dark machinery a step behind the load-bearing edges.
+			decor.self_modulate = Color(0.83,0.83,0.86)
 			add_child(decor)
+		move_child(breeze,-1)
 		move_child(decor,-1)
 		decor_key = Vector4.INF
 	(shade.material as ShaderMaterial).set_shader_parameter("tint",Color("060912").lerp(accent,0.035))
@@ -113,29 +128,32 @@ func _process(dt: float) -> void:
 	else:
 		bloom = 0
 	var shift := Vector2.ZERO if quiet else Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
+	# Stabilize each axis separately. One world unit moves the nearest plane 32 px.
+	if quiet or not parallax.is_finite() or extent!=last_size:
+		parallax = shift
+		last_size = extent
+	else:
+		var epsilon := 0.12*720.0/(32.0*maxf(extent.y,1.0))
+		if absf(shift.x-parallax.x)>epsilon: parallax.x=shift.x
+		if absf(shift.y-parallax.y)>epsilon: parallax.y=shift.y
+	if not quiet: visual_time+=minf(dt,0.05)
 	# A narrow overlap at a mist edge must not flash the entire skyline.
 	veil_alpha = move_toward(veil_alpha,1.0 if game.devices.veiled else 0.0,1.0 if quiet else dt/float(Mechanisms.EnvironmentRules.RULES.data.veil.fade))
-	move_sky(shift.x,shift.y,game.city_time,veil_alpha>=1.0)
+	move_sky(parallax.x,parallax.y,visual_time,veil_alpha>=1.0)
 	tram.modulate.a = 1.0-veil_alpha
 	scale_px = extent.y / game.camera.size
 	offset = extent/2 - Vector2(game.camera.position.x,-game.camera.position.y) * scale_px
 	if decor:
-		decor.visible = quality>0 and not high and veil_alpha<1.0
-		decor_age += dt
-		var key := Vector4(game.camera.position.x,depth_rise,extent.x,extent.y)
-		if decor.visible and (decor_key!=key or (not quiet and decor_age>=0.05)):
-			decor_age = 0
-			decor_key = key
-			decor.queue_redraw()
+		update_decor(dt)
 	speed_ink.update(self,game.players)
 	queue_redraw()
 
 func move_sky(shift: float, rise: float, time: float, veiled: bool) -> void:
 	var z := maxf(extent.x / 1980.0, extent.y / 720.0)
 	sky.scale = Vector2(z,extent.y / 720.0)
-	sky.position = Vector2((extent.x - 1280*z)/2,0)
+	var left := (extent.x - 1280*z)/2
 	var solar := Vector2(-56.0*tanh(shift/128.0),rise*0.9)
-	sky.position += solar*sky.scale
+	sky.position = Vector2(left,0)+solar*sky.scale
 	# Compress vertical travel high in a shaft so the skyline stays visible.
 	depth_rise = 9.0*tanh(rise/12.0)
 	layers[3].visible = quality>0
@@ -156,21 +174,57 @@ func move_sky(shift: float, rise: float, time: float, veiled: bool) -> void:
 func screen(p: Vector3) -> Vector2:
 	return offset + Vector2(p.x,-p.y) * scale_px
 
-# Cache only the distant illustrations. Camera motion invalidates the cache
-# immediately. Actor cues, controls and foreground mechanisms redraw every frame.
-func draw_decor(canvas: Node2D) -> void:
+# panorama() places the press at (-40*x, 40*rise) in 720-high print units.
+# Reuse its commands between samples, translating by the exact camera delta.
+func update_decor(dt: float) -> void:
+	decor.visible = quality>0 and not high and veil_alpha<1.0
+	breeze.visible = not quiet and not high and veil_alpha<1.0
+	if not decor.visible and not breeze.visible:
+		decor_key = Vector4.INF
+		return
+	decor_age += dt
+	var key := Vector4(extent.x,extent.y,quality if not quiet else -quality-1,game.section.circuits.size())
+	var origin := Vector2(-reference_x-parallax.x,depth_rise)
+	var period: float = 1.0/DECOR_HZ[quality]
+	decor.modulate.a = 1.0-veil_alpha
+	breeze.modulate.a = 1.0-veil_alpha
+	var delta := (origin-decor_origin)*40.0
+	var invalid := decor_key!=key or absf(delta.x)>180 or absf(delta.y)>180
+	if invalid or (not quiet and decor_age+0.000001>=period):
+		decor_key = key
+		decor_origin = origin
+		decor_age = 0.0 if invalid else fposmod(maxf(0.0,decor_age-period),period)
+		decor.position = Vector2.ZERO
+		if decor.visible: decor.queue_redraw()
+		if breeze.visible: breeze.queue_redraw()
+	else:
+		decor.position = delta*(extent.y/720.0)
+
+func draw_decor() -> void:
 	if game.running and game.section:
-		if not quiet and veil_alpha<1.0:
-			var shift := Vector2(game.camera.position.x-reference_x,game.camera.position.y-1.96)
-			Stock.wind(canvas,extent,sun_at,shift,game.city_time,accent,quality)
-		Machines.panorama(canvas,current_act,reference_x if quiet else game.camera.position.x,0.0 if quiet else game.city_time,extent,game.section.circuits.size(),depth_rise*40)
+		var started := Time.get_ticks_usec() if game.samples else 0
+		Machines.panorama(decor,current_act,-decor_origin.x,0.0 if quiet else visual_time,extent,game.section.circuits.size(),decor_origin.y*40)
+		if game.samples: game.samples.decor.append(Time.get_ticks_usec()-started)
+
+func draw_breeze() -> void:
+	if quiet or not game.running: return
+	if quality>0:
+		Stock.wind(breeze,extent,sun_at,parallax,visual_time,accent,quality)
+	for i in int([9,28,41][quality]):
+		var a := i * 53.16
+		var u := fposmod(a + visual_time*0.005 - (reference_x+parallax.x)*0.011,1)
+		var v := fposmod(a*7.53 - visual_time*0.013,1)
+		var q := Vector2(u*extent.x,v*extent.y)
+		var drift := 1.1+0.55*sin(a+visual_time*0.78)
+		q.x += 6*sin(a+visual_time*0.36)
+		breeze.draw_colored_polygon(PackedVector2Array([q+Vector2(-drift,0),q+Vector2(0,-1.7),q+Vector2(drift,0),q+Vector2(0,1.7)]),Color(PAPER,0.20+0.14*sin(a+visual_time)))
 
 func _draw() -> void:
 	if not game or not game.running or not game.section:
 		return
+	var started := Time.get_ticks_usec() if game.samples else 0
 	var near := game.nearby()
 	if not high and quality>0:
-		if not decor: draw_decor(self)
 		if veil_alpha<1.0:
 			for id in near:
 				if id<34:
@@ -188,15 +242,6 @@ func _draw() -> void:
 		Machines.blossom(self,base,scale_px,0.0 if quiet else game.city_time,notes,smoothstep(0,1,bloom))
 	if high or veil_alpha>0:
 		draw_rect(Rect2(Vector2.ZERO,extent),Color(DARK,lerpf(0.56 if high else 0.0,0.82,smoothstep(0,1,veil_alpha))))
-	if not quiet:
-		for i in int([9,28,41][quality]):
-			var a := i * 53.16
-			var u := fposmod(a + game.city_time*0.005 - game.camera.position.x*0.011,1)
-			var v := fposmod(a*7.53 - game.city_time*0.013,1)
-			var q := Vector2(u*extent.x,v*extent.y)
-			var drift := 1.1+0.55*sin(a+game.city_time*0.78)
-			q.x += 6*sin(a+game.city_time*0.36)
-			draw_colored_polygon(PackedVector2Array([q+Vector2(-drift,0),q+Vector2(0,-1.7),q+Vector2(drift,0),q+Vector2(0,1.7)]),Color(PAPER,0.20+0.14*sin(a+game.city_time)))
 	# Keep the crossed arch in place while the opposite direction becomes available.
 	if game.crossed_seam and not quiet and game.clock<0.48:
 		var x := game.section.length-0.95 if game.returning else 1.45
@@ -206,12 +251,12 @@ func _draw() -> void:
 	if game.previous_strip()>=0:
 		var back := screen(game.section.position-Vector3.RIGHT*0.95)
 		if back.x>-scale_px and back.x<extent.x+scale_px:
-			Inlays.arch(self,back,scale_px,0 if quiet else game.city_time,accent.lerp(PAPER,0.42),true,false,true,0)
-	var goal := game.chapter.active or game.index==33 or (game.expedition.active and game.expedition.cursor==7)
+			Inlays.arch(self,back,scale_px,0.0 if quiet else game.city_time,accent.lerp(PAPER,0.42),true,false,true,0)
+	var goal := game.expedition.album.active or game.chapter.active or game.index==33 or (game.expedition.active and game.expedition.cursor==game.expedition.route.size()-1)
 	var end := screen(game.section.position+Vector3(game.section.length+(-0.75 if goal else 1.45),0,0))
 	if not game.wells.inside and end.x<extent.x+scale_px*2 and end.x> -scale_px*2:
-		var ready := game.section.opened("A") if game.chapter.active or game.index==33 else true
-		Inlays.arch(self,end,scale_px,0 if quiet else game.city_time,Ink.GOLD if goal else accent,ready,goal,false,bloom*0.2)
+		var gate_open := game.section.opened("A") if game.chapter.active or game.index==33 else true
+		Inlays.arch(self,end,scale_px,0.0 if quiet else game.city_time,Ink.GOLD if goal else accent,gate_open,goal,false,bloom*0.2)
 	if game.wells.inside:
 		near = [game.index]
 		game.well_art.shaft(self)
@@ -234,7 +279,7 @@ func _draw() -> void:
 					for side in 2:
 						var base := at+Vector2(item.width/2+side*item.travel.x,-side*item.travel.y)*scale_px
 						if base.x> -100 and base.x<extent.x+100:
-							Inlays.arch(self,base,scale_px,0 if quiet else game.city_time,item.dye(Ink.MINT if side else Ink.GOLD),open,false,side==1,burst,item)
+							Inlays.arch(self,base,scale_px,0.0 if quiet else game.city_time,item.dye(Ink.MINT if side else Ink.GOLD),open,false,side==1,burst,item)
 					continue
 				var pad := 100.0 + (absf(item.travel.x)*scale_px if item.kind=="eye" else 0.0)
 				if at.x > extent.x+pad or at.x+item.width*scale_px < -pad:
@@ -309,7 +354,7 @@ func _draw() -> void:
 		var half := p.def.size * scale_px * 0.005
 		if not p.is_active and (pos.x < 0 or pos.x > extent.x):
 			var left := pos.x < 0
-			var at := Vector2(32 if left else extent.x-32,clampf(pos.y,194,extent.y-238))
+			var at := Vector2(32.0 if left else extent.x-32,clampf(pos.y,194,extent.y-238))
 			if game.overlay.touch() and left==bool(game.settings.option("lefty")):
 				at.x += 154 if left else -154
 			at.y = 206 + sides[int(left)]*minf(68,(extent.y-360)/4)
@@ -334,6 +379,7 @@ func _draw() -> void:
 				draw_polyline(PackedVector2Array([dot+Vector2(-7,-h),dot+Vector2(0,h*0.3),dot+Vector2(7,-h)]),Ink.MUTED,2,true)
 				continue
 			draw_colored_polygon(PackedVector2Array([dot + Vector2(-8,-h),dot+Vector2(8,-h),dot+Vector2(0,h*0.3)]),PAPER)
+	if game.samples: game.samples.world.append(Time.get_ticks_usec()-started)
 
 func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 	var w := item.width * scale_px
@@ -423,7 +469,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 							Regions.cut(self,a,a+Vector2(6,3),a+Vector2(2,7),Color(PAPER,1-f))
 				if item.kind == "timed":
 					var fraction := clampf(1-item.progress/Mechanisms.EnvironmentRules.duty(game),0,1)
-					draw_rect(Rect2(at,Vector2(w*fraction,4)),Ink.GOLD if fraction>0.2 else PrintArt.RED)
+					preload("res://scripts/ui/fold_meter.gd").draw(self,at+Vector2(0,2),w,fraction,Ink.GOLD if fraction>0.2 else PrintArt.RED,PAPER,0.55)
 			else:
 				Ink.dash(self,at,at+Vector2(w,0),Color(c if item.role()>=0 else PAPER,0.8))
 				if item.kind=="timed":
