@@ -1,6 +1,6 @@
 # 方块主义 · 存在与连接
 
-[首页 / Home](README.md) · [English](README.en.md) · 版本 **0.99.25** · Godot 4.8 · Windows x64 / Android ARM64
+[首页 / Home](README.md) · [English](README.en.md) · 版本 **0.99.28** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[在 GodotHub 查看《方块主义》](https://godothub.com/zh/1535934/blockism)**
 
@@ -22,7 +22,11 @@
 
 ![印刷厂屋顶](docs/images/roof.jpg)
 
-## 0.99.25 · 纸上留声
+## 0.99.28 · 纸境回弹
+
+[查看平台战斗、键鼠切换与旁白更新说明](docs/0.99.28发布验收.md)。
+
+## 纸上留声
 
 打开「纸城档案」，在美术馆的四组作品间切换。悬浮纸城、角色立绘、故事版画和双人剪影各自记住上次看的那一页。全屏时可滑动翻页，用返回键退出。
 

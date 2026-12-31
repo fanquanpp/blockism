@@ -34,38 +34,34 @@ static func world(g: Node2D, n: int, leaf: int) -> void:
 	var a := act(n)
 	var ink := Color(TINT[a])
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1037 + leaf * 277
+	rng.seed = 1037 + leaf * 277 + n * 391
 	var p := Vector2(800 - a % 3 * 145, 284)
 	var sky := DARK.lerp(ink, 0.055)
 	g.draw_rect(Rect2(-480,-150,2240,1010), sky)
-	for i in range(-8,29):
-		band(g, Vector2(i * 64, -120), Vector2(i * 64, 812), 1, Color(PAPER, 0.024))
-	for i in range(-3,12):
-		band(g, Vector2(-480,128+i*64), Vector2(1760,128+i*64), 1, Color(PAPER, 0.024))
+	preload("res://scripts/art/street_sky.gd").expose(g,n,ink)
 	for i in 5:
 		var q := Vector2(rng.randi_range(0, 1050), rng.randi_range(180, 410))
 		var size := rng.randi_range(1,6)
 		# Paper flecks preserve the seed without drawing stray streaks across the sky.
 		face(g,[q.x-size,q.y,q.x,q.y-size*0.58,q.x+size,q.y+size*0.52],Color(PAPER,0.19))
-	for i in 14:
+	for i in (0 if n==0 else 3+n%9):
 		var pos := Vector2(rng.randf_range(50, 1210), rng.randf_range(166, 498))
 		pos.y += sin(leaf + i) * 6
 		g.draw_set_transform(pos, PI / 4)
 		g.draw_rect(Rect2(-2, -2, 4, 4), Color(PAPER, 0.65))
 	g.draw_set_transform(Vector2.ZERO)
-	Horizon.distant(g,rng,ink,sky,a,leaf,p)
-	# Preserve the skyline seed after drawing the original stars and rays.
-	g.set_meta("skyline_state",rng.state)
+	Horizon.distant(g,rng,ink,sky,a,n,p)
 
+const Districts = preload("res://scripts/art/districts.gd")
 const PLANES := ["FarTowers","Silhouette","Bridge","PrintHalls","FoldedRoofs"]
 const PERIODS := [1824.0,1584.0,1572.0,1968.0,2310.0]
 
 # Two recently used variants per plane. Keep only CPU geometry, never scene nodes.
 static var _planes: Array[Dictionary] = [{}, {}, {}, {}, {}]
 
-static func scenery(g: Node2D, layer: int, act_id: int) -> void:
-	var state: int = g.get_parent().get_meta("skyline_state",1037) if layer==1 else 0
-	var key := [act_id,state]
+static func scenery(g: Node2D, layer: int, act_id: int, record := 0, well := false) -> void:
+	var site: int = Districts.SHAFT if well else Districts.STREETS[record]
+	var key := Vector3i(act_id,record,int(well)) if layer in [1,2,4] else Vector3i(act_id,site,0)
 	var cache := _planes[layer]
 	if cache.has(key):
 		var saved = cache[key]
@@ -77,21 +73,28 @@ static func scenery(g: Node2D, layer: int, act_id: int) -> void:
 	var sky := DARK.lerp(ink,0.055)
 	var mesh := preload("res://scripts/art/skyline_mesh.gd").new()
 	match layer:
-		0: Horizon.distant_city(mesh,ink,sky,act_id)
+		0:
+			if act_id==2:
+				var rng := RandomNumberGenerator.new()
+				rng.seed = 1037
+				Horizon.inverted(mesh,rng,ink,sky,int(PERIODS[layer]))
+			Horizon.distant_city(mesh,ink,sky,act_id+site*7)
 		1:
-			var rng := RandomNumberGenerator.new()
-			rng.state = state
-			if act_id==2: Horizon.inverted(mesh,rng,ink,sky)
-			if act_id in [3,5,6]: Horizon.folded(mesh,rng,ink,sky,act_id)
-			else: Horizon.skyline(mesh,rng,ink,sky,act_id)
+			Districts.new().street(mesh,ink,sky,record,well)
 		2:
-			if act_id==4: Horizon.crossing(mesh,ink,sky,act_id)
-			else: Horizon.viaduct(mesh,ink,sky)
-		3: Horizon.works(mesh,ink,sky,act_id)
+			if site==Districts.BRIDGE: Horizon.crossing(mesh,ink,sky,record)
+			else: preload("res://scripts/art/street_spans.gd").draw(mesh,site,int(Main.Chapters.data[record].rank),ink,sky)
+		3:
+			if site in [Districts.CANAL,Districts.PORT]:
+				Districts.wharf(mesh,ink,site==Districts.PORT)
+			elif site in [Districts.GROVE,Districts.FOLIO,Districts.SHAFT]:
+				Districts.cut_banks(mesh,ink,site)
+			else:
+				Horizon.works(mesh,ink,sky,act_id+site*7)
 		4:
 			var rng := RandomNumberGenerator.new()
-			rng.seed = 2493+act_id*97
-			Horizon.roofs(mesh,rng,ink)
+			rng.seed = 2493+act_id*97+site*59+record*173
+			Horizon.roofs(mesh,rng,ink,site in [Districts.CANAL,Districts.PORT])
 	if cache.size()>=2: cache.erase(cache.keys()[0])
 	cache[key] = mesh
 	mesh.submit(g,PERIODS[layer])

@@ -265,6 +265,8 @@ func _enter_street(n: int,seamless: bool,backwards: bool,via_well: bool,restorin
 			captions.post(story_line(n),Track.Kind.STORY)
 	else:
 		captions.post(section.landmark,Track.Kind.PLACE)
+		if backwards and not restoring and wells.guest<0 and Ui.Lang.language==0 and settings.claim_return_line(key):
+			captions.post(overlay.teller.lines["return"][n],Track.Kind.STORY)
 	if wells.guest>=0:
 		toast(Geometries.get_def(wells.guest).name+"已同行   ·   寻找高处的天窗")
 	if returning:

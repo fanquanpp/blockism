@@ -7,10 +7,12 @@ instance uniform float pulse = 0.0;
 // x: speed, y: heading, z: local sweep, w: dash. Never mutate the mesh material.
 instance uniform vec4 motion = vec4(0.0);
 varying vec2 sheet;
+varying vec2 grain_uv;
 varying vec3 stock;
 varying float tone;
 
 void vertex() {
+	grain_uv = VERTEX.xy;
 	tone = 0.64 + 0.19*abs(NORMAL.y) + 0.36*abs(NORMAL.z);
 	// Project the paper highlight into the same moving frame as the wake.
 	vec2 forward = vec2(cos(motion.y), sin(motion.y));
@@ -25,5 +27,15 @@ void fragment() {
 	float cut = smoothstep(0.17,0.49,lead+sheet.y*0.24);
 	float sweep = 1.0-smoothstep(0.0,0.10,abs(lead+sheet.y*0.42+0.9-1.8*motion.z));
 	float lift = motion.x*(0.15*cut+0.09*sweep)+motion.w*cut*0.20;
-	ALBEDO = UV.y>0.5 ? paint*tone : mix(base,vec3(1.0,0.94,0.80),lift+pulse*UV.x*0.25);
+	// Keep the stationary paper grain independent of the directional ink sweep.
+	float crease = grain_uv.x - 0.59*grain_uv.y + 0.06;
+	float aa = max(fwidth(crease),0.003);
+	float bevel = 1.0-smoothstep(0.0,aa*1.65,abs(crease));
+	float facet = smoothstep(-aa,aa,crease);
+	vec2 cell = floor(grain_uv*vec2(57.0,128.0));
+	float fibre = fract(52.982*fract(dot(cell,vec2(0.06711,0.005837))));
+	float detail = 1.0-smoothstep(0.011,0.026,aa);
+	vec3 paper = base*(0.944+0.056*facet+(fibre-0.5)*0.045*detail);
+	paper += vec3(0.052,0.038,0.019)*bevel*UV.x;
+	ALBEDO = UV.y>0.5 ? paint*tone : mix(paper,vec3(1.0,0.94,0.80),lift+pulse*UV.x*0.25);
 }

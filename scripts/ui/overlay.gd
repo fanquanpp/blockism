@@ -17,6 +17,8 @@ var opening := preload("res://scripts/journey/opening.gd").new()
 var nav_state := Vector2i.ZERO
 var swipe_from := {}
 var pad_idle := 0.0
+var teller:=preload("res://scripts/journey/ink_teller.gd").new()
+var pointer_distance:=0.0
 var pointer_anchor := Vector2(-200,-200)
 var assist_from := "pause"
 var help_from := "title"
@@ -57,7 +59,7 @@ func filter_contact(e: InputEventScreenTouch) -> bool:
 		deck.release(id)
 		held.erase(id)
 		swipe_from.erase(id)
-	if not touch_origins.is_empty() and screen!="play":
+	if not touch_origins.is_empty() and screen!="play" and not fighting():
 		if screen!="title" or not held.is_empty() or over(to_local(e.position),true)!="": return true
 	touch_origins[id] = e.position
 	return false
@@ -69,6 +71,8 @@ var prompt_age := 0.0
 var prompt_port := -1
 var encounter := preload("res://scripts/ui/encounter.gd").new()
 var guide := FieldGuide.new()
+var miniature:SubViewport
+var relief:SubViewport
 var portrait: SubViewport
 var controller := preload("res://scripts/ui/gamepad.gd").new()
 var cursor := preload("res://scripts/ui/paper_cursor.gd").new()
@@ -170,8 +174,29 @@ func connect_game(main: Main) -> void:
 	open("title")
 	adjust()
 
+func keys_only() -> bool:
+	return not OS.has_feature("mobile") and game.settings.option("keys_only")
+
+func input_mode_changed() -> void:
+	hot=""
+	held.erase(-1)
+	swipe_from.erase(-1)
+	deck.release(-1)
+	if prefs.slider and prefs.finger==-1:prefs.release(self,true)
+	if music_book.drag_id==-1:music_book.drag_id=-2
+	guide.exhibition.release_drag()
+	wheel.cancel()
+	if fighting():
+		var b=game.chapter.trail.battle
+		for id in [-1,"mouse1","mouse2","mouse3"]:b.held.erase(id)
+		b.keys.clear()
+	keyboard_menu=keys_only()
+	cursor.idle=0
+	pointer_distance=0
+	queue_redraw()
+
 func touch() -> bool:
-	return (detected or game.settings.option("touch")) and not pad
+	return (detected or (not keys_only() and game.settings.option("touch"))) and not pad
 
 # Extra logical width goes to navigation lists and longer localized labels.
 var rail_extra := 0.0
@@ -286,6 +311,9 @@ func over(at: Vector2, finger := false) -> String:
 
 func trigger(action: String, step := 1) -> void:
 	if action: navigation.interacted.emit()
+	if screen=="gallery" and gallery.index_open and action.begins_with("street_"):
+		gallery.select_index(action)
+		return
 	if screen in ["book","gallery"]: queue_redraw()
 	if screen=="book" and (action.begins_with("tab") or action.begins_with("entry") or action in ["following","previous"]):
 		if action.begins_with("tab"): guide.choose(action.right(1).to_int())
@@ -359,6 +387,9 @@ func trigger(action: String, step := 1) -> void:
 			return
 		if prefs.key_capture and action not in ["cancel_capture","back"]:
 			return
+		if action=="ink_update":
+			teller.check(self)
+			return
 		if action=="credits":
 			focus = actions().find("credits")
 			prefs.confirm = 0
@@ -387,7 +418,11 @@ func trigger(action: String, step := 1) -> void:
 				guide.choose(1)
 				guide.pick(entry)
 		"music_toggle","music_replay","music_next","music_prev","music_disc": music_book.control(action)
-		"gallery","gallery_card": open("gallery")
+		"gallery","gallery_card","street_book":
+			gallery.streets = action=="street_book"
+			gallery.index_open = gallery.streets
+			open("gallery")
+		"street_index": gallery.show_index()
 		"apply_0","apply_1","apply_2","apply_3","apply_4","apply_5": collection.choose(self,action.right(1).to_int())
 		"sky_prev","sky_next": gallery.turn(1 if action=="sky_next" else -1)
 		"sky_light": gallery.daylight()
@@ -465,10 +500,14 @@ var pause_on_blur := true
 func _exit_tree() -> void:
 	cursor.restore()
 
+func fighting() -> bool:
+	return screen=="chapter" and game.chapter.mode=="trail" and game.chapter.trail.panel=="battle" and game.chapter.trail.battle.page=="fight"
+
 func _notification(what: int) -> void:
 	if not game or not is_inside_tree():
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
+		if fighting():game.chapter.trail.leave(self,game.chapter)
 		touch_origins.clear()
 		held.clear()
 		swipe_from.clear()
@@ -638,9 +677,32 @@ func button_source(e: InputEvent) -> String:
 func _input(e: InputEvent) -> void:
 	if not game:
 		return
+	if e is InputEventKey and e.ctrl_pressed and e.keycode==KEY_F8 and not prefs.key_capture and not OS.has_feature("mobile"):
+		if e.pressed and not e.echo:
+			game.settings.change("keys_only",not keys_only())
+			input_mode_changed()
+			game.toast("纯键盘" if keys_only() else "键鼠")
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventMouse:
+		if keys_only() or e.device==InputEvent.DEVICE_ID_EMULATION:
+			get_viewport().set_input_as_handled()
+			return
+		if e is InputEventMouseMotion and (keyboard_menu or pad) and e.button_mask==0:
+			pointer_distance+=e.relative.length()
+			if pointer_distance<12:return
+		keyboard_menu=false
+	if e is InputEventKey and e.pressed and not e.echo:pointer_distance=0
 	if e is InputEventScreenTouch and filter_contact(e): return
 	if e is InputEventScreenDrag and not touch_origins.has(e.index): return
-	if e is InputEventMouse and e.device==InputEvent.DEVICE_ID_EMULATION: return
+	if fighting() and game.chapter.trail.battle.view.input(self,game.chapter.trail.battle,e):
+		if (e is InputEventKey or e is InputEventJoypadButton) and not e.pressed:
+			var released:=button_source(e)
+			blocked_keys.erase(released)
+			controller.stop(released)
+			game.controls.release(released)
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_pressed() and not e.is_echo() and (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey or e is InputEventJoypadButton):
 		navigation.interacted.emit()
 	if screen=="play" and (e is InputEventScreenTouch or e is InputEventScreenDrag):
@@ -785,7 +847,7 @@ func _input(e: InputEvent) -> void:
 					travel.turn(self,1 if point.x<origin.x else -1)
 					held.erase(id)
 					return
-				if not e.canceled and screen=="chapter" and game.chapter.mode=="book" and absf(point.x-origin.x)>maxf(64,absf(point.y-origin.y)*1.4):
+				if not e.canceled and screen=="chapter" and game.chapter.mode in ["book","trail"] and absf(point.x-origin.x)>maxf(64,absf(point.y-origin.y)*1.4):
 					game.chapter.turn_page(1 if point.x<origin.x else -1)
 					held.erase(id)
 					return
@@ -990,7 +1052,12 @@ func navigate(key: int) -> void:
 			KEY_ENTER,KEY_KP_ENTER,KEY_SPACE: controller.change(self,focus,1)
 		return
 	if screen=="gallery":
+		if gallery.index_open:
+			gallery.index_key(key)
+			return
 		match key:
+			KEY_UP,KEY_DOWN,KEY_W,KEY_S,KEY_I:
+				if gallery.streets and not gallery.clean: gallery.show_index()
 			KEY_LEFT,KEY_A,KEY_Q: trigger("sky_prev")
 			KEY_RIGHT,KEY_D,KEY_E: trigger("sky_next")
 			KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_H: trigger("sky_clean")
@@ -1128,6 +1195,47 @@ func _process(dt: float) -> void:
 			if taps[i].z>=0.32:
 				taps.remove_at(i)
 		collection.update_card(self)
+		if screen=="chapter" and game.chapter.mode=="trail":
+			var live:=fighting()
+			game.chapter.trail.tick(dt,game)
+			if game.chapter.trail.panel=="battle" and not live and not SettingsManager.reduced_motion:queue_redraw()
+			if live:
+				queue_redraw()
+				if not fighting():
+					focus=1
+					widgets.clear()
+					game.settings.save_progress()
+					game.chapter.trail.battle.dirty=false
+		var model:=-1
+		var turn:=0.0
+		var seconds:=elapsed
+		if screen=="chapter" and game.chapter.mode=="trail" and game.chapter.trail.panel=="battle":
+			var b=game.chapter.trail.battle
+			if b.page in ["camp","win","loss","help","refund","abandon"]:
+				model=b.hero
+				turn=b.turn
+			elif b.page in ["fight","pause"] and b.arena.boss and b.arena.enemies:
+				model=6+b.arena.zone
+				seconds=b.arena.time
+		if fighting() and DisplayServer.get_name()!="headless":
+			if not miniature:
+				miniature=preload("res://scripts/ui/expedition_press.gd").new()
+				miniature.small=true
+				add_child(miniature)
+			var actor=game.chapter.trail.battle.arena
+			var tilt:float=0.0 if SettingsManager.reduced_motion else (0.32 if actor.spring>0 else 0.14)*actor.face
+			miniature.pose(actor.hero,0,tilt-0.258)
+		elif miniature:
+			miniature.queue_free()
+			miniature=null
+		if model>=0 and DisplayServer.get_name()!="headless":
+			if not relief:
+				relief=preload("res://scripts/ui/expedition_press.gd").new()
+				add_child(relief)
+			relief.pose(model,0.0 if SettingsManager.reduced_motion else seconds,turn)
+		elif relief:
+			relief.queue_free()
+			relief=null
 		if screen=="book" and guide.tab==5:
 			guide.exhibition.update(self,guide,dt)
 		elif portrait:
@@ -1175,7 +1283,7 @@ func _process(dt: float) -> void:
 			elapsed += dt
 		# Idle menus have only slow paper drift. Input, gameplay and entry stay full rate.
 		idle_draw += dt
-		var resting := (screen=="book" and guide.tab==4 and not music_book.playing and music_book.drag_id==-2 and music_book.pending<0) or (screen=="gallery" and (gallery.frozen or SettingsManager.reduced_motion))
+		var resting := (screen=="book" and guide.tab==4 and not music_book.playing and music_book.drag_id==-2 and music_book.pending<0) or (screen=="gallery" and (gallery.index_open or gallery.frozen or SettingsManager.reduced_motion))
 		if screen=="book" and guide.tab==5 and guide.exhibition.drag_id==-2:
 			resting = guide.exhibition.stopped or SettingsManager.reduced_motion
 		var period := 0.10 if resting else 1.0/40.0

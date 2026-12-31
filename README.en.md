@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.25** · Godot 4.8 · Windows x64 / Android ARM64
+[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.28** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[Discover Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**
 
@@ -18,7 +18,11 @@ In *Existence and Connection*, switch between six companions to open paths for o
 
 ![A rooftop in the paper city](docs/images/roof.jpg)
 
-## 0.99.25 · Impressions on paper
+## 0.99.28 · Fold and rebound
+
+In the 18-room expedition, jump on gold rims and dodge red patterns. Use A/D to move, Space to jump twice and S to drop. Ctrl + F8 toggles mouse input. New story text and expedition menus are in Simplified Chinese.
+
+## Impressions on paper
 
 Open the City Archive to browse four collections. Floating cities, character portraits, story prints and paired silhouettes each remember their own page. Swipe to turn a page in full screen and use Back to leave.
 

@@ -10,7 +10,7 @@
   <a href="https://github.com/fanquanpp/blockism/releases/latest">最新版本 · Latest release</a>
 </p>
 
-[更新日志 · Changes](CHANGELOG.md)　/　[测试与已知限制 · Test notes](docs/0.99.25内部验收.md)　/　[设计与美术规范](docs/设计与美术规范.md)
+[更新日志 · Changes](CHANGELOG.md)　/　[测试与已知限制 · Test notes](docs/0.99.28发布验收.md)　/　[设计与美术规范](docs/设计与美术规范.md)
 
 
 **多角色平台跳跃解谜游戏——《方块主义》**
@@ -38,7 +38,9 @@ In *Existence and Connection*, switch between six companions to open paths for o
 <a id="downloads"></a>
 ## 下载与升级 · Download & upgrade
 
-**源码 / Source v0.99.25** · **下载 / Downloads v0.99.25**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
+千折纸境平台远征现以踩踏和闪避为核心。详见[玩法与操作](docs/0.99.28发布验收.md)。
+
+**源码 / Source v0.99.28** · **下载 / Downloads v0.99.28**　·　Windows x64 / Android ARM64　·　简体中文 / English / 日本語
 
 | 平台 · Platform | 下载 · Download | 适用情况 · Which one? |
 | --- | --- | --- |
@@ -125,9 +127,9 @@ Import [project.godot](project.godot) in **Godot 4.8** and press F5 once the ass
 
 [开发与打包 · Build notes](docs/development.md) · [更新记录 · Changelog](CHANGELOG.md) · [问题反馈 · Issues](https://github.com/fanquanpp/blockism/issues) · [MIT](LICENSE) · [字体许可 · Font licence](assets/fonts/LICENSE.txt)
 
-[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.25/Blockism-0.99.25-x64.msi
-[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.25/Blockism-0.99.25-Windows-x64.zip
-[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.25/Blockism-0.99.25-Android-arm64.apk
-[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.25/SHA256SUMS.txt
+[msi]: https://github.com/fanquanpp/blockism/releases/download/v0.99.28/Blockism-0.99.28-x64.msi
+[zip]: https://github.com/fanquanpp/blockism/releases/download/v0.99.28/Blockism-0.99.28-Windows-x64.zip
+[apk]: https://github.com/fanquanpp/blockism/releases/download/v0.99.28/Blockism-0.99.28-Android-arm64.apk
+[sha]: https://github.com/fanquanpp/blockism/releases/download/v0.99.28/SHA256SUMS.txt
 
 [纸城制作台 · 任务、演出与环境行为](docs/development.md#v09920-纸城制作台) · [模板、GM 与回归测试](docs/development.md#v09919-开发工作台)

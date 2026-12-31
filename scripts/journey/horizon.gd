@@ -3,42 +3,32 @@ extends RefCounted
 const NIGHT := Color("14171e")
 
 
-# A repeat is made of complete bays, so its two edges meet even at the wrap.
+# Six folded terraces per 1824 px repeat. The city steps down between ridges.
 static func distant_city(g, ink: Color, sky: Color, act: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 381+act*59
-	var haze := sky.lerp(ink,0.23).lerp(Color("dac8be"),0.09)
-	for i in 48:
-		var x := i*38-272
-		var w := rng.randi_range(26,38)
-		var y := 338+roundi(sin(i*TAU/16)*56)+rng.randi_range(-51,54)
-		var tint := haze.lerp(sky,rng.randf_range(0.04,0.36))
-		g.draw_rect(Rect2(x,y,w,780-y),tint)
-		g.draw_rect(Rect2(x+w*0.68,y,w*0.32,780-y),tint.lerp(sky,0.35))
-		if i%5==0:
-			g.draw_rect(Rect2(x+4,y-32,w-10,32),tint)
-			g.draw_rect(Rect2(x+9,y-71,3,39),tint)
-			g.draw_circle(Vector2(x+10,y-71),2,ink.lerp(sky,0.33))
-		elif i%3==1:
-			PrintArt.face(g,[x,y,x+w,y-25,x+w,y],tint)
-
-static func skyline(g, rng: RandomNumberGenerator, ink: Color, sky: Color, act: int) -> void:
-	for i in 24:
-		var x := i*66-152
-		var w := rng.randi_range(46,65)
-		var y := rng.randi_range(318,457)+(32 if act in [1,4] else 0)
-		var c := sky.lerp(ink,rng.randf_range(0.09,0.19))
-		g.draw_rect(Rect2(x,y,w,860-y),c)
-		g.draw_rect(Rect2(x+w*0.7,y,w*0.3,860-y),c.darkened(0.32))
-		PrintArt.face(g,[x,y,x+w*0.7,y+16,x+w*0.7,y+155],Color(NIGHT,0.24))
-		if i%3==0:
-			g.draw_rect(Rect2(x+8,y-18,w-22,18),c)
-			g.draw_rect(Rect2(x+13,y-63,2,48),c)
-			g.draw_circle(Vector2(x+14,y-63),3,Color(ink,0.74))
+	var haze := sky.lerp(ink,0.19).lerp(Color("dac8be"),0.07)
+	for i in 6:
+		var x := i*304-272
+		var peak := Vector2(x+95+rng.randi_range(0,108),rng.randi_range(287,383))
+		var left := Vector2(x-61,532)
+		var right := Vector2(x+365,532)
 		for j in 8:
-			if rng.randf()>0.42:
-				g.draw_rect(Rect2(x+6,y+9+j*12,w*0.46,4),Color(ink,0.24))
-				g.draw_rect(Rect2(x+11,y+9+j*12,3,4),c)
+			var base := x+j*38
+			var y := peak.y+absf(base-peak.x)*0.55+rng.randi_range(-44,29)
+			var w := rng.randi_range(24,38)
+			var tint := haze.lerp(sky,rng.randf_range(0.1,0.48))
+			g.draw_rect(Rect2(base,y,w,780-y),tint)
+			g.draw_rect(Rect2(base+w*0.65,y,w*0.35,780-y),tint.lerp(sky,0.45))
+			PrintArt.face(g,[base,y,base+w*0.65,y-17,base+w,y],tint)
+			if j==3:
+				g.draw_rect(Rect2(base+9,y-57,3,57),tint)
+				g.draw_circle(Vector2(base+10,y-57),2,ink.lerp(sky,0.48))
+		var seam := Vector2(x+114,532)
+		g.draw_colored_polygon([left,peak,seam],haze)
+		g.draw_colored_polygon([seam,peak,right],haze.lerp(sky,0.49))
+		g.draw_line(peak,seam,haze.lightened(0.08),1.5)
+		g.draw_rect(Rect2(x,532,304,265),haze.lerp(sky,0.56))
 
 # Sawtooth print halls and tall folded stair towers share a recessed window grid.
 static func works(g, ink: Color, sky: Color, act: int) -> void:
@@ -47,11 +37,11 @@ static func works(g, ink: Color, sky: Color, act: int) -> void:
 	for i in 12:
 		var x := i*164-332
 		var w := rng.randi_range(94,148)
-		var y := rng.randi_range(412,548)
+		var y := rng.randi_range(458,564)
 		var tower := (i+act)%3==0
 		if tower:
 			w = 84
-			y -= 144
+			y -= 72
 		var edge := x+w
 		var axis := x+w*0.68
 		var wall := NIGHT.lerp(ink,0.105)
@@ -130,12 +120,15 @@ static func score(g, ink: Color, seed_id: int) -> void:
 			g.draw_line(pos + Vector2(5, 0), pos + Vector2(5, -31), Color(ink, 0.50), 1.5, true)
 
 
-static func inverted(g, rng: RandomNumberGenerator, ink: Color, sky: Color) -> void:
+static func inverted(g, rng: RandomNumberGenerator, ink: Color, sky: Color, period := 0) -> void:
 	var x := -160
-	while x < 1440:
+	var end := x+period if period else 1440
+	while x < end:
 		var w := rng.randi_range(17, 75)
+		if period and end-x<18: break
+		if period: w = mini(w,end-x)
 		var length := rng.randi_range(18, 155)
-		var y := 126 + length
+		var y := (12 if period else 126) + length
 		var tint := sky.lerp(ink, 0.12)
 		g.draw_rect(Rect2(x, -40, w, y+40), tint)
 		g.draw_rect(Rect2(x, -40, 8, y+40), tint.darkened(0.28))
@@ -205,12 +198,14 @@ static func distant(
 			g.draw_line(Vector2(0, 18), Vector2(0, 108), Color(ink, 0.23), 2)
 		g.draw_set_transform(Vector2.ZERO)
 
-static func roofs(g, rng: RandomNumberGenerator, ink: Color) -> void:
+static func roofs(g, rng: RandomNumberGenerator, ink: Color, waterfront: bool) -> void:
 	for layer in 2:
-		var x := -487.0
-		while x<1860:
-			var w := rng.randf_range(95,236)
+		# Fourteen equal bays close the 2310 px sheet without a random overlap.
+		for i in 14:
+			var x := -487.0+i*165+layer*72
+			var w := 165.0
 			var y := rng.randf_range(541,667) + 75*layer
+			if waterfront: y = 637+0.32*(y-541)
 			var col := NIGHT.lerp(ink,0.074 if layer==0 else 0.032)
 			var ridge := Vector2(x+w*rng.randf_range(0.23,0.78),y)
 			var left := Vector2(x-42,869)
@@ -221,4 +216,3 @@ static func roofs(g, rng: RandomNumberGenerator, ink: Color) -> void:
 			g.draw_line(ridge,right,Color(ink,0.17),1.1,true)
 			if layer==0:
 				g.draw_line(ridge,ridge.lerp(seam,0.27),Color(ink,0.22),1,true)
-			x += 0.73*w

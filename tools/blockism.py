@@ -162,7 +162,7 @@ h1{border-left:8px solid #ce3927;padding-left:1rem}</style><h1>纸城 · 三语�
 def check_packs():
     """Inspect real exported archives without signing or installing a build."""
     validate()
-    required = {"data/environment.json","data/side_tasks.json","data/story_events.json",
+    required = {"data/ink_voice.json","data/paper_evidence.json","data/paper_trail.json","data/paper_tales.json","data/environment.json","data/side_tasks.json","data/story_events.json",
                 "data/story_rooms.json","data/rule_id.json","scripts/journey/chapter_one.json"}
     print(LOGS,flush=True)
     for preset in ("Windows Desktop","Android"):

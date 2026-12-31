@@ -79,3 +79,4 @@ speed-dev/
 # Private QA overrides stay on the owner’s workstation.
 /tools/local_unlock.py
 /tests/unlocked_profile.gd*
+/tools/acceptance_apk.py

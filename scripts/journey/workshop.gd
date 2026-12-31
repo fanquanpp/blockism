@@ -101,7 +101,7 @@ func options(phase: String) -> Array:
 		"pairs": return ["room0","room1","room2","room3","room4","room5","prev","series","network","next"]
 		"duet_end": return ["repeat_pair","pairs"]
 		"puzzles": return calendar.options()
-		"resonance": return ["bind","length","branch","shuffle","links","gifts","library","albumcode"]
+		"resonance": return ["bind","length","branch","shuffle","links","gifts","library","albumcode","thousand"]
 		"links": return ["prev","next"]
 		"gifts": return ["prev","next"]
 		"cabinet": return ["story","people","world","gallery","music","library","cities","portraits","prints"]
@@ -153,6 +153,15 @@ func back(g: Main) -> void:
 func choose(g: Main, action: String) -> void:
 	var xp := g.expedition
 	var phase := xp.phase
+	if phase=="resonance" and action=="thousand":
+		var story=g.chapter
+		story.trail.enter(g,config(g))
+		story.trail.from_workshop=true
+		story.trail.realm.restore(config(g))
+		story.trail.panel="realm"
+		story.show("trail")
+		g.overlay.focus=1
+		return
 	if phase=="puzzles":
 		if action.begins_with("volume_"):
 			calendar.page=1+int(action.right(1))*2

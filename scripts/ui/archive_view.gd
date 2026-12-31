@@ -1,4 +1,5 @@
 extends RefCounted
+const Film = preload("res://scripts/art/paper_cinema.gd")
 ## All control rectangles are in overlay-local safe-area coordinates.
 const Print = preload("res://scripts/art/story_print.gd")
 const Shape = preload("res://scripts/art/chapter_geometry.gd")
@@ -57,6 +58,10 @@ func draw(ui, ch) -> void:
 	var title := "错页册"
 	var close := 2
 	match ch.mode:
+		"trail":
+			button(ui,0,Rect2(frame.end.x-162,frame.position.y,162,64))
+			ch.trail.view.draw(ui,self,ch.trail,Rect2(frame.position.x,frame.end.y-72,frame.size.x,72))
+			return
 		"quests": title = ["任务簿","Objectives","目標帳"][Ui.Lang.language]
 		"book":
 			if ch.log_view: title = "对话记录"
@@ -78,6 +83,7 @@ func draw(ui, ch) -> void:
 	var foot := Rect2(frame.position.x,frame.end.y-72,frame.size.x,72)
 	match ch.mode:
 		"menu":
+			button(ui,labels.size()-2,Rect2(right-632,frame.position.y,217,64))
 			button(ui,labels.size()-1,Rect2(right-397,frame.position.y,217,64))
 			cover(ui,ch)
 		"quests":
@@ -238,7 +244,9 @@ func reader(ui,ch) -> void:
 	art.y = art.x/1.6
 	var motif := Print.motif(section,s)
 	if reverse: motif = int(NOTES.data[code][0])
-	Print.plate(ui,Rect2(Vector2((body.position.x+split-art.x)/2,body.get_center().y-art.y/2),art),motif,ch.page)
+	var stage := Rect2(Vector2((body.position.x+split-art.x)/2,body.get_center().y-art.y/2),art)
+	if ch.log_view and not ch.empty_book(): Film.Players.classic(ui,stage,section,ui.elapsed,"红黄蓝紫白橙灰".find(s.left(1)))
+	else: Print.plate(ui,stage,motif,ch.page)
 	ui.draw_dashed_line(Vector2(split,body.position.y+20),Vector2(split,body.end.y-20),Color(Print.BLACK,0.28),2,8)
 	var x := split+34
 	var width := body.end.x-x-36

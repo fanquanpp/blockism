@@ -102,6 +102,7 @@ static func draw(ui,b,cfg: ConfigFile) -> void:
 				Ink.text(ui,tag+Vector2(7,17),"%02d"%(i+1),14,Fold.MILK if on else Fold.DARK,true,27)
 				Ink.text(ui,pos+Vector2(53,37),code,15,Color(ink,0.83),true,150)
 				var label := Ui.Lang.text(names[i])
+				if i==0 and lang==0: label="错页册 · 纸城长旅"
 				var px := 28
 				while px>15 and Ui.TITLE.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>204: px-=1
 				ui.draw_string(Ui.TITLE,pos+Vector2(1,92),label,HORIZONTAL_ALIGNMENT_LEFT,205,px,Color(accent,0.34))

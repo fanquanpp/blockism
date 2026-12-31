@@ -1,4 +1,5 @@
 extends RefCounted
+const Film = preload("res://scripts/art/paper_cinema.gd")
 ## Ambient conversation never consumes a gameplay button. Urgent cues borrow
 ## the caption lane and pause the reading clock, as do the wheel and menus.
 const STYLE = preload("res://data/ui/presentation.tres")
@@ -183,7 +184,7 @@ func draw(ui, band: Rect2) -> void:
 			var inset := image_rect.size.x*0.12*ease_out
 			image_rect.position.x += inset
 			image_rect.size.x -= inset
-	Print.plate(ui,image_rect,plate if plate>=0 else Print.motif(variation,original),variation)
+	Film.Players.classic(ui,image_rect,clampi(variation,0,9),age,speaker)
 	var crease := pos.x+art_w+border*2
 	for i in 9:
 		var t := Vector2(crease,pos.y+(i+0.45)*h/9)

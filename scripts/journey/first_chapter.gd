@@ -2,6 +2,7 @@ extends RefCounted
 const DuetRules = preload("res://scripts/journey/duet.gd")
 ## Each story fold is a continuation of one street. Save the street ID, never its rank.
 const ROOMS = preload("res://data/story_rooms.json")
+var trail := preload("res://scripts/journey/paper_trail.gd").new()
 var preview := -1
 const SCRIPT = preload("res://scripts/journey/chapter_one.json")
 const Print = preload("res://scripts/art/story_print.gd")
@@ -382,6 +383,10 @@ func empty_book() -> bool:
 	return pages.is_empty()
 
 func turn_page(delta: int) -> void:
+	if mode=="trail":
+		trail.turn(delta,game.settings.cfg)
+		game.overlay.queue_redraw()
+		return
 	if mode!="book" or pages.size()<2: return
 	page = posmod(page+delta,pages.size())
 	flip = false
@@ -407,6 +412,8 @@ func back(ui) -> void:
 	elif mode=="puzzle":
 		show("shelf" if shelf else "book")
 		ui.focus = puzzle.id if shelf else 6
+	elif mode=="trail":
+		trail.leave(ui,self)
 	elif mode=="quests":
 		menu()
 		ui.focus = options(ui).size()-1
@@ -451,10 +458,12 @@ func options(ui) -> Array:
 		if shelf: moves[0 if puzzle.done else 4] = "返回折页集"
 		return moves
 	match mode:
+		"trail": return trail.labels()
 		"menu":
 			var entries := ["纸页收藏","查看纪念页" if finished() else "对话记录","返回"]
 			if read_count()>0: entries.append("折页集")
 			if finished() and read_count()>0: entries.append("对话记录")
+			entries.append(["纸城长旅","Paper Trail · ZH","紙城の旅・中国語"][Ui.Lang.language])
 			entries.append(["任务簿","Objectives","目標帳"][Ui.Lang.language])
 			return entries
 		"quests":
@@ -482,9 +491,11 @@ func options(ui) -> Array:
 	return actions
 
 func navigate(ui, key: int) -> void:
-	if key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+	if ui.screen=="chapter" and mode=="trail" and (trail.panel=="play" or (trail.panel=="realm" and trail.realm.phase=="room" and not trail.realm.confirm)) and key in [KEY_W,KEY_D,KEY_S,KEY_A,KEY_F,KEY_Z,KEY_H,KEY_R]:
+		choose(ui,1+[KEY_W,KEY_D,KEY_S,KEY_A,KEY_F,KEY_Z,KEY_H,KEY_R].find(key))
+	elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 		choose(ui,ui.focus)
-	elif ui.screen=="chapter" and mode=="book" and key in [KEY_Q,KEY_E,KEY_PAGEUP,KEY_PAGEDOWN]:
+	elif ui.screen=="chapter" and mode in ["book","trail"] and key in [KEY_Q,KEY_E,KEY_PAGEUP,KEY_PAGEDOWN]:
 		turn_page(-1 if key in [KEY_Q,KEY_PAGEUP] else 1)
 	elif ui.screen=="chapter" and mode=="puzzle" and not puzzle.done and key in [KEY_A,KEY_D,KEY_F]:
 		choose(ui,[KEY_A,KEY_D,KEY_F].find(key))
@@ -533,6 +544,7 @@ func choose(ui, i: int) -> void:
 			5: h.request_hint()
 		return
 	match mode:
+		"trail": trail.choose(ui,self,i)
 		"quests":
 			if i==2: back(ui)
 			elif i==3:
@@ -542,7 +554,11 @@ func choose(ui, i: int) -> void:
 				quest_page = posmod(quest_page+(1 if i==1 else -1),side_tasks.size() if side_view else ROOMS.data.size())
 		"menu":
 			cover_choice = i
-			if i==options(ui).size()-1:
+			if i==options(ui).size()-2:
+				trail.enter(game,game.settings.cfg)
+				show("trail")
+				ui.focus=3
+			elif i==options(ui).size()-1:
 				side_view = false
 				side_counts = Quests.counters(game.settings.cfg)
 				quest_page = clampi(stage,0,ROOMS.data.size()-1)

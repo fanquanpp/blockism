@@ -66,7 +66,7 @@ const ACTIONS := ["二段跳","顶弹","倒转","隐没","描边","摆荡"]
 # Horizontal moves through entries, vertical moves through visible commands.
 const COMMANDS := [
 	["diagram"],["diagram"],["diagram","memory_map"],
-	["gallery","apply_0","apply_1","apply_2","apply_3","apply_4","apply_5"],
+	["gallery","apply_0","apply_1","apply_2","apply_3","apply_4","apply_5","street_book"],
 	["music_toggle","music_replay"],
 	["art_motion","art_variant","art_clean"]
 ]
@@ -85,11 +85,15 @@ var diagram_time := [0.0,0.0,0.0]
 # Stable track IDs survive changes to the order of the sleeves.
 var listening := {}
 # The viewer owns these overrides. They must never change the home cover.
+static func street_count() -> int:
+	return Main.itinerary().size()+PrintArt.Districts.DISTRICTS.size()
+
+var street_page := 0
 var panoramas := {}
 var sky_paused := false
 
 func remember_sky(index: int, hour: int, seconds: float, frozen: bool) -> void:
-	if index<0 or index>=PrintArt.ACT.size(): return
+	if index<0 or index>=PrintArt.ACT.size()+street_count(): return
 	panoramas[index] = [hour,seconds]
 	sky_paused = frozen
 
@@ -118,7 +122,9 @@ func restore(cfg: ConfigFile) -> void:
 	panoramas.clear()
 	var frozen = cfg.get_value("archive","sky_paused",false)
 	sky_paused = frozen is bool and frozen
-	for i in PrintArt.ACT.size():
+	var saved_street = cfg.get_value("archive","street_page",0)
+	street_page = saved_street if saved_street is int and saved_street>=0 and saved_street<street_count() else 0
+	for i in PrintArt.ACT.size()+street_count():
 		var sky = cfg.get_value("archive","sky_"+str(i),[])
 		if not sky is Array or sky.size()!=2: continue
 		var hour: int = sky[0] if sky[0] is int and sky[0] in [-1,0,12] else -1
@@ -158,6 +164,7 @@ func write_view(cfg: ConfigFile) -> void:
 	for i in diagram_time.size():
 		cfg.set_value("archive","hold_"+str(i),diagram_paused[i])
 		cfg.set_value("archive","frame_"+str(i),diagram_time[i])
+	cfg.set_value("archive","street_page",street_page)
 	cfg.set_value("archive","sky_paused",sky_paused)
 	for i in panoramas: cfg.set_value("archive","sky_"+str(i),panoramas[i])
 	for key in listening: cfg.set_value("listening",key,listening[key])
@@ -227,7 +234,7 @@ func switch(delta: int) -> void:
 	Sfx.play("ui_page",-5)
 
 func commands(ui) -> Array:
-	if tab==3 and page not in ui.collection.available: return ["gallery"]
+	if tab==3 and page not in ui.collection.available: return ["gallery","street_book"]
 	if tab==4 and ui.music_book.ended: return ["music_toggle"]
 	if tab==5 and exhibition.clean: return ["art_clean"]
 	return COMMANDS[tab]
@@ -235,6 +242,7 @@ func commands(ui) -> Array:
 func current(ui) -> String:
 	var list := commands(ui)
 	var n: int = ui.collection.action if tab==3 else command_index
+	if tab==3 and n==COMMANDS[3].find("street_book"): return "street_book"
 	return list[n] if n>=0 and n<list.size() else list[0]
 
 func draw_focus(ui) -> void:
@@ -270,7 +278,7 @@ func navigate(ui,key: int) -> void:
 			var list := commands(ui)
 			var step := -1 if key in [KEY_UP,KEY_W] else 1
 			var slot := posmod(list.find(current(ui))+step,list.size())
-			if tab==3: ui.collection.action = slot
+			if tab==3: ui.collection.action = COMMANDS[3].find(list[slot])
 			else: command_index = slot
 		KEY_SPACE,KEY_ENTER,KEY_KP_ENTER:
 			ui.trigger(current(ui))

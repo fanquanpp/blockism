@@ -4,13 +4,14 @@ const NAMES := ["显示与画质","声音","操作手感","触屏布局","辅助
 const ICONS := ["floor","keys","speed","pad","eye","jump"]
 const GROUPS := [
 	["window_mode","resolution","quality","frames","vsync","ui_scale","ui_margin","cursor_size","cursor_hide","cursor_time"],
-	["master","music","sfx","muted","idle_mute","note_volume","adaptive_mix"],
-	["deadzone","pad_layout","stick_nav","auto_hide","key_run","pad_run","pad_repeat","pad_hints","pad_symbols"],
+	["master","music","sfx","muted","idle_mute","note_volume","adaptive_mix","narrator","ink_update"],
+	["deadzone","pad_layout","stick_nav","auto_hide","key_run","pad_run","pad_repeat","pad_hints","pad_symbols","keys_only"],
 	["touch","lefty","fixed","touch_sprint","size","alpha","layout"],
 	["notes","text_scale","contrast","reveal","echo","reduce","reading","sky_mode","wheel_delay"],
 	SettingsManager.KEY_PAGES[0]
 ]
 const LABEL := {
+	"keys_only":"桌面输入","narrator":"随行旁白","ink_update":"更新旁白文本",
 	"note_volume":"主页琴音","adaptive_mix":"动态配乐","sky_mode":"日月形态","wheel_delay":"长按轮盘时间",
 	"undo":"撤销上一步","solo":"单人复位","record":"记录全队","restore":"返回记录点","assist":"同行工具","advice":"查看提示","help":"操作指南","atlas":"纸城地图",
 	"p2_left":"向左","p2_right":"向右","p2_jump":"跳跃 / 翻转","p2_skill":"角色能力","p2_next":"切换同伴","p2_sprint":"疾跑",
@@ -28,6 +29,9 @@ const LABEL := {
 	"alt_left":"向左 · 备用","alt_right":"向右 · 备用","alt_jump":"跳跃 / 翻转 · 备用 1","alt_up":"跳跃 / 翻转 · 备用 2","alt_next":"下一个同伴 · 备用"
 }
 const NOTES := {
+	"keys_only":"Ctrl + F8 切换。纯键盘屏蔽鼠标、滚轮和模拟触控，保留真实触屏与手柄。",
+	"narrator":"在纸城长旅和远征中显示第三人称旁白。关闭后保留玩法提示。",
+	"ink_update":"确认后从 GitHub 更新纸城旁白。只读取文本，离线使用本地版本。",
 	"note_volume":"轻触主页上的图形，听听它的声音。",
 	"adaptive_mix":"对白时让音乐轻一些，转场时保留前一幕的余音。",
 	"sky_mode":"自动跟随设备时间，也可以固定为白天或夜晚。",
@@ -160,7 +164,7 @@ func actions() -> Array:
 		return SettingsManager.KEY_PAGES[key_page]
 	var list: Array = GROUPS[group].duplicate()
 	if OS.has_feature("mobile"):
-		for key in ["resolution","window_mode","vsync","touch","cursor_size","cursor_hide","cursor_time","key_run"]:
+		for key in ["resolution","window_mode","vsync","touch","cursor_size","cursor_hide","cursor_time","key_run","keys_only"]:
 			list.erase(key)
 	return list
 
@@ -196,6 +200,7 @@ func reset(g) -> void:
 			s.cfg.set_value("access","window_mode",0)
 			s.cfg.set_value("access","resolution",1)
 	s.apply()
+	if group==2:g.input_mode_changed()
 	s.commit()
 	Sfx.play("ui_toggle_on")
 
@@ -272,10 +277,13 @@ func step(g, key: String, direction: int) -> void:
 		changed_key = key
 		pulse = 0.16
 	s.change(key,value)
+	if key=="keys_only":g.input_mode_changed()
 	if key=="sfx":
 		Sfx.play("ui_slider")
 
 func label(s: SettingsManager, key: String) -> String:
+	if key=="keys_only":return "纯键盘" if s.option(key) else "键鼠"
+	if key=="ink_update":return "检查更新"
 	if key in SettingsManager.KEY_DEFAULTS:
 		return s.binding(key)
 	if key in ["layout","pad_layout"]:
@@ -342,6 +350,7 @@ func draw(g) -> void:
 			g.draw_rect(Rect2(x,r.position.y,5,r.size.y),color)
 		Ink.text(g,Vector2(x+24,mid+8),action_name(key),22,PAPER,active,TRACK_X-x-42 if key in SettingsManager.RANGES else 490.0)
 		var value := label(s,key)
+		if key=="ink_update":value=g.teller.status
 		var total := stop_count(key)
 		var current := stop_index(s,key) if total else -1
 		var ink := color if active else PAPER

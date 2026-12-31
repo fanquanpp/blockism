@@ -117,6 +117,9 @@ func enter(ui, next: String) -> void:
 	ui.queue_redraw()
 
 func back(ui) -> void:
+	if ui.screen=="gallery" and ui.gallery.streets and not ui.gallery.clean and not ui.gallery.index_open:
+		ui.gallery.show_index()
+		return
 	if ui.screen=="gallery" and ui.gallery.clean:
 		ui.trigger("sky_clean")
 		return

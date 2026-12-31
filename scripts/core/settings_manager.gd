@@ -6,6 +6,7 @@ const Shadows = preload("res://scripts/journey/shadow_store.gd")
 const Save = preload("res://scripts/journey/progress.gd")
 const PATH := "user://city.cfg"
 const DEFAULTS := {
+	"keys_only":false,"narrator":true,
 	"note_volume":0.85,"adaptive_mix":true,"sky_mode":0,"wheel_delay":0.24,
 	"key_run":true,"pad_run":true,"pad_repeat":true,"pad_hints":true,"pad_symbols":false,
 	"cursor_size":1.0,"cursor_hide":true,"cursor_time":2.0,
@@ -361,3 +362,8 @@ func advance(index: int, background := false) -> void:
 		save_progress()
 	else:
 		commit()
+
+func claim_return_line(street:String) -> bool:
+	if not option("narrator") or cfg.has_section_key("return_voice",street):return false
+	cfg.set_value("return_voice",street,true)
+	return true

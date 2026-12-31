@@ -10,6 +10,7 @@ var offset := Vector2.ZERO
 var extent := Vector2.ZERO
 var accent := PrintArt.RED
 var current_act := -1
+var current_site := Vector2i(-1,-1)
 const Daylight = preload("res://scripts/art/daylight.gd")
 var dial: Daylight
 var sky: Node2D
@@ -46,16 +47,18 @@ func refresh() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	parallax = Vector2.INF
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	build_sky(game.wells.scenery(),game.section.position.x)
+	build_sky(game.wells.scenery(),game.section.position.x,game.wells.inside)
 
-func build_sky(record: int, origin: float) -> void:
+func build_sky(record: int, origin: float, well := false, blend := true) -> void:
 	var act := PrintArt.act(record)
-	if current_act == act:
+	var site := Vector2i(record,int(well))
+	if current_act == act and current_site == site:
 		if game and game.chapter.active:
 			reference_x = origin
 		return
 	accent = Color(PrintArt.TINT[act])
 	current_act = act
+	current_site = site
 	var old := sky
 	sky = Node2D.new()
 	sky.show_behind_parent = true
@@ -73,9 +76,14 @@ func build_sky(record: int, origin: float) -> void:
 	for i in PrintArt.PLANES.size():
 		var sheet := Node2D.new()
 		sheet.name = PrintArt.PLANES[i]
+		if i==1:
+			var stock := ShaderMaterial.new()
+			stock.shader = preload("res://shaders/district_stock.gdshader")
+			stock.set_shader_parameter("grain",preload("res://assets/ink/stock.png"))
+			sheet.material = stock
 		sky.add_child(sheet)
 		layers.append(sheet)
-		sheet.draw.connect(PrintArt.scenery.bind(sheet,i,act))
+		sheet.draw.connect(PrintArt.scenery.bind(sheet,i,act,record,well))
 		if i==2:
 			tram = Node2D.new()
 			tram.name = "Tram"
@@ -107,7 +115,7 @@ func build_sky(record: int, origin: float) -> void:
 	(shade.material as ShaderMaterial).set_shader_parameter("tint",Color("060912").lerp(accent,0.035))
 	(shade.material as ShaderMaterial).set_shader_parameter("light_color",accent.lerp(PAPER,0.32))
 	if old:
-		if not SettingsManager.reduced_motion:
+		if blend and not SettingsManager.reduced_motion:
 			sky.modulate.a = 0
 			var tw := create_tween()
 			tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

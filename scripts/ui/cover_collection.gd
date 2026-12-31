@@ -140,8 +140,9 @@ func draw(ui) -> void:
 		Ink.center(ui,Vector2(box.end.x-24,at.y+30),"%02d"%(i+1),16,tint,true,44)
 		ui.register(box,id)
 	ui.register(Rect2(clip.position,clip.size),"gallery_card")
-	if page not in available: action = 0
+	if page not in available and ui.guide.current(ui)!="street_book": action = 0
 	City.link(ui,Rect2(392,615,249,66),"全屏欣赏","gallery",Ink.MINT,action==0)
+	City.link(ui,Rect2(657,615,255,66),"街景索引","street_book",Ink.GOLD,ui.guide.current(ui)=="street_book")
 	if page in available:
 		for i in 6:
 			var x := 394+(i%3)*274
@@ -163,4 +164,4 @@ func draw(ui) -> void:
 		Ink.center(ui,Vector2(805,493),"自由欣赏",34,Ink.PAPER,true)
 		Ink.center(ui,Vector2(805,549),"在旅程中抵达这一幕后，可设为主页背景。",21,Ink.MUTED,false,650)
 	Ink.text(ui,Vector2(left,658),"%02d / %02d"%[available.size(),PrintArt.ACT.size()],23,Ink.GOLD,true)
-	Ink.text(ui,Vector2(675,656),"点按下排按钮可切换日夜和日月样式" if ui.touch() else "左右翻页，上下选择，确认应用或轮换日月样式。",18,Ink.MUTED,false,532)
+	Ink.text(ui,Vector2(936,656),"%02d × 7    /    %03d"%[PrintArt.Districts.DISTRICTS.size(),FieldGuide.street_count()],20,Ink.MUTED,true,258)

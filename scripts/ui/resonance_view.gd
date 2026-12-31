@@ -60,6 +60,8 @@ static func preview(ui,b) -> String:
 			Ink.text(ui,at+Vector2(192,39),"%02d"%[idx+1],18,Ink.MUTED)
 	var labels := [t("开始","Start","開始"),t("切换八折","Use 8 stages","八折に切替") if a.compact else t("切换四折","Use 4 stages","四折に切替"),t("切换分路","Switch path","分岐を変更"),t("重新编排","Shuffle","再編成"),t("六组联动","Echo pairs","連携"),t("回响图谱","Echoes","残響図鑑"),t("影子库","Shadows","影の記録"),"输入路线码"]
 	for i in 8: b.button(ui,Rect2(66+288*(i%4),425+83*floori(i/4.0),278,70),labels[i],i)
+	b.button(ui,Rect2(814,41,216,65),t("千折纸境","Long run · ZH","千折・中国語"),8)
+	if b.focus==8:return t("三幕长局   ·   择路、招募与装订   ·   自动续存","Choose routes, recruit allies and bind a book. Chinese text.","道選び・仲間集め・製本。中国語版。")
 	if b.focus==2:
 		var other: Array = a.sequence(a.seed_code^1,a.compact)
 		var idx := 2 if a.compact else 5

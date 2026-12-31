@@ -30,7 +30,7 @@ func tick(ui,dt: float) -> void:
 	if n!=pixels:
 		pixels = n
 		Input.set_custom_mouse_cursor(shape(n))
-	var hide: bool = ui.pad or (settings.option("cursor_hide") and idle>settings.option("cursor_time") and ui.held.is_empty() and not ui.prefs.slider)
+	var hide: bool = ui.keys_only() or ui.pad or (settings.option("cursor_hide") and idle>settings.option("cursor_time") and ui.held.is_empty() and not ui.prefs.slider)
 	if hide!=hidden:
 		hidden = hide
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if hide else Input.MOUSE_MODE_VISIBLE

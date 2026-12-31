@@ -1,11 +1,11 @@
 # 纸城的编辑、打包与复验
 
-## v0.99.25 发布检查
+## v0.99.28 发布检查
 
-- 先读[美术规范](设计与美术规范.md)和[验收记录](0.99.25内部验收.md)。使用 Godot 4.8 导入后执行 `python tools/blockism.py pack-check` 和 `python tools/font_coverage_check.py`。
-- 城景每层仅保留最近两组网格。第一层远楼（索引 1）还依赖 skyline_state。增加可变绘制参数时同步更新缓存键。用 `godot --windowed --resolution 960x540 --fixed-fps 60 --script tests/skyline_cache_check.gd` 比较重复绘制成本。
+- 先读[美术规范](设计与美术规范.md)和[验收记录](0.99.28发布验收.md)。使用 Godot 4.8 导入后执行 `python tools/blockism.py pack-check` 和 `python tools/font_coverage_check.py`。
+- 城景每层仅保留最近两组网格。街区建筑（索引 1）按幕、关卡和井道状态缓存，其余层按幕与地点类型缓存。局内从岛上的街道观察，完整岛体只用于总览。增加可变绘制参数时同步更新缓存键。用 `godot --windowed --resolution 960x540 --fixed-fps 60 --script tests/skyline_cache_check.gd` 比较重复绘制成本。
 - 纸纹原图保留 1254 × 1254。导入时等比限制到 1024，WebP 质量 0.90。改动后复查暗部纤维、折面与全屏立绘。
-- 公开包使用原项目、正常解锁和 Android 版本号 90。独立测试包仅在隔离副本加入验收脚本，禁止上传。对 MSI、ZIP、APK 生成 SHA256SUMS.txt，上传后逐项核验大小与摘要。
+- 公开包使用原项目、正常解锁和 Android 版本号 93。独立测试包仅在隔离副本加入验收脚本，禁止上传。对 MSI、ZIP、APK 生成 SHA256SUMS.txt，上传后逐项核验大小与摘要。
 
 转场的画面测量、存档与竞速兼容性、移动端复验方法见[转场与体验自检](转场与体验自检.md)。
 
