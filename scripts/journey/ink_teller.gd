@@ -13,7 +13,7 @@ func _init() -> void:
 		var file:=FileAccess.open(CACHE,FileAccess.READ)
 		if file and file.get_length()<=LIMIT:
 			var update:=decode(file.get_buffer(file.get_length()))
-			if update:lines=update
+			if update and update.revision>lines.revision:lines=update
 
 func decode(body:PackedByteArray) -> Dictionary:
 	if body.size()>LIMIT:return {}
@@ -30,7 +30,7 @@ func decode(body:PackedByteArray) -> Dictionary:
 			if not text is String or text.strip_edges().is_empty() or text.length()>36:return {}
 			for c in text:
 				var cp:int=c.unicode_at(0)
-				if not Ui.BODY.has_char(cp):return {}
+				if not preload("res://data/ui/body.tres").has_char(cp):return {}
 				if not (cp>=0x4e00 and cp<=0x9fff or c in "，。？！、……《》“”· "):return {}
 	return obj
 

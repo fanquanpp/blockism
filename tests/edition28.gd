@@ -23,6 +23,8 @@ func shot(tag:String) -> void:
 	root.get_texture().get_image().save_png("res://build/work28/"+tag+".png")
 
 func run() -> void:
+	var early=preload("res://scripts/journey/ink_teller.gd").new()
+	assert(early.decode(JSON.stringify(early.BOOK.data).to_utf8_buffer()))
 	g=load("res://scenes/Main.tscn").instantiate()
 	g.save_path="user://.edition28_%d.cfg"%OS.get_process_id()
 	root.add_child(g)
