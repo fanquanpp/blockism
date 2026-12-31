@@ -1,6 +1,6 @@
 # Blockism · Existence and Connection
 
-[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.28** · Godot 4.8 · Windows x64 / Android ARM64
+[Home / 首页](README.md) · [简体中文](README.zh-CN.md) · Version **0.99.29** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[Discover Blockism on GodotHub](https://godothub.com/zh/1535934/blockism)**
 
@@ -17,6 +17,12 @@ In *Existence and Connection*, switch between six companions to open paths for o
 **BLOCKISM** is a constructivist side-scrolling puzzle platformer about existence and connection, told through paper, geometry, colour and sound. The campaign is fully playable offline, with no accounts or in-app purchases. Keyboard, gamepad and landscape touch controls are supported. Play in Simplified Chinese, English or Japanese.
 
 ![A rooftop in the paper city](docs/images/roof.jpg)
+
+## 0.99.29 · Chain swings
+
+Orange can swing across all 17 of her main-story stages. Jump and use Skill to hook a high ring, press Jump in the air to transfer, then release with Skill on the upswing. Stay on shore to attach a low bridge for companions.
+
+The expedition now shares movement and jump bindings with the street. Rebind Passage to change Drop. Its folding exit tracks the seal and remaining enemies. The journal pairs story prints with a moving terrain profile.
 
 ## 0.99.28 · Fold and rebound
 

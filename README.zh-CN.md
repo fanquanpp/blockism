@@ -1,6 +1,6 @@
 # 方块主义 · 存在与连接
 
-[首页 / Home](README.md) · [English](README.en.md) · 版本 **0.99.28** · Godot 4.8 · Windows x64 / Android ARM64
+[首页 / Home](README.md) · [English](README.en.md) · 版本 **0.99.29** · Godot 4.8 · Windows x64 / Android ARM64
 
 **[在 GodotHub 查看《方块主义》](https://godothub.com/zh/1535934/blockism)**
 
@@ -21,6 +21,12 @@
 **《方块主义》（BLOCKISM）** 是一款构成主义风格的横版平台解谜游戏，以纸张、几何形体、色彩与声音呈现「存在与连接」。主线可完全离线游玩，无账号、无内购，可使用键盘、手柄或横屏触控。
 
 ![印刷厂屋顶](docs/images/roof.jpg)
+
+## 0.99.29 · 连环摆荡
+
+橙登场的 17 个主线关卡共设 95 个摆荡点。跳起抓环，空中按跳跃换钩，上升时再按能力松手。站在岸边仍可接低环架桥。
+
+[查看手记、远征折门、按键与验收记录](docs/0.99.29发布验收.md)。
 
 ## 0.99.28 · 纸境回弹
 
