@@ -64,6 +64,8 @@ func enter(ui, next: String) -> void:
 	if next=="help" and ui.screen!="leave":
 		ui.help_from = ui.screen
 	if next=="book" and ui.screen not in ["gallery","leave"]:
+		ui.guide.index_open=false
+		ui.guide.origin_page=FieldGuide.Origin.READER
 		ui.collection.refresh(ui.game)
 		ui.collection.action = 0
 		ui.guide.command_index = 0
@@ -117,6 +119,17 @@ func enter(ui, next: String) -> void:
 	ui.queue_redraw()
 
 func back(ui) -> void:
+	if ui.screen=="book" and ui.guide.origin_page!=FieldGuide.Origin.READER:
+		match ui.guide.origin_page:
+			FieldGuide.Origin.ABILITY:
+				ui.guide.index_kind=0
+				ui.guide.open_item(ui,ui.guide.page-6)
+			FieldGuide.Origin.MAP:
+				ui.guide.exhibition.clean=false
+				ui.guide.origin_page=FieldGuide.Origin.READER
+				ui.open(ui.book_from)
+			_: ui.guide.show_index(ui)
+		return
 	if ui.screen=="gallery" and ui.gallery.streets and not ui.gallery.clean and not ui.gallery.index_open:
 		ui.gallery.show_index()
 		return

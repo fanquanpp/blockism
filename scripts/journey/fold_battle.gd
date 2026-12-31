@@ -260,7 +260,7 @@ func settle(win:bool) -> void:
 	clear_input()
 	if not win:
 		page="loss"
-		note="止步第 %d 房    /    得分 %d    /    已获技能点和熟练度保留"%[run.room+1,run.score]
+		note=Ui.Lang.text("止步第 %d 房    /    得分 %d    /    已获技能点和熟练度保留")%[run.room+1,run.score]
 		run={}
 		save()
 		return
@@ -292,7 +292,7 @@ func settle(win:bool) -> void:
 		meta.ceiling=mini(8,maxi(meta.ceiling,run.rank+1))
 		meta.points+=3
 		page="win"
-		note="全册 18 房    /    得分 %d    /    最高开放难度 %d"%[run.score,meta.ceiling]
+		note=Ui.Lang.text("全册 18 房    /    得分 %d    /    最高开放难度 %d")%[run.score,meta.ceiling]
 		run={}
 	else:
 		run.phase="reward"

@@ -20,6 +20,19 @@ var host_text := ""
 var team := false
 var lobby_action := ""
 var mode := ""
+var progress := ["","","","","",""]
+
+func refresh_progress() -> void:
+	var w=xp.workshop
+	var cfg:ConfigFile=w.config(xp.game)
+	for i in [0,2,3]:
+		var rows:Array=xp.game.duet.Protocol.ROOMS.data if i==2 else w.CATALOG.data.filter(func(row): return row.kind==("solo" if i==0 else "board"))
+		if i==3: rows.append_array(w.CREASES.data)
+		var done:=0
+		for row in rows:
+			if w.record(cfg,row,"done")>0: done+=1
+		progress[i]="%02d/%02d"%[done,rows.size()]
+
 
 func setup(expedition) -> void:
 	xp = expedition
@@ -35,6 +48,7 @@ func page(ui, name: String) -> void:
 	var previous:String = xp.phase
 	xp.phase = name
 	mode = name
+	if name=="studio": refresh_progress()
 	ui.held.clear()
 	xp.message = ""
 	focus = 0
@@ -183,8 +197,9 @@ func key(ui,k: int) -> void:
 		ui.hot = ""
 		Sfx.play("ui_hover",-6)
 		return
-	if xp.phase in ["network","pairs","puzzles"] and k in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+	if xp.phase in ["studio","cabinet","skills","network","pairs","puzzles"] and k in [KEY_UP,KEY_W,KEY_DOWN,KEY_S,KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
 		var grid := [[0,1,2,7],[3,4],[5,6]] if xp.phase=="network" else [[0,1,2],[3,4,5],[6,7,8,9]]
+		if xp.phase in ["cabinet","skills"]: grid=[[0,1,2],[3,4,5],[6,7,8]]
 		if xp.phase=="puzzles":
 			grid=[]
 			var cards:int = list.size()-5
@@ -201,7 +216,7 @@ func key(ui,k: int) -> void:
 			ui.hot = ""
 			Sfx.play("ui_hover",-6)
 			return
-	var step := 4 if xp.phase=="resonance" else 2 if xp.phase=="studio" or (xp.phase=="proof" and list.size()==4) else 3 if xp.phase in ["connect","seed","skills","cabinet","pairs"] else 1
+	var step := 4 if xp.phase=="resonance" else 2 if (xp.phase=="proof" and list.size()==4) else 3 if xp.phase in ["connect","seed"] else 1
 	match k:
 		KEY_UP,KEY_W: focus -= step
 		KEY_DOWN,KEY_S: focus += step

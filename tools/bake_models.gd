@@ -27,7 +27,7 @@ func _initialize() -> void:
 			continue
 		count += 1
 		var arrays := _read(id)
-		if id!="shard": solid_faces(arrays)
+		if id!="shard": solid_faces(arrays,id)
 		if id == "shard":
 			var mat := StandardMaterial3D.new()
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -36,6 +36,10 @@ func _initialize() -> void:
 		else:
 			var mat := ShaderMaterial.new()
 			mat.shader = PAINT
+			var meta:=FileAccess.get_file_as_string("res://data/characters/"+id+".tres")
+			var dye=str_to_var(meta.get_slice("color = ",1).get_slice("\n",0))
+			assert(dye is Color)
+			mat.set_shader_parameter("accent",dye)
 			_save(id, arrays, mat)
 	print("BAKED ", count, " models")
 	quit()
@@ -74,18 +78,34 @@ func _read(id: String) -> Array:
 	data[Mesh.ARRAY_INDEX] = file.get_buffer(total * 4).to_int32_array()
 	return data
 
-# The body and the front decals have independent vertices in the source.
-# Mark entire faces once at bake time. UV.y distinguishes solid stock from ink.
-func solid_faces(data: Array) -> void:
-	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
-	var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
-	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
-	for i in range(0,indices.size(),3):
-		var a := indices[i]
-		var b := indices[i+1]
-		var c := indices[i+2]
-		if normals[a].z>0.001 or minf(vertices[a].z,minf(vertices[b].z,vertices[c].z))>=0: continue
-		for j in [a,b,c]:
-			uv[j] = Vector2.ONE
-	data[Mesh.ARRAY_TEX_UV] = uv
+# Retain the outer stock, printing marks on its surface rather than adding depth.
+# UV.y = 1 on undecorated planes, 2..7 on the six front designs.
+func solid_faces(data:Array,id:String) -> void:
+	var role:=ACTIVE.find(id)
+	var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var normals:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+	var indices:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+	var keep:=PackedInt32Array()
+	var remap:={}
+	for i in indices:
+		var v:=points[i]
+		if role<3 and (absf(v.x)<0.4999 or absf(v.y)<0.4999): continue
+		if not remap.has(i): remap[i]=remap.size()
+		keep.append(remap[i])
+	var xyz:=PackedVector3Array()
+	var ns:=PackedVector3Array()
+	var uv:=PackedVector2Array()
+	var ink:=PackedColorArray()
+	for i in remap:
+		var v:=points[i]
+		if role<3: v.z=signf(v.z)*0.5
+		xyz.append(v)
+		ns.append(normals[i])
+		uv.append(Vector2(1,2+role if normals[i].z>0.01 else 1))
+		ink.append(Color.WHITE)
+	assert(keep.size()==[36,36,36,24,24,12][role],id)
+	data[Mesh.ARRAY_VERTEX]=xyz
+	data[Mesh.ARRAY_NORMAL]=ns
+	data[Mesh.ARRAY_TEX_UV]=uv
+	data[Mesh.ARRAY_COLOR]=ink
+	data[Mesh.ARRAY_INDEX]=keep

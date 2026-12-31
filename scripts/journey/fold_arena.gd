@@ -11,6 +11,19 @@ var skills:Array
 var gifts:Array
 var zone:int
 var hero:int
+var hurt_half:Vector2
+var diamond:bool
+
+# Distance from the projectile centre or the nearest corner of an enemy box
+# to the front projection. The inset keeps the original grazing allowance.
+func hurt_distance_squared(offset:Vector2,extent:float=0.0) -> float:
+	var q:=(offset.abs()-Vector2.ONE*extent).max(Vector2.ZERO)
+	if diamond:
+		if q.x+q.y<=hurt_half.y:return 0.0
+		var x:=clampf((q.x-q.y+hurt_half.y)*0.5,0,hurt_half.y)
+		return q.distance_squared_to(Vector2(x,hurt_half.y-x))
+	return (q-hurt_half).max(Vector2.ZERO).length_squared()
+
 var room:int
 var rank:int
 var master:int
@@ -65,6 +78,9 @@ func begin(b) -> void:
 	var r:Dictionary=b.run
 	cue=""
 	hero=r.hero
+	var profile:=Geometries.get_def(hero)
+	diamond=profile.pointed()
+	hurt_half=Vector2(14.0*profile.size.x/profile.size.y,14)
 	room=r.room
 	zone=floori(room/6.0)
 	boss=room%6==5
@@ -301,7 +317,7 @@ func step(dt:float,held:Array,pressed:Dictionary) -> void:
 	for e in enemies:
 		if e.hp<=0 or frost>0:continue
 		var body:=35 if e.kind>=4 else 19
-		if absf(e.pos.x-center.x)<body+13 and absf(e.pos.y-center.y)<body+14:hurt(1)
+		if hurt_distance_squared(e.pos-center,body)==0.0:hurt(1)
 	var had_enemies:=not enemies.is_empty()
 	for j in range(enemies.size()-1,-1,-1):
 		if enemies[j].hp<=0:enemies.remove_at(j)
@@ -310,7 +326,8 @@ func step(dt:float,held:Array,pressed:Dictionary) -> void:
 		var s:Dictionary=shots[j]
 		if frost<=0:s.pos+=s.vel*dt*(1.0-0.17*int(has(16))-0.12*int(hero==2))
 		var remove:=not Rect2(-24,-24,1108,448).has_point(s.pos)
-		if s.pos.distance_to(center)<22-3*int(has(23))-mini(5,gifts[4]*2):
+		var shot_radius:=8-3*int(has(23))-mini(5,gifts[4]*2)
+		if hurt_distance_squared(s.pos-center)<=shot_radius*shot_radius:
 			hurt(1)
 			remove=true
 		if remove:shots.remove_at(j)

@@ -67,7 +67,7 @@ func draw(g, p: Player, pos: Vector2, half: Vector2, sun: Vector2) -> void:
 			var drop := Vector2(offset*3.4,3.2*gravity)*unit
 			var cast := Rect2(pos+drop-shape-Vector2(0,p.body.position.y*px),shape*2)
 			var ink := Color(NIGHT,0.58*p.focus_alpha*p.opacity)
-			if p.def.shape in [GeometryDef.Shape.DIAMOND,GeometryDef.Shape.NOTCHED]:
+			if p.def.pointed():
 				g.draw_texture_rect(Ink.asset(p.def.slug+"_print"),cast,false,ink)
 			else:
 				g.draw_rect(cast,ink)

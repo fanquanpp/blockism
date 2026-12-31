@@ -5,6 +5,44 @@ const HEADINGS := ["同行者","机关与地形","沿途手记","背景图鉴","
 const Record = preload("res://scripts/art/record_press.gd")
 const Gallery = preload("res://scripts/ui/print_gallery.gd")
 var exhibition := Gallery.new()
+var index_open:=false
+var index_kind:=0
+var index_cursor:=0
+enum Origin { READER, INDEX, ABILITY, MAP }
+var origin_page:=Origin.READER
+
+func show_index(ui) -> void:
+	index_open=true
+	origin_page=Origin.READER
+	index_kind=0 if tab==0 else 2 if page<6 else 1
+	index_cursor=page-(6 if index_kind==1 else 0)
+	exhibition.clean=false
+	exhibition.release_drag()
+	ui.reset_targets()
+
+func open_item(ui,n:int,source:=Origin.INDEX) -> void:
+	if n<0 or n>(5 if index_kind==2 else 6): return
+	index_open=false
+	choose(0 if index_kind==0 else 5)
+	pick(n+(6 if index_kind==1 else 0))
+	origin_page=source
+	exhibition.clean=tab==5
+	command_index=0
+	ui.reset_targets()
+
+func index_key(ui,k:int) -> void:
+	var total:=6 if index_kind==2 else 7
+	match k:
+		KEY_ENTER,KEY_KP_ENTER,KEY_SPACE: open_item(ui,index_cursor)
+		KEY_F,KEY_TAB:
+			if index_kind!=2: index_kind=1-index_kind
+		KEY_LEFT,KEY_A,KEY_Q: index_cursor=posmod(index_cursor-1,total)
+		KEY_RIGHT,KEY_D,KEY_E: index_cursor=(index_cursor+1)%total
+		KEY_UP,KEY_W: index_cursor=6 if index_cursor<3 and total==7 else posmod(index_cursor-3,6)
+		KEY_DOWN,KEY_S: index_cursor=2 if index_cursor==6 else (index_cursor+3)%6
+	ui.hot=""
+	ui.queue_redraw()
+
 const CREW := [
 	["起跳后再跳一次，贴墙按住跳跃向上爬。轻点能力沿输入方向横冲，空中也能用，落地恢复。自动疾跑可在设置中调整。","站在黄的头顶再起跳，越过高墙。遇到火线时，从上方冲刺点火，让橙接力。"],
 	["按住跳跃落地会弹得更高。站稳后按住能力一秒进入待命，再按一次就能取消。","同伴在头顶起跳可达两倍高度。待命时，落到头顶就会触发三倍顶弹，随后黄会隐没三秒。"],
@@ -111,6 +149,8 @@ var observed := Vector4i(-1,-1,-1,-1)
 var observed_pose := Vector2.ZERO
 
 func restore(cfg: ConfigFile) -> void:
+	index_open=false
+	origin_page=Origin.READER
 	for i in last.size():
 		tab = i
 		var n = cfg.get_value("archive","page_"+str(i),0)
@@ -195,12 +235,15 @@ func toggle() -> void:
 	Sfx.play("ui_toggle_off" if paused else "ui_toggle_on",-7)
 
 func swipe(delta: Vector2) -> bool:
+	if index_open: return false
 	if absf(delta.x)<72 or absf(delta.y)*1.4>absf(delta.x):
 		return false
 	turn(1 if delta.x<0 else -1)
 	return true
 
 func choose(value: int) -> void:
+	index_open=false
+	origin_page=Origin.READER
 	if tab!=value and value>=0 and value<HEADINGS.size():
 		exhibition.clean = false
 		exhibition.release_drag()
@@ -227,7 +270,11 @@ func pick(value: int) -> void:
 		exhibition.select(page)
 
 func turn(delta: int) -> void:
-	pick(posmod(page+delta,count()))
+	if origin_page!=Origin.READER and tab==5:
+		var group_id:=Gallery.group(page)
+		var first:int=Gallery.START[group_id]
+		pick(first+posmod(page-first+delta,Gallery.START[group_id+1]-first))
+	else: pick(posmod(page+delta,count()))
 	Sfx.play("ui_page",-5)
 
 func switch(delta: int) -> void:
@@ -247,6 +294,7 @@ func current(ui) -> String:
 	return list[n] if n>=0 and n<list.size() else list[0]
 
 func draw_focus(ui) -> void:
+	if index_open: return
 	if (ui.touch() and not ui.keyboard_menu) or ui.pad or (tab==5 and exhibition.clean): return
 	Ink.text(ui,Vector2(297,29),"Q / E 换栏      A / D 翻页      W / S 选择操作      Enter 确认",15,Ink.MUTED,true,875)
 	var id := current(ui)
@@ -257,6 +305,15 @@ func draw_focus(ui) -> void:
 	ui.draw_colored_polygon([at+Vector2(-9,0),at+Vector2(4,0),at+Vector2(-9,9)],Ink.GOLD.darkened(0.32))
 
 func navigate(ui,key: int) -> void:
+	if index_open:
+		index_key(ui,key)
+		return
+	if key==KEY_F and tab==0:
+		ui.trigger("see_portrait")
+		return
+	if key==KEY_M and (tab==0 or (tab==5 and page<13 and not exhibition.clean)):
+		show_index(ui)
+		return
 	if tab==5 and exhibition.clean:
 		if key in [KEY_Q,KEY_E,KEY_PAGEUP,KEY_PAGEDOWN]:
 			turn(-1 if key in [KEY_Q,KEY_PAGEUP] else 1)
@@ -330,6 +387,9 @@ func tick(g,dt: float) -> void:
 	last_time = g.age
 
 func draw(g) -> void:
+	if index_open:
+		preload("res://scripts/ui/overview.gd").collection(g,self)
+		return
 	if tab==5 and exhibition.clean:
 		exhibition.draw(g,self)
 		return
@@ -493,6 +553,9 @@ func draw(g) -> void:
 		g.draw_colored_polygon([at+Vector2(-11,0),at+Vector2(0,-10),at+Vector2(11,0),at+Vector2(0,10)],tint)
 		g.draw_colored_polygon([at+Vector2(-11,0),at+Vector2(0,10),at+Vector2(11,0)],tint.darkened(0.4))
 		Ink.text(g,Vector2(347,662),City.NAMES[city],20,tint,true,285)
+	elif tab==0:
+		City.link(g,Rect2(61,622,230,65),"角色总览","show_index",Ink.MINT)
+		City.link(g,Rect2(301,622,230,65),"角色立绘","see_portrait",Ink.GOLD)
 	else:
 		Ink.text(g,Vector2(66,662),footer,18,Ink.MUTED,false,608)
 	Ink.center(g,Vector2(949,655),"%02d  /  %02d" % [page+1,count()],21)

@@ -8,7 +8,6 @@ const Shape = preload("res://scripts/art/chapter_geometry.gd")
 const Scenes = preload("res://scripts/art/portrait_scenes.gd")
 const PLATES := ["屋顶晨光","没有地址的信","墨点种子","破纸而生","向光开花","潮汐刻度","风轮工厂","山谷折线","单程票根","消失的笔迹","纸纤维","密集街区","空心日轮","叠页之间"]
 const VERSIONS := ["原色套印","夜间反印","折痕分解"]
-var cities := {}
 var drag_id := -2
 var anchor := Vector2.ZERO
 var turned := false
@@ -51,9 +50,9 @@ func drop(id:int) -> bool:
 const Portrait = preload("res://scripts/ui/portrait_press.gd")
 
 func update(ui,book,dt:float) -> void:
-	if not SettingsManager.reduced_motion and not stopped: clock+=minf(dt,0.07)
+	if not book.index_open and not SettingsManager.reduced_motion and not stopped: clock+=minf(dt,0.07)
 	var n:int=book.page-START[1]
-	if not rotating(book.page):
+	if book.index_open or not rotating(book.page):
 		if ui.portrait:
 			ui.portrait.queue_free()
 			ui.portrait=null
@@ -62,7 +61,14 @@ func update(ui,book,dt:float) -> void:
 		ui.portrait=Portrait.new()
 		ui.add_child(ui.portrait)
 	var yaw:float=[-0.39,0.74,-0.78][variant_id]
-	ui.portrait.pose(n,Vector3(0.24+0.09*cos(clock)+rotation.y,yaw+0.29*sin(clock*0.82)+rotation.x,-0.09),variant_id==2)
+	var frame:=snappedf(clock,1.0/30.0) if drag_id==-2 else clock
+	var pitch:=0.24+0.09*cos(frame)
+	yaw+=0.29*sin(frame*0.82)
+	if variant_id==0 and n>=3:
+		# Keep the prism's end cap and the two diamond silhouettes legible.
+		pitch=0.5+0.06*cos(frame) if n==3 else 0.055+0.052*cos(frame)
+		yaw=-0.13+0.11*sin(frame*0.82) if n==3 else 0.12*sin(frame*0.82)
+	ui.portrait.pose(n,Vector3(pitch+rotation.y,yaw+rotation.x,-0.09),variant_id==2)
 
 static func caption(ui,page:int) -> String:
 	var n:int = page-START[group(page)]
@@ -134,13 +140,12 @@ func draw(ui,book) -> void:
 	if series==1: Stock.grain(ui,grain_box,0.08)
 	match series:
 		0:
-			if not cities.has(n): cities[n]=City.new(n,false)
+			var city=ui.travel.model(n,false)
 			if split:
-				var city= cities[n]
 				ui.draw_set_transform(pos+Vector2(24,-14)*zoom,0,Vector2.ONE*1.21*zoom)
 				RenderingServer.canvas_item_add_triangle_array(ui.get_canvas_item(),city.indices,city.vertices,PackedColorArray([Color(dye,0.26)]))
 				ui.draw_set_transform(Vector2.ZERO)
-			cities[n].draw(ui,pos+Vector2.DOWN*19*zoom,1.21*zoom,t,true,0.0 if night else 1.0)
+			city.draw(ui,pos+Vector2.DOWN*19*zoom,1.21*zoom,t,true,0.0 if night else 1.0)
 		1:
 			if not custom:
 				ui.draw_circle(pos,140*zoom,dye.darkened(0.74 if night else 0.44),true,-1,true)
@@ -193,7 +198,7 @@ func draw(ui,book) -> void:
 	Ink.text(ui,Vector2(425,180),"PL.  "+folio_number(page),17,Ink.PAPER,true,170)
 	Ink.text(ui,Vector2(423,553),VERSIONS[variant_id],18,Ink.PAPER,true,208)
 	ui.register(panel,"art_clean")
-	if has_model(page): Ink.text(ui,Vector2(949,553),"全屏后拖动旋转",17,Ink.PAPER,true,240,HORIZONTAL_ALIGNMENT_RIGHT)
+	if series<2: City.link(ui,Rect2(955,504,231,65),"角色总览" if series==1 else "悬浮纸城","show_index",Ink.MINT)
 	Ink.text(ui,Vector2(66,170),"PAPER CITY     /     ATELIER",17,Ink.GOLD,true,318)
 	Ink.text(ui,Vector2(65,225),caption(ui,page),34,Ink.PAPER,true,315)
 	for i in SERIES.size():

@@ -152,7 +152,7 @@ func draw(ui,a,t,foot: Rect2) -> void:
 		return
 	var city := int(t.row.city)
 	var ink := Color(COLORS[city])
-	var title := "纸城长旅    /    %02d   %s纸城    ·    %s"%[t.stop+1,t.CITIES[city],t.row.title]
+	var title := Ui.Lang.text("纸城长旅    /    %02d   %s纸城    ·    %s")%[t.stop+1,t.CITIES[city],t.row.title]
 	var header_width:=bar.size.x
 	if t.panel=="route":
 		var chips:=minf(410,bar.size.x*0.42)
@@ -169,9 +169,9 @@ func draw(ui,a,t,foot: Rect2) -> void:
 	var b=t.board
 	if t.panel=="play":
 		grid(ui,left,b)
-		Ink.text(ui,p+Vector2(0,h*0.14),"第 %d / %d 层     ·     %d 步"%[b.layer+1,b.layers.size(),b.steps],24,Print.BLACK,true,w)
+		Ink.text(ui,p+Vector2(0,h*0.14),Ui.Lang.text("第 %d / %d 层     ·     %d 步")%[b.layer+1,b.layers.size(),b.steps],24,Print.BLACK,true,w)
 		Ink.text(ui,p+Vector2(0,h*0.29),t.row.goal,23,Print.BLACK,false,w)
-		Ink.text(ui,p+Vector2(0,h*0.45),b.RULES[b.role][0],23,Print.COBALT,true,w)
+		Ink.text(ui,p+Vector2(0,h*0.45),b.RULES[b.role][Ui.Lang.language],23,Print.COBALT,true,w)
 		Ink.text(ui,p+Vector2(0,h*0.59),"抵达方框印台。末层先取菱形金印可额外留印。",21,Print.BLACK,false,w)
 		Ink.text(ui,p+Vector2(0,h*0.74),t.message,21,Print.VERMILION,true,w)
 		a.bar(ui,[6,7,8],Rect2(p.x,right.end.y-h*0.21,w,h*0.17))
@@ -181,22 +181,22 @@ func draw(ui,a,t,foot: Rect2) -> void:
 		Film.draw(ui,stage,t.stop,t.clock)
 		Ink.center(ui,Vector2(left.get_center().x,stage.position.y-32),("月亮之外" if t.stop<14 else "折起的往日"),23,Ink.PAPER,true,side)
 		Ink.center(ui,Vector2(left.get_center().x,stage.end.y+34),"  /  ".join(PackedStringArray([t.CITIES[city]+"纸城","%02d"%int(t.stop+1)])),19,Ink.GOLD,true,side)
-		Ink.text(ui,p+Vector2(0,h*0.14),"旅程   %02d / 22       街道   %03d / 108"%[t.solved,t.seen],24,Print.BLACK,true,w)
+		Ink.text(ui,p+Vector2(0,h*0.14),Ui.Lang.text("旅程   %02d / 22       街道   %03d / 108")%[t.solved,t.seen],24,Print.BLACK,true,w)
 		for i in 22:
 			ui.draw_rect(Rect2(p.x+i*w/22,p.y+h*0.21,w/22-4,8),Print.BLACK if i<t.solved else Color("c9bfaf"))
 			if i==t.stop: ui.draw_rect(Rect2(p.x+i*w/22,p.y+h*0.21+10,w/22-4,5),Print.VERMILION)
 		Ink.text(ui,p+Vector2(0,h*0.38),t.row.goal,24,Print.BLACK,true,w)
-		var desc: String=t.row.result if t.stop<t.solved else ("按顺序抵达每一层的印台。" if t.unlocked() else "在主线到访 %d 条不同街道后开放。"%t.row.need)
+		var desc: String=t.row.result if t.stop<t.solved else ("按顺序抵达每一层的印台。" if t.unlocked() else Ui.Lang.text("在主线到访 %d 条不同街道后开放。")%t.row.need)
 		if t.unlocked() and t.stop>=t.solved and ui.game.settings.option("narrator"):
 			desc=ui.teller.lines.trail[t.stop]
 		Ink.text(ui,p+Vector2(0,h*0.52),desc,23,Print.BLACK,false,w)
 		var info: String=t.message
 		if info.is_empty() and t.stop<t.solved:
 			var cfg: ConfigFile=t.profile
-			info="最佳   %d 步"%cfg.get_value(t.GROUP,t.row.id)+("    ◆ 金印" if cfg.get_value(t.GROUP,t.row.id+"_gold",false)==true else "")
+			info=Ui.Lang.text("最佳   %d 步")%cfg.get_value(t.GROUP,t.row.id)+("    ◆ 金印" if cfg.get_value(t.GROUP,t.row.id+"_gold",false)==true else "")
 		Ink.text(ui,p+Vector2(0,h*0.67),info,22,Print.VERMILION,true,w)
 		for j in t.row.cast.size(): Ink.actor(ui,t.row.cast[j],p+Vector2(24+56*j,h*0.84),38)
-		Ink.text(ui,p+Vector2(190,h*0.86),"金印   %02d / 22    ·    简体中文"%t.gold_count,18,Print.COBALT,true,w-190)
+		Ink.text(ui,p+Vector2(190,h*0.86),Ui.Lang.text("金印   %02d / 22    ·    简体中文")%t.gold_count,18,Print.COBALT,true,w-190)
 		a.bar(ui,[1,3,2,4,5,6],foot)
 
 func grid(ui,r: Rect2,b) -> void:

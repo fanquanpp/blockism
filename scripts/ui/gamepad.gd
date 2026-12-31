@@ -153,6 +153,7 @@ func hints(ui) -> void:
 			elif not ui.travel.shafts:
 				marks[("travel_go" if ui.widgets.has("travel_go") else "notes") if ui.travel.detail else "city_open"] = "A"
 			marks.travel_back = "B"
+			marks.city_art = "R3"
 			marks.travel_prev = "LB"
 			marks.travel_next = "RB"
 			marks.locate = "Y"
@@ -164,7 +165,13 @@ func hints(ui) -> void:
 		"book":
 			marks["tab"+str(posmod(ui.guide.tab-1,FieldGuide.HEADINGS.size()))] = "LB"
 			marks["tab"+str(posmod(ui.guide.tab+1,FieldGuide.HEADINGS.size()))] = "RB"
-			marks[ui.guide.current(ui)] = "A"
+			if ui.guide.index_open:
+				marks.overview_open="A"
+				marks.index_switch="X"
+			else:
+				marks[ui.guide.current(ui)] = "A"
+				marks.see_portrait="X"
+				marks.show_index="R3"
 			if ui.guide.tab==5 and ui.guide.exhibition.clean:
 				marks.previous = "LB"
 				marks.following = "RB"

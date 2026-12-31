@@ -1,8 +1,7 @@
 extends RefCounted
 const Fold = preload("res://scripts/ui/fold_print.gd")
 const Paper = preload("res://scripts/art/paper_city.gd")
-const Stock = preload("res://scripts/art/story_print.gd")
-const LABELS := {"atlas":"纸城地图","travel":"快速到达","book":"旅程图鉴","music":"音乐图鉴","assist":"同行工具","help":"操作指南"}
+const LABELS := {"atlas":"纸城地图","book":"旅程图鉴","music":"音乐图鉴","assist":"同行工具","help":"操作指南"}
 var source := "play"
 
 func available(g: Main) -> bool:
@@ -10,7 +9,7 @@ func available(g: Main) -> bool:
 
 func entries(g: Main) -> Array:
 	var result := ["atlas","book","music","help"]
-	if g.session.can_travel(g): result.insert(1,"travel")
+	# The atlas already offers travel at each reached stop.
 	if g.helpers.available(): result.insert(result.size()-1,"assist")
 	return result
 
@@ -27,7 +26,6 @@ func choose(ui,action: String) -> void:
 			ui.open("book")
 			ui.guide.choose(4)
 		"atlas": ui.travel.begin(ui,true)
-		"travel": ui.travel.begin(ui)
 		"assist": ui.open("assist")
 		_: ui.open(action)
 
@@ -37,7 +35,7 @@ func key(ui,code: int) -> void:
 		KEY_LEFT,KEY_A: ui.aim(posmod(ui.focus-1,list.size()))
 		KEY_RIGHT,KEY_D,KEY_TAB: ui.aim(posmod(ui.focus+1,list.size()))
 		KEY_UP,KEY_DOWN,KEY_W,KEY_S:
-			var cols := ceili(list.size()/2.0)
+			var cols := 3
 			ui.aim(ui.focus-cols if ui.focus>=cols else mini(ui.focus+cols,list.size()-1))
 		KEY_SPACE,KEY_ENTER,KEY_KP_ENTER: choose(ui,list[ui.focus])
 
@@ -54,30 +52,24 @@ func hud(ui) -> void:
 		return
 
 func draw(ui) -> void:
-	ui.draw_rect(Rect2(-1400,-900,4200,2600),Color("0f1321bd"))
-	Stock.sheet(ui,Rect2(175,153,930,419),Ink.MINT,42)
-	Ink.text(ui,Vector2(222,225),"快捷工具",33,Ink.NIGHT,true,380)
-	Ink.text(ui,Vector2(225,256),"BLOCKISM     /     INDEX",15,Stock.COBALT,true,342)
-	Paper.link(ui,Rect2(866,183,176,73),"返回","back")
-	var list := entries(ui.game)
-	var columns := ceili(list.size()/2.0)
+	const View=preload("res://scripts/ui/overview.gd")
+	var t:float=0 if SettingsManager.reduced_motion else ui.elapsed
+	View.header(ui,"快捷工具","INDEX",ui.focus,t)
+	var list:=entries(ui.game)
 	for i in list.size():
-		var label: String = list[i]
-		var gap := 840.0/columns
-		var r := Rect2(219+(i%columns)*gap,291+(floori(i/float(columns)))*112,gap-12,96)
-		var on: bool = i==ui.focus or ui.hot==label
-		var accent := Color(Paper.COLORS[["atlas","travel","book","music","assist","help"].find(label)]).lightened(0.24)
-		var fill := Fold.SLATE if not on else Fold.DARK
-		Fold.leaf(ui,r,fill,accent,on)
-		var spot := r.position+Vector2(41,49)
-		if on: ui.draw_circle(spot,29,Color(accent,0.12),true,-1,true)
-		icon(ui,label,spot,Ink.PAPER,accent)
-		Ink.text(ui,r.position+Vector2(81,56),LABELS[label],23,accent if on else Ink.PAPER,true,r.size.x-103)
-		if on: ui.draw_line(r.position+Vector2(81,69),r.position+Vector2(128,69),accent,3)
-		ui.register(r,label)
+		var action:String=list[i]
+		var c:=Color(Paper.COLORS[i]).lightened(0.25)
+		var p:=View.tag(ui,i,LABELS[action],action,ui.focus==i,c,t)
+		if action=="atlas":
+			ui.travel.model(floori(int(Main.Chapters.data[ui.game.index].rank)/18.0),false).draw(ui,p,0.74,t,i==ui.focus,1.0)
+		else:
+			View.leaves(ui,p,c,t,i)
+			ui.draw_set_transform(p-Vector2(0,33),0,Vector2.ONE*2.2)
+			icon(ui,action,Vector2.ZERO,Ink.PAPER,c)
+	View.foot(ui,"在地图中选择已到达的分区即可传送" if ui.travel.allowed(ui.game) else "选择工具",LABELS[list[ui.focus]],"overview_open",Ink.MINT)
 
 static func icon(ui,key:String,at:Vector2,paper:Color,dye:Color) -> void:
-	ui.draw_set_transform(at)
+	if at!=Vector2.ZERO: ui.draw_set_transform(at)
 	var dark := dye.darkened(0.42)
 	match key:
 		"quick":

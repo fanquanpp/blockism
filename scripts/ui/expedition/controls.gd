@@ -108,7 +108,7 @@ func draw(ui,b,r:Rect2) -> void:
 			Ink.text(ui,r.position+Vector2(5,64),"左键跳跃   ·   右键下穿",16,Ink.MUTED,false,w*0.51)
 		middle.x=r.end.x-w*0.20
 	var span:=maxf(90,w-(buttons[0].size.x*4+62)) if touch else w*0.38
-	var score:="连踩 × %d    +%d"%[m.combo,m.style] if m.combo>1 else ("按住跳跃，高弹" if m.spring>0 else "踩中金边回弹")
+	var score:=Ui.Lang.text("连踩 × %d    +%d")%[m.combo,m.style] if m.combo>1 else ("按住跳跃，高弹" if m.spring>0 else "踩中金边回弹")
 	Ink.center(ui,middle-Vector2(0,11),score,20,Ink.GOLD,true,span)
 	var total:int=2+int(m.has(10))+int(m.has(15) and not m.ground and m.combo>0)
 	for k in total:

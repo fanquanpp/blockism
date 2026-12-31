@@ -222,6 +222,10 @@ func run() -> void:
 			b.choose(1+int(room%6!=5 and room%2==1))
 			assert(b.page=="fight")
 			var a=b.arena
+			assert(a.hurt_distance_squared(Vector2(0,14))==0)
+			assert((a.hurt_distance_squared(Vector2(12,0))>0)==(who in [1,3]))
+			assert((a.hurt_distance_squared(Vector2(29,29),19)==0)==(who in [0,2]))
+			assert(is_equal_approx(a.hurt_distance_squared(Vector2(0,22)),64))
 			a.step(0.01,[2],{2:true})
 			assert(a.v.y<0 and a.shots.is_empty())
 			for i in 300:a.step(1.0/120,[1],{2:true} if i==50 else {})

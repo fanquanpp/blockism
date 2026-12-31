@@ -66,23 +66,17 @@ func illuminated(p: Player) -> bool:
 	var right := sweep_offset()+width*0.5
 	if d.x+half.x<=minf(left*near_tip,left*near_floor) or d.x-half.x>=maxf(right*near_tip,right*near_floor):
 		return false
-	if p.def.shape in [GeometryDef.Shape.DIAMOND, GeometryDef.Shape.NOTCHED]:
+	if p.def.pointed():
 		return silhouette_hit(p,Vector2(d.x,d.y),PackedVector2Array([Vector2(0,height),Vector2(left,0),Vector2(right,0)]))
 	return true
 
-# Ignore the transparent corners of White and the open side of Orange.
+# Ignore the transparent corners of both diamond projections.
 # Local coordinates avoid precision loss far along the journey.
 func silhouette_hit(p: Player, center: Vector2, sensor: PackedVector2Array) -> bool:
 	var outline := PackedVector2Array()
 	var half := p.def.size * 0.005
-	if p.def.shape==GeometryDef.Shape.DIAMOND:
-		for point in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
-			outline.append(center+point*half)
-	else:
-		var x := 2*GeometryDef.NOTCH_X
-		var y := 2*GeometryDef.NOTCH_Y
-		for point in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,-y),Vector2(x,-y),Vector2(x,y),Vector2(1,y),Vector2(1,1),Vector2(-1,1)]:
-			outline.append(center+point*half)
+	for point in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+		outline.append(center+point*half)
 	return not Geometry2D.intersect_polygons(sensor,outline).is_empty()
 
 
@@ -174,13 +168,13 @@ func inside(p: Player, margin := 0.0) -> bool:
 		var y := maxf(0,absf(delta.y-height/2)-half.y-margin)
 		if x/(width/2)+y/(height/2)>1.0:
 			return false
-		if margin==0 and p.def.shape in [GeometryDef.Shape.DIAMOND,GeometryDef.Shape.NOTCHED]:
+		if margin==0 and p.def.pointed():
 			var sensor := PackedVector2Array([Vector2(0,height/2),Vector2(width/2,0),Vector2(width,height/2),Vector2(width/2,height)])
 			return silhouette_hit(p,Vector2(delta.x,delta.y),sensor)
 		return true
 	if delta.x<=-half.x-margin or delta.x>=width+half.x+margin or delta.y<=-half.y-margin or delta.y>=height+half.y+margin:
 		return false
-	if p.def.shape in [GeometryDef.Shape.DIAMOND,GeometryDef.Shape.NOTCHED]:
+	if p.def.pointed():
 		var box := Rect2(0,0,width,height).grow(margin)
 		return silhouette_hit(p,Vector2(delta.x,delta.y),PackedVector2Array([box.position,Vector2(box.end.x,box.position.y),box.end,Vector2(box.position.x,box.end.y)]))
 	return true

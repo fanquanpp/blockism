@@ -86,7 +86,7 @@ func save(cfg:ConfigFile) -> void:
 
 func row(n:int) -> Dictionary:
 	var entry:Dictionary=Pool.data[n] if n<36 else Journey.data[n-36]
-	return {"id":n,"title":entry.title[0] if n<36 else entry.title,"cast":entry.cast,"layers":entry.layers}
+	return {"id":n,"title":entry.title[Ui.Lang.language] if n<36 else entry.title,"cast":entry.cast,"layers":entry.layers}
 
 func layout(n:int) -> Dictionary:
 	var out:=row(n).duplicate(true)
@@ -151,7 +151,7 @@ func power() -> int:
 func status() -> String:
 	var team:=""
 	for member in state.crew:team+=NAMES[member]
-	return "%s  %02d / %d     纸厚 %s     余纸 %d     同行 %s"%[ZONES[act],mini(depth+1,state.length),state.length,"∞" if state.calm else str(state.hp),state.paper,team]
+	return Ui.Lang.text("%s  %02d / %d     纸厚 %s     余纸 %d     同行 %s")%[ZONES[act],mini(depth+1,state.length),state.length,"∞" if state.calm else str(state.hp),state.paper,team]
 
 func adjust_hp(change:int) -> void:
 	if state.calm and change<0:return
@@ -189,7 +189,7 @@ func finish() -> void:
 	state.phase="seal" if trial else ("shop" if depth%span==2 else ("event" if depth%span==4 else "draft"))
 	state.depth+=1
 	if depth==state.length:state.phase="won"
-	message="余纸 +%d   ·   磨损 %d   ·   本局 %d 分"%[reward,cost,state.score]
+	message=Ui.Lang.text("余纸 +%d   ·   磨损 %d   ·   本局 %d 分")%[reward,cost,state.score]
 	prepare()
 
 func move(i:int) -> void:
@@ -205,7 +205,7 @@ func move(i:int) -> void:
 				return
 			state.paper-=1
 		state.tips+=1
-		message="下一步  ·  "+str({"up":"上","left":"左","right":"右","down":"下","fold":"能力","seam":"折缝"}.get(path[0],"换层"))
+		message="下一步  ·  "+str({"up":"向上","left":"向左","right":"向右","down":"向下","fold":"能力","seam":"折缝"}.get(path[0],"换层"))
 		return
 	if i==8:
 		adjust_hp(-1)

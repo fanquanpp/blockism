@@ -18,7 +18,7 @@ static func initial(cfg: ConfigFile, locale: String) -> int:
 static func choose(value: Variant) -> void:
 	language = value if value is int and value in [0,1,2] else 0
 	cache.clear()
-	if by_initial.is_empty():
+	if language!=0 and by_initial.is_empty():
 		for key: String in TABLE.data:
 			if not by_initial.has(key[0]):
 				by_initial[key[0]] = []
@@ -33,6 +33,13 @@ static func text(source: String) -> String:
 		return TABLE.data[source][language-1]
 	if cache.has(source):
 		return cache[source]
+	# Bypass segmented lookup for already formatted Latin text and numbers.
+	var has_cjk:=false
+	for j in source.length():
+		if source.unicode_at(j)>=0x4e00 and source.unicode_at(j)<=0x9fff:
+			has_cjk=true
+			break
+	if not has_cjk: return source
 	var result := ""
 	var i := 0
 	var translated := false

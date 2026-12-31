@@ -8,6 +8,7 @@ const Calendar = preload("res://scripts/journey/fold_calendar.gd")
 var calendar := Calendar.new()
 const Board = preload("res://scripts/journey/puzzle_board.gd")
 const View = preload("res://scripts/ui/workshop_view.gd")
+const Overview=preload("res://scripts/ui/overview_catalog.gd")
 const PAGES := ["studio","board","proof","skills","pairs","puzzles","library","cabinet","resonance","details","gifts","links","duet_end"]
 const GROUPS := [
 	["ridge","spring","gravity","veil","trace","cable"],
@@ -96,7 +97,7 @@ func options(phase: String) -> Array:
 		if row.has("layers"): actions.append("goal")
 		return actions
 	match phase:
-		"studio": return ["skills","resonance","pairs","puzzles","daily","seed","library"]
+		"studio": return Overview.STUDIO.keys()
 		"skills": return GROUPS[group]+["prev","clock","next"]
 		"pairs": return ["room0","room1","room2","room3","room4","room5","prev","series","network","next"]
 		"duet_end": return ["repeat_pair","pairs"]
@@ -104,7 +105,7 @@ func options(phase: String) -> Array:
 		"resonance": return ["bind","length","branch","shuffle","links","gifts","library","albumcode","thousand"]
 		"links": return ["prev","next"]
 		"gifts": return ["prev","next"]
-		"cabinet": return ["story","people","world","gallery","music","library","cities","portraits","prints"]
+		"cabinet": return Overview.ARCHIVE.keys()
 		"library": return ids.slice(shelf*5,shelf*5+5)+["prev","next"]
 		"details": return ["challenge","pin"]
 	return []
@@ -153,12 +154,17 @@ func back(g: Main) -> void:
 func choose(g: Main, action: String) -> void:
 	var xp := g.expedition
 	var phase := xp.phase
-	if phase=="resonance" and action=="thousand":
+	if phase in ["studio","resonance"] and action in ["thousand","battle"]:
+		if phase=="studio": portal=options(phase).find(action)
 		var story=g.chapter
 		story.trail.enter(g,config(g))
-		story.trail.from_workshop=true
-		story.trail.realm.restore(config(g))
-		story.trail.panel="realm"
+		story.trail.workshop_entry=action
+		if action=="battle":
+			story.trail.battle.open(config(g))
+			story.trail.panel="battle"
+		else:
+			story.trail.realm.restore(config(g))
+			story.trail.panel="realm"
 		story.show("trail")
 		g.overlay.focus=1
 		return
@@ -249,6 +255,7 @@ func choose(g: Main, action: String) -> void:
 				guide.open_series(["cities","portraits","prints"].find(action))
 			else: g.overlay.guide.choose({"people":0,"world":1,"gallery":3,"music":4}[action])
 			g.overlay.open("book")
+			if action in ["cities","people","portraits"]: g.overlay.guide.show_index(g.overlay)
 	elif phase=="library":
 		entry = action
 		show(g,"details")

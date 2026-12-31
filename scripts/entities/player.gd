@@ -97,34 +97,15 @@ func _ready() -> void:
 
 
 func _build_hull(main: CollisionShape3D) -> void:
-	match def.shape:
-		GeometryDef.Shape.DIAMOND:
-			# Small flats keep floor and teammate normals stable at the four tips.
-			var hull := ConvexPolygonShape3D.new()
-			var vertices := PackedVector3Array()
-			for side in [-0.5,0.5]:
-				for sign_x in [-1,1]:
-					for sign_y in [-1,1]:
-						vertices.append(extent*Vector3(0.5*sign_x,GeometryDef.TIP_HALF*sign_y,side))
-						vertices.append(extent*Vector3(GeometryDef.TIP_HALF*sign_x,0.5*sign_y,side))
-			hull.points = vertices
-			hull.margin = 0.001
-			main.shape = hull
-		GeometryDef.Shape.NOTCHED:
-			# The mesh spans [-.5,.1] at the waist and full width on the two arms.
-			var arm_w := 0.5-GeometryDef.NOTCH_X
-			var arm_h := 0.5-GeometryDef.NOTCH_Y
-			main.shape.size = extent*Vector3(1-arm_w,1,1)
-			main.position.x = -extent.x*arm_w/2
-			for side in [-1,1]:
-				var arm := CollisionShape3D.new()
-				var box := BoxShape3D.new()
-				box.size = extent*Vector3(arm_w,arm_h,1)
-				arm.shape = box
-				arm.position = extent*Vector3((1-arm_w)/2,(1-arm_h)/2*side,0)
-				add_child(arm)
-		_:
-			main.shape.size = extent
+	if not def.pointed() and def.shape!=GeometryDef.Shape.PRISM:
+		main.shape.size = extent
+		return
+	var hull:=ConvexPolygonShape3D.new()
+	var points:=def.vertices()
+	for i in points.size(): points[i]*=extent
+	hull.points=points
+	hull.margin=0.001
+	main.shape=hull
 
 func motion() -> Vector4:
 	if dying or SettingsManager.reduced_motion or not (sprinting or speed_buffed or rush_time>0):

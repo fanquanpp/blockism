@@ -41,7 +41,7 @@ func run() -> void:
 		if lang: await shot("workshop-"+str(lang))
 	ui.navigate(KEY_DOWN)
 	ui.navigate(KEY_RIGHT)
-	check(g.expedition.book.focus==3,"studio navigation")
+	check(g.expedition.book.focus==4,"studio navigation")
 	for i in range(5,8):
 		ui.trigger("xp_puzzles")
 		ui.trigger("xp_"+w.CATALOG.data[i].id)

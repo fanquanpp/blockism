@@ -17,6 +17,8 @@ func print_cast() -> void:
 	page.add_child(camera)
 	var figure := MeshInstance3D.new()
 	page.add_child(figure)
+	# Paper fibres are applied to the assembled overview, once per sheet.
+	figure.set_instance_shader_parameter("print_pass",1.0)
 	for slug in ["dash","spring","fall","phase","chalk","knot"]:
 		var geo: GeometryDef = load("res://data/characters/%s.tres" % slug)
 		figure.mesh = geo.model

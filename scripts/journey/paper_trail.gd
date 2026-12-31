@@ -31,7 +31,7 @@ var cinema := false
 var elapsed := 0.0
 var anchor := -1
 var large := false
-var from_workshop:=false
+var workshop_entry:=""
 
 func tick(dt: float,source=null) -> void:
 	if panel=="battle":
@@ -55,7 +55,7 @@ var profile: ConfigFile
 
 func enter(game,slot: ConfigFile) -> void:
 	profile=slot
-	from_workshop=false
+	workshop_entry=""
 	cinema=false
 	clock=0
 	autoplay=false
@@ -96,7 +96,10 @@ func extras() -> int:
 
 func labels() -> Array:
 	match panel:
-		"battle":return battle.labels()
+		"battle":
+			var actions:=battle.labels()
+			if workshop_entry=="battle" and battle.page=="camp": actions[0]="返回"
+			return actions
 		"realm":return RealmUI.labels(self)+["平台战斗"]
 		"evidence":return evidence.labels(self)
 		"play":
@@ -106,9 +109,19 @@ func labels() -> Array:
 		"read": return ["返回","上一页","下一页","上一篇","下一篇","标准字" if large else "大字","暂停" if autoplay else "播放","图文" if cinema else "剧场"]
 	return ["返回","上一站","下一站",("重玩" if stop<solved else "展开折页") if unlocked() else "查看条件","正文 · %02d"%limit(false),"短篇 · %02d"%limit(true),"金印册 · %02d"%extras(),"物证与忆写","千折纸境"]
 
+func return_to_workshop(ui) -> void:
+	panel="route"
+	ui.open("expedition")
+	ui.game.expedition.book.focus=ui.game.expedition.book.options().find(workshop_entry)
+	workshop_entry=""
+
 func leave(ui,ch) -> void:
 	if panel=="battle":
-		if not battle.back():panel="realm"
+		if not battle.back():
+			if workshop_entry=="battle":
+				return_to_workshop(ui)
+				return
+			panel="realm"
 		ui.focus=1
 		ui.widgets.clear()
 		ui.queue_redraw()
@@ -117,11 +130,8 @@ func leave(ui,ch) -> void:
 		if panel=="realm":
 			realm.save(profile)
 			ui.game.settings.save_progress()
-			if from_workshop:
-				from_workshop=false
-				panel="route"
-				ui.open("expedition")
-				ui.game.expedition.book.focus=8
+			if workshop_entry:
+				return_to_workshop(ui)
 				return
 		ui.focus=8 if panel=="realm" else 7
 		panel="route"
@@ -207,7 +217,7 @@ func play(game,i: int) -> void:
 	if stop==solved: solved+=1
 	game.settings.save_progress()
 	panel="route"
-	message="已收录  ·  %d 步"%board.steps+("   ◆ 金印" if board.state.z&2 else "")
+	message=Ui.Lang.text("已收录  ·  %d 步")%board.steps+("   ◆ 金印" if board.state.z&2 else "")
 	Sfx.play("complete",-8)
 
 func choose(ui,ch,i: int) -> void:

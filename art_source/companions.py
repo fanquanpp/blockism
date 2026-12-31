@@ -20,45 +20,31 @@ violet = pigment("Iris", "bc87f5")
 ivory = pigment("Chalk", "fff9e9")
 orange = pigment("Copper", "ff8430")
 
-def model(name, place, layers):
-    vertices, faces, materials, slots = [], [], [], []
-    for color, outline, front, back in layers:
-        if color not in slots:
-            slots.append(color)
-        start = len(vertices)
-        n = len(outline)
-        vertices += [(x, y, z) for y in (front,back) for x,z in outline]
-        rings = [list(range(n)),list(reversed(range(n,2*n)))]
-        for i in range(n):
-            j = (i+1)%n
-            rings.append([i, i+n, j+n, j])
-        faces += [[start+i for i in face] for face in rings]
-        materials.extend([slots.index(color)] * len(rings))
+def solid(name, place, color, points, faces):
+    # Model space faces the viewer along +Z. Convert to Blender space.
     mesh = bpy.data.meshes.new(name)
-    mesh.from_pydata(vertices,[],faces)
+    mesh.from_pydata([(x,-z,y) for x,y,z in points], [], faces)
+    mesh.materials.append(color)
     mesh.update()
-    for slot in slots:
-        mesh.materials.append(slot)
-    for poly,i in zip(mesh.polygons,materials):
-        poly.material_index = i
+    for poly in mesh.polygons:
+        if poly.center.dot(poly.normal) < 0:
+            poly.flip()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.location.x = place
 
-def bar(w,h,z=0):
-    return [(-w,z-h),(w,z-h),(w,z+h),(-w,z+h)]
-
-def diamond(r):
-    return [(0,-r),(r,0),(0,r),(-r,0)]
-
-def notch(r,gap):
-    return [(-r,-r),(r,-r),(r,-gap),(.1,-gap),(.1,gap),(r,gap),(r,r),(-r,r)]
-
-model('phase', -1.5, [(black,bar(.5,.5),-.47,.5),(violet,bar(.43,.468),-.48,-.47),
-                      (black,bar(.08,.31),-.49,-.48),(ivory,bar(.08,.045,.16),-.5,-.49)])
-model('chalk',0,[(black,diamond(.5),-.47,.5),(ivory,diamond(.44),-.48,-.47),
-                 (black,diamond(.277),-.49,-.48),(ivory,diamond(.225),-.5,-.49)])
-model('knot',1.5,[(black,notch(.5,.18),-.48,.5),(orange,notch(.45,.23),-.49,-.48),
-                  (black,bar(.06,.24),-.5,-.49)])
+# Equilateral end caps, centred bounding box, vertical ridge facing the reader.
+h = 3**.5 / 4
+solid('phase',-1.5,violet,[(x,y,z) for y in (-.5,.5)
+      for x,z in [(-.5,-h),(.5,-h),(0,h)]],
+      [(0,1,2),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)])
+# Looking down the line joining two opposite edge midpoints gives a diamond.
+rim = [(0,.5,0),(.5,0,0),(0,-.5,0),(-.5,0,0)]
+solid('chalk',0,ivory,rim+[(0,0,.5),(0,0,-.5)],
+      [(i,(i+1)%4,tip) for tip in (4,5) for i in range(4)])
+z = 2**.5/4
+solid('knot',1.5,orange,[(0,.5,z),(.5,0,-z),(0,-.5,z),(-.5,0,-z)],
+      [(0,1,2),(0,2,3),(0,3,1),(1,3,2)])
+bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'Companions.blend'))
 runpy.run_path(str(root/'export.py'))

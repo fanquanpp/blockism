@@ -61,12 +61,8 @@ func select(ui, rank: int) -> void:
 	ui.aim(cursor)
 
 func change(ui) -> void:
-	ui.widgets.clear()
-	ui.swipe_from.clear()
-	ui.held.clear()
-	ui.hot = ""
-	since = ui.elapsed
-	ui.queue_redraw()
+	ui.reset_targets()
+	since=ui.elapsed
 
 func city(ui, n: int, enter: bool) -> void:
 	if n<0 or n>=6: return
@@ -131,6 +127,13 @@ func trigger(ui,action: String) -> void:
 			if not ui.game.expedition.active:
 				ui.room_view = not ui.room_view
 				change(ui)
+		"city_art":
+			if not detail or source=="book" or shafts or blueprint or ui.room_view: return
+			ui.book_from=ui.screen
+			ui.open("book")
+			if ui.screen=="book":
+				ui.guide.index_kind=2
+				ui.guide.open_item(ui,page,FieldGuide.Origin.MAP)
 		"notes":
 			if not detail or Main.itinerary()[cursor] not in stops: return
 			if source!="book": ui.book_from = ui.screen
@@ -145,6 +148,9 @@ func trigger(ui,action: String) -> void:
 func key(ui,k: int) -> void:
 	if blueprint:
 		if k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_F,KEY_TAB]: back(ui)
+		return
+	if k in [KEY_Y,KEY_M] and detail:
+		trigger(ui,"city_art")
 		return
 	if k==KEY_F and detail and not ui.room_view:
 		trigger(ui,"blueprint")
@@ -190,8 +196,11 @@ func key(ui,k: int) -> void:
 	else: city(ui,posmod(page+step,6),false)
 
 func art(i: int):
-	var print_key := i+(6 if counts[i]==0 else 0)
-	if not city_prints.has(print_key): city_prints[print_key] = City.new(i,counts[i]==0)
+	return model(i,counts[i]==0)
+
+func model(i:int,faded:bool):
+	var print_key := i+(6 if faded else 0)
+	if not city_prints.has(print_key): city_prints[print_key]=City.new(i,faded)
 	return city_prints[print_key]
 
 func draw(ui) -> void:
@@ -215,23 +224,18 @@ func draw(ui) -> void:
 	var right := 1280-left
 	var top := 48-high
 	var foot := 661+high
-	ui.draw_rect(Rect2(-1600,-1000,4800,2800),Color("171c26"))
-	var bg := Rect2(left-60,top-54,right-left+120,foot-top+120)
-	Print.grain(ui,bg,0.06)
-	for i in 42:
-		var p := Vector2(left+fposmod(i*317.0+t*(1+i%3),right-left),top+45+fposmod(i*173.0,foot-top-98))
-		var a := Vector2(3+i%4,0)
-		ui.draw_colored_polygon(PackedVector2Array([p-a,p+a,p+Vector2(2,-3)]),Color(Ink.PAPER,0.13))
+	preload("res://scripts/ui/overview.gd").paper(ui,t)
 	var tint := Color(City.COLORS[page]).lightened(0.24)
 	var title: String = City.NAMES[page] if detail else ("快速到达" if ui.screen=="travel" else "纸城地图")
-	ui.draw_set_transform(Vector2(left-69,top-38))
-	ui.FoldPrint.masthead(ui,title,"BLOCKISM    /    01    +    %02d"%[page+1],509)
-	ui.draw_set_transform(Vector2.ZERO)
+	Ink.text(ui,Vector2(left,top+26),title,35,Ink.PAPER,true,440)
+	Ink.text(ui,Vector2(left,top+52),"BLOCKISM    /    01    +    %02d"%(page+1),15,tint,true,410)
 	if source not in ["book","ending"]:
 		City.link(ui,Rect2(right-550,top-15,158,62),"房间总览","room",tint)
 		City.link(ui,Rect2(right-385,top-15,126,62),"井道图","shafts",tint)
 		City.link(ui,Rect2(right-255,top-15,135,62),"定位","locate",tint)
 	City.link(ui,Rect2(right-110,top-15,110,62),"返回","travel_back",Ink.PAPER,true)
+	if detail and source!="book":
+		City.link(ui,Rect2(right-741,top-15,181,62),"悬浮纸城","city_art",tint)
 	if not detail:
 		var dt := clampf(t-last_frame,0,0.1)
 		last_frame = t
@@ -239,7 +243,7 @@ func draw(ui) -> void:
 			var v: Vector2 = POINTS[i]
 			v.x += (v.x-640)*extra/620
 			v.y += high*(0.52 if i>=3 else -0.48)
-			var box := Rect2(v-Vector2(154,106),Vector2(308,238))
+			var box := Rect2(v-Vector2(150,96),Vector2(300,220))
 			var id := "city_"+str(i)
 			var active: bool = page==i or ui.hot==id
 			var target := 1.0 if active else 0.0

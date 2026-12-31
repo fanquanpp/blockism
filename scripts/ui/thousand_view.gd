@@ -46,7 +46,7 @@ static func draw(ui,a,t,foot:Rect2) -> void:
 			title="千折成册" if f.phase=="won" else "纸边已尽"
 			ids=[1,2]
 			stage=21 if f.phase=="won" else 10
-			lines=["种子 %d    /    收录 %d 房"%[f.state.seed,f.depth],"金印 %d    /    总分 %d"%[f.state.stars,f.state.score],"临摹成绩不计入最佳。" if f.state.calm else "历史最佳    %d"%f.record]
+			lines=[Ui.Lang.text("种子 %d    /    收录 %d 房")%[f.state.seed,f.depth],"金印 %d    /    总分 %d"%[f.state.stars,f.state.score],"临摹成绩不计入最佳。" if f.state.calm else "历史最佳    %d"%f.record]
 		var width:=minf(w*0.44,h*1.52)
 		Film.draw(ui,Rect2(p.x,r.get_center().y-width/3.2,width,width/1.6),stage,t.clock)
 		var side:=Rect2(p+Vector2(width+26,0),Vector2(w-width-26,h))
@@ -63,9 +63,9 @@ static func draw(ui,a,t,foot:Rect2) -> void:
 		Print.sheet(ui,area,Print.OCHRE,30)
 		var at:=area.position+Vector2(26,0)
 		var title:String=f.TRIAL[f.act] if f.trial else f.active_room.title
-		Ink.text(ui,at+Vector2(0,h*0.13),"%s    /    第 %d 层 · 共 %d 层"%[title,b.layer+1,b.layers.size()],26,Print.BLACK,true,span)
-		Ink.text(ui,at+Vector2(0,h*0.26),"步数 %d / %d    ·    免费提示 %d    ·    %s"%[f.state.spent,f.allowed,maxi(0,f.power()-f.state.tips),"末层必须取金印" if b.gold_target else "金印可选"],21,Print.COBALT,true,span)
-		Ink.text(ui,at+Vector2(0,h*0.4),b.RULES[b.role][0],23,Print.BLACK,true,span)
+		Ink.text(ui,at+Vector2(0,h*0.13),Ui.Lang.text("%s    /    第 %d 层 · 共 %d 层")%[title,b.layer+1,b.layers.size()],26,Print.BLACK,true,span)
+		Ink.text(ui,at+Vector2(0,h*0.26),Ui.Lang.text("步数 %d / %d    ·    免费提示 %d    ·    %s")%[f.state.spent,f.allowed,maxi(0,f.power()-f.state.tips),"末层必须取金印" if b.gold_target else "金印可选"],21,Print.COBALT,true,span)
+		Ink.text(ui,at+Vector2(0,h*0.4),b.RULES[b.role][Ui.Lang.language],23,Print.BLACK,true,span)
 		var tip:="空心方框为印台。两道折缝可互通。"
 		if f.trial:tip=["第二次撤销起，本房额外磨损一格。","走完三层，在最后一层带回金印。","带回末层金印，每次付费提示多磨损一格。"][f.act]
 		Ink.text(ui,at+Vector2(0,h*0.53),tip,20,Print.BLACK,false,span)
@@ -102,7 +102,7 @@ static func draw(ui,a,t,foot:Rect2) -> void:
 			if n<0:
 				name="余纸 × 3"
 			elif f.phase=="shop":
-				name="小"+f.NAMES[n]
+				name=("小" if Ui.Lang.language==0 else "")+f.NAMES[n]
 				desc=["红黄同队，预算内过关多得两张余纸","红黄同队，预算内过关多得两张余纸","蓝紫同队，每房多一次免费提示","蓝紫同队，每房多一次免费提示","白橙同队，金印修复一格","白橙同队，金印修复一格"][n]
 				Ink.actor(ui,n,tile.end-Vector2(55,th*0.49),45)
 			elif f.phase=="seal":

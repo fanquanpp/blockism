@@ -54,29 +54,26 @@ static func draw(ui,b,cfg:ConfigFile) -> void:
 	var a := Fold.phase(ui)
 	match xp.phase:
 		"pairs":
-			ui.paper_header("双纸同行    /    "+VOLUMES[v],"DUET    /    0%d    OF    03"%(v+1))
+			const View=preload("res://scripts/ui/overview.gd")
+			var t:float=0.0 if SettingsManager.reduced_motion else ui.elapsed
+			View.header(ui,"双纸同行    /    "+VOLUMES[v],"DUET  0%d"%(v+1),b.focus,t)
+			var names:=["上一册","同屏连玩六折","联机与竞速","下一册"]
+			for i in 4: b.button(ui,Rect2(470+i*159,33,154,65),names[i],6+i)
+			foot="选一折同屏练习，或从本册第一折连续挑战。"
+			var label:String=names[b.focus-6] if b.focus>=6 else ""
 			for i in 6:
-				var n := v*6+i
-				var room:Dictionary = d.Protocol.ROOMS.data[n]
-				var r := Rect2(66+386*(i%3),149+169*(floori(i/3.0)),369,153)
-				var c := Folio.card(ui,b,i,r,accent)
-				var p := r.position+Vector2(23,0)
-				var best = xp.workshop.record(cfg,room)
-				var clean = xp.workshop.record(cfg,room,"clean")
-				var ink := Fold.RED.darkened(0.25) if c==Ink.NIGHT else accent
-				Ink.text(ui,p+Vector2(0,38),"%02d   /   "%(n+1)+TASK[n],17,ink,true,170)
-				Ink.text(ui,p+Vector2(0,82),caption(d,n),28,c,true,169)
-				var record := "同屏练习   ›"
-				if best is int and best>0:
-					record = "最佳  "+xp.time_text(best)
-					if clean: Ink.stamp(ui,"mark",p+Vector2(155,30),23,ink)
-				Ink.text(ui,p+Vector2(0,126),record,18,c,true,155)
-				Cutouts.render(ui,r,room,n,Folio.reveal(ui,i),c==Ink.NIGHT)
-			for i in 4: b.button(ui,Rect2(66+i*290,505,273,75),["上一册","同屏连玩六折","联机与竞速","下一册"][i],6+i)
-			foot = "选一折同屏练习，或从本册第一折连续挑战。"
-			if b.focus<6:
-				var n:int = v*6+b.focus
-				foot = d.TASKS[n] if n<6 else d.Protocol.ROOMS.data[n].hint
+				var n:=v*6+i
+				var room:Dictionary=d.Protocol.ROOMS.data[n]
+				var best:int=xp.workshop.record(cfg,room)
+				var p:=View.tag(ui,i,caption(d,n),"xp_"+b.controls[i],i==b.focus,accent,t)
+				Cutouts.render(ui,Rect2(),room,n,0.8+0.2*cos(t+i),false,Transform2D(0,Vector2.ONE*1.12,0,p-Vector2(100,94)))
+				if xp.workshop.record(cfg,room,"clean"): Ink.stamp(ui,"mark",p+Vector2(105,-62),23,Ink.GOLD)
+				if i==b.focus:
+					foot=TASK[n]+"   /   "+(d.TASKS[n] if n<6 else room.hint)
+					if best>0: foot+="    "+Ui.Lang.text("最佳")+"  "+xp.time_text(best)
+					label=caption(d,n)
+			View.foot(ui,foot,label,"overview_open",accent)
+			return
 		"network":
 			ui.paper_header("双人大厅","LOCAL    /    LAN")
 			for i in 3:
@@ -123,7 +120,7 @@ static func draw(ui,b,cfg:ConfigFile) -> void:
 					Ink.text(ui,Vector2(590,339),xp.time_text(best if best is int and best>0 else row[1]),48,Fold.MILK,true)
 					Ink.text(ui,Vector2(592,415),d.hint,19,Ink.PAPER,false,573)
 			Ink.text(ui,Vector2(94,361),xp.time_text(total),60,Fold.DARK,true,418)
-			Ink.text(ui,Vector2(98,426),"合作 %d 折     /     失足 %d 次"%[d.receipts.size(),falls],23,Fold.DARK,true,415)
+			Ink.text(ui,Vector2(98,426),Ui.Lang.text("合作 %d 折     /     失足 %d 次")%[d.receipts.size(),falls],23,Fold.DARK,true,415)
 			for i in 2: b.button(ui,Rect2(82+i*568,500,546,76),["同屏再玩","返回选房"][i],i)
 			foot = "每折单独记录最佳用时与无失足印记。"
 		"result":

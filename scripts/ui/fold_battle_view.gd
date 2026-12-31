@@ -17,9 +17,9 @@ func draw(ui,a,b,foot:Rect2) -> void:
 	var p:=r.position
 	var s:Dictionary=b.run
 	var head:Vector2=a.frame.position+Vector2(10,43)
-	var label:="千折纸境    /    平台远征"
+	var label:="平台远征"
 	if s:
-		label="%s    %02d / 18     难度 %d     生命 %d / %d     纸币 %d"%[b.ZONES[int(s.room/6.0)],s.room+1,s.rank,b.arena.hp if b.page in ["fight","pause"] else s.hp,b.cap(),s.coins]
+		label=Ui.Lang.text("%s    %02d / 18     难度 %d     生命 %d / %d     纸币 %d")%[b.ZONES[int(s.room/6.0)],s.room+1,s.rank,b.arena.hp if b.page in ["fight","pause"] else s.hp,b.cap(),s.coins]
 	if b.page=="fight":
 		var m=b.arena
 		label+="     "+("去右下出口" if m.collected and m.enemies.is_empty() else ("取金印   " if not m.collected else "")+"余敌 %d"%m.enemies.size())
@@ -35,7 +35,7 @@ func draw(ui,a,b,foot:Rect2) -> void:
 		return
 	if b.page=="tree":
 		var color:Color=PALETTE[b.branch]
-		Ink.text(ui,p+Vector2(6,h*0.09),"小%s    /    双线技能树       可用 %d 点      已学 %d / 48"%[b.COLORS[b.branch],b.meta.points,b.meta.skills.size()],28,Ink.PAPER,true,w)
+		Ink.text(ui,p+Vector2(6,h*0.09),Ui.Lang.text("小%s    /    双线技能树       可用 %d 点      已学 %d / 48")%[b.COLORS[b.branch],b.meta.points,b.meta.skills.size()],28,Ink.PAPER,true,w)
 		for j in 8:
 			var idx:int=b.branch*8+j
 			var tile:=Rect2(p+Vector2(j%4*w/4,h*(0.18+0.29*floori(j/4.0))),Vector2(w/4-25,h*0.225))
@@ -43,34 +43,34 @@ func draw(ui,a,b,foot:Rect2) -> void:
 			var ink:Color=a.tile(ui,5+j,tile,color)
 			if idx==b.node:ui.draw_rect(tile,Ink.GOLD,false,3)
 			Ink.center(ui,tile.get_center()-Vector2(0,h*0.045),b.SKILLS[idx][0],25,ink,true,tile.size.x-18)
-			Ink.center(ui,tile.get_center()+Vector2(0,h*0.05),"已学会" if b.has(idx) else "%d 点"%(j%4+1),18,ink,false,tile.size.x-15)
+			Ink.center(ui,tile.get_center()+Vector2(0,h*0.05),"已学会" if b.has(idx) else Ui.Lang.text("%d 点")%(j%4+1),18,ink,false,tile.size.x-15)
 		Ink.text(ui,p+Vector2(5,h*0.855),b.SKILLS[b.node][0]+"    /    "+b.SKILLS[b.node][1],25,Ink.PAPER,true,w)
 		Ink.text(ui,p+Vector2(5,h*0.97),b.note if b.note else "两行均由左向右学习，所有角色共享。重配退回全部点数。",20,Ink.GOLD,false,w)
 		a.bar(ui,[1,2,3,4],foot)
 		return
-	var title:="小%s    /    熟练 %d"%[b.COLORS[b.hero],b.mastery(b.hero)]
-	var lines:Array=[b.SIGN[b.hero],"远征 18 房    /    当前难度 %d    /    最高 %d"%[b.difficulty,b.meta.ceiling],"可用技能点 %d    /    最高分 %d"%[b.meta.points,b.meta.best],"踩头退敌、取金印，从右下方离开。"]
+	var title:=Ui.Lang.text("小%s    /    熟练 %d")%[b.COLORS[b.hero],b.mastery(b.hero)]
+	var lines:Array=[b.SIGN[b.hero],Ui.Lang.text("远征 18 房    /    当前难度 %d    /    最高 %d")%[b.difficulty,b.meta.ceiling],Ui.Lang.text("可用技能点 %d    /    最高分 %d")%[b.meta.points,b.meta.best],"踩头退敌、取金印，从右下方离开。"]
 	var ids:=range(1,a.labels.size())
 	match b.page:
 		"album":
 			var id:int=b.album
 			var owner:=floori(id/3.0)
 			title="印章册    %02d / 18    ·    "%[b.meta.stamps.size()]+b.BADGES[id]
-			lines=["小%s    /    %s    /    %s"%[b.COLORS[owner],b.BOSS[id%3],"已收藏" if id in b.meta.stamps else "未获得"],"开局回响    "+b.GIFTS[b.GIFT_IDS[id]]+"    "+b.EFFECT[b.GIFT_IDS[id]],["首幕印章","额外四张纸币","额外四张纸币与回响    "+b.GIFTS[b.GIFT_IDS[id-id%3]]][id%3],"当前佩戴    "+(b.BADGES[b.meta.equipped] if b.meta.equipped>=0 else "无")]
+			lines=[Ui.Lang.text("小%s    /    %s    /    %s")%[b.COLORS[owner],b.BOSS[id%3],"已收藏" if id in b.meta.stamps else "未获得"],"开局回响    "+b.GIFTS[b.GIFT_IDS[id]]+"    "+b.EFFECT[b.GIFT_IDS[id]],["首幕印章","额外四张纸币","额外四张纸币与回响    "+b.GIFTS[b.GIFT_IDS[id-id%3]]][id%3],"当前佩戴    "+(b.BADGES[b.meta.equipped] if b.meta.equipped>=0 else "无")]
 		"fork":
-			title="第 %02d 房    /    选择路线"%(s.room+1)
+			title=Ui.Lang.text("第 %02d 房    /    选择路线")%(s.room+1)
 			lines=["沿岸    常规守卫，通关获得三张纸币。","险路    增援与镜像地形，额外四张纸币。","险路熟练度翻倍。每三房可到补给站。","二段跳踩头，按住跳键回弹更高，避开红弹。"]
 			if s.room%6==5:
 				title="装订试炼    /    "+b.BOSS[int(s.room/6.0)]
 				lines=[["越过锯轮，避开三向散射。","追击钟摆，在环形弹幕之间穿行。","留意落墨标记，预判换位与弹幕。"][int(s.room/6.0)],"半血后攻势加快，击败后从右下离开。","首领房无需收集金印。"]
 		"reward":
-			title="本局回响   /   技能点 %d   /   已换 %d 次"%[b.meta.points,s.rerolls]
+			title=Ui.Lang.text("本局回响   /   技能点 %d   /   已换 %d 次")%[b.meta.points,s.rerolls]
 			lines=[]
 			for j in 3:lines.append("%d    %s    /    %s"%[j+1,b.GIFTS[b.gift(j)],b.EFFECT[b.gift(j)]])
-			lines.append("休整    /    回复 %d 点生命"%(4+2*int(b.has(33))))
+			lines.append(Ui.Lang.text("休整    /    回复 %d 点生命")%(4+2*int(b.has(33))))
 		"shop":
-			title="装订铺    /    %d 张纸币"%s.coins
-			lines=["修补    %d 张    /    回复 %d 点生命"%[5-2*int(b.has(37)),4+2*int(b.has(33))],"限购一份    %d 张    /    %s"%[9-2*int(b.has(37)),b.GIFTS[b.gift(3)]],b.EFFECT[b.gift(3)],"买下回响后直接前往下一房。"]
+			title=Ui.Lang.text("装订铺    /    %d 张纸币")%s.coins
+			lines=[Ui.Lang.text("修补    %d 张    /    回复 %d 点生命")%[5-2*int(b.has(37)),4+2*int(b.has(33))],Ui.Lang.text("限购一份    %d 张    /    %s")%[9-2*int(b.has(37)),b.GIFTS[b.gift(3)]],b.EFFECT[b.gift(3)],"买下回响后直接前往下一房。"]
 		"help":
 			title="操作与目标"
 			lines=[controls.hint(ui),"从上方踩中金边，按住跳键高弹。","手柄沿用跳跃和能力键，开始键暂停。","躲开红弹和尖刺，踩头后可再次空中跳跃。","鼠标左键跳，右键下穿。Esc 暂停。" if not ui.keys_only() else "Esc 暂停。返回营地后从本房起点继续。"]
@@ -84,11 +84,11 @@ func draw(ui,a,b,foot:Rect2) -> void:
 					if s.gifts[n]:row+=b.GIFTS[n]+" ×%d   "%s.gifts[n]
 				if row:lines.append(row)
 		"letters":
-			title="纸边来信    %02d / 18    ·    第 %02d 房"%[b.meta.letters.size(),b.leaf+1]
+			title=Ui.Lang.text("纸边来信    %02d / 18    ·    第 %02d 房")%[b.meta.letters.size(),b.leaf+1]
 			lines=[ui.teller.lines.letters[b.leaf] if b.leaf in b.meta.letters else "这一封还在路上。","拾取信封并完成该房，首次额外获得一个技能点。","来信不影响出口开启。"]
 		"career":
-			title="历练    /    通关 %d 次"%b.meta.wins
-			lines=["累计 %d 房    击破 %d    最高分 %d"%[b.meta.rooms,b.meta.kills,b.meta.best],"每日首房 +2 点，每三房与首领各 +1 点。","每 12 熟练度升一级，最高十级。","三级与八级增生命，五级加宽踩踏，十级强化连踩。","当前角色    %d / 120    通关解锁更高难度。"%mini(120,b.meta.xp[b.hero])]
+			title=Ui.Lang.text("历练    /    通关 %d 次")%b.meta.wins
+			lines=[Ui.Lang.text("累计 %d 房    击破 %d    最高分 %d")%[b.meta.rooms,b.meta.kills,b.meta.best],"每日首房 +2 点，每三房与首领各 +1 点。","每 12 熟练度升一级，最高十级。","三级与八级增生命，五级加宽踩踏，十级强化连踩。",Ui.Lang.text("当前角色    %d / 120    通关解锁更高难度。")%mini(120,b.meta.xp[b.hero])]
 		"abandon","refund":
 			title="确认放弃本次远征？" if b.page=="abandon" else "退回所有技能点？"
 			lines=["清空本局回响与路线，保留历练和技能。" if b.page=="abandon" else "清空技能树并退回全部点数，可重新分配。"]
@@ -153,7 +153,9 @@ func draw(ui,a,b,foot:Rect2) -> void:
 	if b.page=="camp":
 		var tag:=Rect2(art.position.x+8,art.end.y-40,art.size.x-16,32)
 		ui.draw_rect(tag,Print.BLACK)
-		Ink.center(ui,tag.get_center(),"Q / E   ·   旋转" if ui.keys_only() else "Q / E   ·   滚轮或滑动旋转",18,Ink.PAPER,false,tag.size.x-12)
+		var hint:="Q / E   ·   旋转" if ui.keys_only() else "Q / E   ·   滚轮或滑动旋转"
+		if ui.touch(): hint="左右轻扫旋转"
+		Ink.center(ui,tag.get_center(),hint,20,Ink.PAPER,false,tag.size.x-12)
 	var panel:=Rect2(p+Vector2(width+16,0),Vector2(w-width-16,h))
 	Print.sheet(ui,panel,PALETTE[who],28)
 	var top:=panel.position+Vector2(30,0)

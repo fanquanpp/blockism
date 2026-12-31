@@ -116,47 +116,68 @@ static func plate(g,id:int,t:float,edition:int,area:Rect2) -> void:
 	Fold.cut(g,[corner,corner+Vector2(366,0),corner+Vector2(327,98),corner+Vector2(0,98)],Color(INK,0.81))
 	g.draw_line(corner+Vector2(0,6),corner+Vector2(0,91),tone,5)
 
-static func portrait(g,id:int,pos:Vector2,t:float,edition:int) -> void:
-	var c := Geometries.get_def(id).color if id<6 else Color("94989e")
-	if edition==1: c=c.lerp(PAPER,0.23)
-	var half := Vector2(140,140)
-	if id==1: half=Vector2(87,174)
-	if id==3: half=Vector2(76,168)
-	if id==4: half=Vector2(132,132)
-	var angle:float=ANGLES[id]+(PI/4 if id==4 else 0.0)+0.035*sin(t*0.8)
-	var w := half.x
-	var h := half.y
-	var shape := PackedVector2Array([Vector2(-w,-h),Vector2(w,-h),half,Vector2(-w,h)])
-	if id==5:
-		shape=PackedVector2Array([Vector2(-w,-h),Vector2(w,-h),Vector2(w,-51),Vector2(31,-51),Vector2(31,51),Vector2(w,51),half,Vector2(-w,h)])
-	for layer in [2,1,0]:
-		var offset: Vector2 = Vector2(1,0.62)*layer*(33 if edition==2 else 11)
-		g.draw_set_transform(pos+offset,angle)
-		var dye := (INK if layer==2 else Color(ACCENT[id]).darkened(0.42)) if layer else c
-		if id==6:
-			g.draw_arc(Vector2.ZERO,130,0,TAU,100,dye,56,true)
-			continue
-		Fold.cut(g,shape,dye,layer==0)
+# Reuse the baked topology in the flat illustration. Cache each planar face
+# once, so the index needs no six simultaneous 3D viewports.
+static var faces:={}
+static func panels(id:int) -> Array:
+	if faces.has(id): return faces[id]
+	var geo:=Geometries.get_def(id)
+	var mesh:=geo.model.surface_get_arrays(0)
+	var verts:PackedVector3Array=mesh[Mesh.ARRAY_VERTEX]
+	var normals:PackedVector3Array=mesh[Mesh.ARRAY_NORMAL]
+	var planes:={}
+	for i in verts.size():
+		var n:=normals[i].snapped(Vector3.ONE*0.001)
+		if not planes.has(n): planes[n]=[]
+		planes[n].append(verts[i])
+	var result:=[]
+	var aspect:=geo.size.x/geo.size.y
+	for n:Vector3 in planes:
+		var points:Array=planes[n]
+		var center:=Vector3.ZERO
+		for v:Vector3 in points: center+=v
+		center/=points.size()
+		var u:Vector3=(points[0]-center).normalized()
+		var w:=n.cross(u)
+		points.sort_custom(func(a:Vector3,b:Vector3):
+			return atan2((a-center).dot(w),(a-center).dot(u))<atan2((b-center).dot(w),(b-center).dot(u)))
+		var coords:=PackedVector2Array()
+		var local:=PackedVector3Array()
+		for v:Vector3 in points:
+			coords.append(Vector2(0.5+v.x*aspect/1.04,0.5-v.y/1.04))
+			local.append(v*Vector3(aspect,1,aspect))
+		result.append([n,local,coords])
+	faces[id]=result
+	return result
+
+static func portrait(g,id:int,pos:Vector2,t:float,edition:int,zoom:=1.0) -> void:
 	if id==6:
+		g.draw_set_transform(pos,0,Vector2.ONE*zoom)
 		for j in 24:
-			var a := Vector2.from_angle(j*TAU/24)
-			var b := a.rotated(TAU/24)
-			Fold.tri(g,a*102,a*158,b*158,PAPER if j%4==1 else c.lightened(0.16))
-	else:
-		Fold.tri(g,Vector2(-w,-h),Vector2(w-31 if id==5 else w,-h),Vector2(-w,h),Color(PAPER,0.16))
-		Fold.tri(g,Vector2(-w,h),Vector2(w,h),Vector2(-w+37,h-51),Color(INK,0.18))
-		Fold.tri(g,Vector2(-w,-h),Vector2(-w+39,-h),Vector2(-w,-h+38),c.darkened(0.25))
-		g.draw_polyline(shape+PackedVector2Array([shape[0]]),INK,7,true)
-		match id:
-			0: g.draw_rect(Rect2(-86,-96,34,103),PAPER)
-			1:
-				for y in [19,65]: g.draw_rect(Rect2(-w,y,w*2,13),INK)
-			2:
-				g.draw_rect(Rect2(-18,-66,36,132),PAPER)
-				g.draw_rect(Rect2(-66,-18,132,36),PAPER)
-			3:
-				g.draw_rect(Rect2(-14,-99,28,132),INK)
-				g.draw_rect(Rect2(-14,-76,28,19),PAPER)
-			4: g.draw_rect(Rect2(-67,-67,134,134),INK,false,13)
-			5: g.draw_rect(Rect2(-68,-54,21,108),INK)
-	g.draw_set_transform(Vector2.ZERO)
+			var a:=Vector2.from_angle(j*TAU/24)
+			var b:=a.rotated(TAU/24)
+			Fold.tri(g,a*102,a*158,b*158,PAPER if j%4==1 else Color("94989e"))
+			Fold.tri(g,a*102,b*102,b*158,Color("565964"))
+		g.draw_set_transform(Vector2.ZERO)
+		return
+	var geo:=Geometries.get_def(id)
+	var pitch:=0.46 if id==3 else 0.28 if id<3 else 0.08
+	var yaw:=(-0.49 if id%2==0 else 0.44) if id<3 else -0.16 if id==3 else 0.06
+	var basis:=Basis.from_euler(Vector3(pitch+0.045*cos(t),yaw+0.085*sin(t*0.82),ANGLES[id]*0.44))
+	var extent:float=[239,294,239,330,354,354][id]*zoom
+	var stamp:=Ink.asset(geo.slug+"_print")
+	for row in panels(id):
+		var n:Vector3=basis*row[0]
+		if n.z<=0.002: continue
+		var outline:=PackedVector2Array()
+		var offset:=n*0.14 if edition==2 else Vector3.ZERO
+		for v:Vector3 in row[1]:
+			var q:=basis*v+offset
+			outline.append(pos+Vector2(q.x,-q.y)*extent)
+		if row[0].z>0.01:
+			var tint:=Color("c3daf9") if edition==1 else Color.WHITE
+			g.draw_polygon(outline,PackedColorArray([tint]),row[2],stamp)
+			g.draw_polygon(outline,PackedColorArray([Color(Color.WHITE,0.15)]),row[2],g.FIBRES)
+		else:
+			g.draw_colored_polygon(outline,geo.color.darkened(0.32-0.2*n.y+0.09*n.x))
+		g.draw_polyline(outline+PackedVector2Array([outline[0]]),INK,maxf(1.2,3.6*zoom),true)

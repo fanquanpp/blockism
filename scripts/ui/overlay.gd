@@ -226,7 +226,9 @@ func adjust() -> void:
 	var inset := roundf(minf(bounds.size.x,bounds.size.y)*margin)
 	if inset>0: bounds = bounds.grow(-inset)
 	var preferred := float(game.settings.option("ui_scale")) if screen not in ["play","layout","gallery"] else 1.0
-	var rail: bool = (screen in ["settings","book","help","pad_layout"] and not (screen=="book" and guide.tab==5 and guide.exhibition.clean)) or (screen=="expedition" and expedition.phase in ["home","files"])
+	var rail := screen in ["settings","help","pad_layout"]
+	if screen=="book": rail=not guide.index_open and not (guide.tab==5 and guide.exhibition.clean)
+	if screen=="expedition": rail=expedition.phase in ["home","files"]
 	if layout_screen==screen and layout_bounds==bounds and layout_fit==preferred and rail==layout_rail and not prefs.slider:
 		if screen in ["play","layout"]: deck.layout(bounds)
 		return
@@ -288,8 +290,26 @@ func finish_leave() -> void:
 func back() -> void:
 	navigation.back(self)
 
+func reset_targets() -> void:
+	widgets.clear()
+	held.clear()
+	swipe_from.clear()
+	hot=""
+	queue_redraw()
+
 func register(rect: Rect2, action: String) -> void:
 	widgets[action] = rect
+
+# Large illustrations can contain an entire swipe. Cancel a tap even when
+# the finger returns to the original tile. Readers and the atlas keep paging.
+func overview_taps() -> bool:
+	return screen=="quick" or (screen=="book" and guide.index_open) or (screen=="expedition" and expedition.phase in ["studio","cabinet","skills","pairs"])
+
+func cancel_tile_drag(id:int,point:Vector2) -> void:
+	if swipe_from.has(id) and overview_taps() and point.distance_squared_to(swipe_from[id])>32.0*32.0:
+		held.erase(id)
+		swipe_from.erase(id)
+		queue_redraw()
 
 func over(at: Vector2, finger := false) -> String:
 	# Exact targets always win. Expand into empty gutters only, including on
@@ -312,6 +332,32 @@ func over(at: Vector2, finger := false) -> String:
 
 func trigger(action: String, step := 1) -> void:
 	if action: navigation.interacted.emit()
+	if action=="overview_open":
+		if screen=="expedition": action="xp_"+expedition.book.options()[expedition.book.focus]
+		elif screen=="quick": action=quick.entries(game)[focus]
+		elif screen=="book" and guide.index_open: action="island_"+str(guide.index_cursor)
+	if screen=="book":
+		if action=="show_index":
+			guide.show_index(self)
+			return
+		if action=="see_portrait":
+			guide.index_kind=1
+			guide.open_item(self,guide.page,FieldGuide.Origin.ABILITY)
+			return
+		if guide.index_open and action!="back":
+			if action.begins_with("island_"):
+				guide.open_item(self,action.trim_prefix("island_").to_int())
+				return
+			if action in ["following","previous"]:
+				guide.index_key(self,KEY_RIGHT if action=="following" else KEY_LEFT)
+				return
+			if action=="index_switch":
+				guide.index_key(self,KEY_F)
+				return
+			guide.index_open=false
+		if action=="art_clean" and guide.exhibition.clean and guide.origin_page!=FieldGuide.Origin.READER:
+			back()
+			return
 	if screen=="gallery" and gallery.index_open and action.begins_with("street_"):
 		gallery.select_index(action)
 		return
@@ -602,6 +648,9 @@ func pointer(at: Vector2, dragged := false) -> void:
 	hot = item
 	if dragged or prefs.slider or item=="":
 		return
+	if screen=="book" and guide.index_open and item.begins_with("island_"):
+		guide.index_cursor=item.trim_prefix("island_").to_int()
+		return
 	if screen=="quick":
 		var tool := quick.entries(game).find(item)
 		if tool>=0: aim(tool)
@@ -741,6 +790,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion or e is InputEventScreenDrag:
 		var local := to_local(e.position)
 		var pointer_id: int = e.index if e is InputEventScreenDrag else -1
+		if e is InputEventScreenDrag: cancel_tile_drag(pointer_id,local)
 		if screen=="book" and guide.tab==5 and guide.exhibition.drag(pointer_id,local):
 			queue_redraw()
 			return
@@ -804,7 +854,9 @@ func _input(e: InputEvent) -> void:
 				Sfx.play("key_press",-13 if screen=="play" else -9)
 			if screen=="settings" and (prefs.slider or prefs.grab(self,pointer_action,id,point)):
 				return
-			if screen in ["book","gallery","chapter","travel","atlas"] and e is InputEventScreenTouch and not (screen=="book" and guide.tab==5 and guide.exhibition.clean and pointer_action!="art_surface"):
+			var paging := screen in ["book","gallery","chapter","travel","atlas"]
+			if screen=="book" and guide.tab==5 and guide.exhibition.clean: paging=pointer_action=="art_surface"
+			if e is InputEventScreenTouch and (paging or overview_taps()):
 				swipe_from[id] = point
 			if pointer_action=="diagram_seek":
 				guide.scrub(point.x,widgets.diagram_seek)
@@ -841,6 +893,7 @@ func _input(e: InputEvent) -> void:
 				held.erase(id)
 				swipe_from.erase(id)
 				return
+			if e is InputEventScreenTouch: cancel_tile_drag(id,point)
 			if swipe_from.has(id):
 				var origin: Vector2 = swipe_from[id]
 				swipe_from.erase(id)
@@ -1259,8 +1312,10 @@ func _process(dt: float) -> void:
 		if screen=="book" and guide.tab==5 and guide.exhibition.drag_id==-2:
 			resting = guide.exhibition.stopped or SettingsManager.reduced_motion
 		var period := 0.10 if resting else 1.0/40.0
-		var animated_plate := screen=="book" and ((guide.tab<3 and not guide.paused and not SettingsManager.reduced_motion) or (guide.tab==5 and not resting))
-		if screen in ["play","title","layout","expedition"] or animated_plate or (screen=="gallery" and not resting) or (screen=="ending" and age<2.4) or (screen=="chapter" and game.chapter.mode=="puzzle") or age<0.6 or moved<0.4 or not taps.is_empty() or not held.is_empty() or prefs.slider or idle_draw>=period:
+		var overview:bool=(screen=="expedition" and expedition.phase in ["studio","cabinet","skills","pairs"]) or (screen=="book" and guide.index_open) or screen in ["quick","atlas","travel"]
+		if overview: period=0.2 if SettingsManager.reduced_motion else 1.0/30.0
+		var animated_plate := screen=="book" and not overview and ((guide.tab<3 and not guide.paused and not SettingsManager.reduced_motion) or (guide.tab==5 and not resting))
+		if (screen=="expedition" and not overview) or screen in ["play","title","layout"] or animated_plate or (screen=="gallery" and not resting) or (screen=="ending" and age<2.4) or (screen=="chapter" and game.chapter.mode=="puzzle") or age<0.6 or moved<0.4 or not taps.is_empty() or not held.is_empty() or prefs.slider or idle_draw>=period:
 			idle_draw = 0
 			queue_redraw()
 

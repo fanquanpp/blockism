@@ -62,4 +62,9 @@ func store(cfg: ConfigFile) -> void:
 	cfg.set_value("atelier","paused",stopped)
 	cfg.set_value("atelier","flat_print",flat_print)
 	for i in SERIES.size(): cfg.set_value("atelier","series_"+str(i),bookmarks[i])
-	for i in plates: cfg.set_value("atelier","plate_"+str(i),plates[i])
+	for i in plates:
+		var key:="plate_"+str(i)
+		if plates[i]==[0,Vector2.ZERO,0.0]:
+			if cfg.has_section_key("atelier",key): cfg.erase_section_key("atelier",key)
+		elif cfg.get_value("atelier",key,[])!=plates[i]:
+			cfg.set_value("atelier",key,plates[i])

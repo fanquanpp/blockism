@@ -2,15 +2,29 @@ class_name GeometryDef
 extends Resource
 
 
-enum Shape { SQUARE, RECT, DIAMOND, NOTCHED }
+enum Shape { SQUARE, RECT, OCTAHEDRON, TETRAHEDRON, PRISM }
 
 
 const MAX_JUMPS := 2
 # Fractions of full mesh size, measured from the centred local origin.
-const TIP_HALF := 0.08
-const NOTCH_X := 0.1
-const NOTCH_Y := 0.18
+const TIP_HALF := 0.04
 
+func pointed() -> bool:
+	return shape in [Shape.OCTAHEDRON,Shape.TETRAHEDRON]
+
+# Same support vertices as the orthographic meshes. The two opposite edges
+# of the regular tetrahedron are one over sqrt(2) units apart.
+func vertices() -> PackedVector3Array:
+	if shape==Shape.PRISM:
+		var h:=sqrt(3.0)/4.0
+		var edges:=PackedVector3Array()
+		for y in [-0.5,0.5]:
+			edges.append_array(PackedVector3Array([Vector3(-0.5,y,-h),Vector3(0.5,y,-h),Vector3(0,y,h)]))
+		return edges
+	var z:=sqrt(2.0)/4.0
+	if shape==Shape.TETRAHEDRON:
+		return PackedVector3Array([Vector3(0,0.5,z),Vector3(0,-0.5,z),Vector3(-0.5,0,-z),Vector3(0.5,0,-z)])
+	return PackedVector3Array([Vector3.UP*0.5,Vector3.DOWN*0.5,Vector3.LEFT*0.5,Vector3.RIGHT*0.5,Vector3.FORWARD*0.5,Vector3.BACK*0.5])
 
 const Ability = preload("res://scripts/data/ability_def.gd")
 @export var ability: Ability
@@ -61,7 +75,7 @@ func bottom_units() -> float:
 
 
 func sole_half() -> float:
-	return bottom_units()*(TIP_HALF if shape==Shape.DIAMOND else 0.5)
+	return bottom_units()*(TIP_HALF if pointed() else 0.5)
 
 func height_units() -> float:
 	return size.y / Geometries.UNIT_PX
