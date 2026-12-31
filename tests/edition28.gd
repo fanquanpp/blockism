@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 func shot(tag:String) -> void:
 	if DisplayServer.get_name()=="headless":return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/work28"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/work29"))
 	g.overlay.queue_redraw()
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -20,7 +20,7 @@ func shot(tag:String) -> void:
 		for prev in rects:assert(not rect.intersects(prev),tag+" overlap "+k)
 		rects.append(rect)
 		assert(g.overlay.bounds.encloses(g.overlay.global_transform*rect),tag+" outside "+k)
-	root.get_texture().get_image().save_png("res://build/work28/"+tag+".png")
+	root.get_texture().get_image().save_png("res://build/work29/"+tag+".png")
 
 func run() -> void:
 	var early=preload("res://scripts/journey/ink_teller.gd").new()
@@ -112,6 +112,17 @@ func run() -> void:
 		await shot("reduced")
 		SettingsManager.reduced_motion=original
 	assert(ui.fighting())
+	assert(g.settings.rebind("jump",KEY_F,"skill"))
+	for code in [KEY_SPACE,KEY_F]:
+		var rebound:=InputEventKey.new()
+		rebound.physical_keycode=code
+		rebound.pressed=true
+		ui._input(rebound)
+		assert((2 in b.held.values())==(code==KEY_F))
+		rebound.pressed=false
+		ui._input(rebound)
+	assert(g.settings.rebind("jump",KEY_SPACE,"skill"))
+	b.clear_input()
 	click.position=Vector2(400,250)
 	ui._input(click)
 	assert(b.held.get("mouse1")==2)
@@ -139,6 +150,7 @@ func run() -> void:
 			e.pressed=true
 			ui._input(e)
 		assert(b.held.size()==2)
+		await shot("thumbs")
 		b.tick(0.1)
 		assert(b.arena.p.x>65 and b.arena.p.y<356)
 		for i in [1,2]:

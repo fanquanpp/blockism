@@ -71,7 +71,7 @@ func run() -> void:
 			if item.kind=="door":
 				var writable := item.circuit in ["boost","gift"]
 				for other in s.pieces:
-					if other != item and other.circuit == item.circuit and other.kind in ["keys","gravity","trace","pad","pigment","catch","knot","water","negative","cinder","chime","scale","relay","ghost","bellows","stamp"]:
+					if other != item and other.circuit == item.circuit and other.kind in ["keys","gravity","trace","pad","pigment","catch","knot","swing","water","negative","cinder","chime","scale","relay","ghost","bellows","stamp"]:
 						writable = true
 				check(writable,"orphan door "+str(i))
 		check(marks==1,"one mark per strip")

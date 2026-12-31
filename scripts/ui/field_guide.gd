@@ -11,7 +11,7 @@ const CREW := [
 	["在地面或顶面按跳跃，翻转重力。水平方向的惯性会保留。","沿顶面触碰蓝色开关。进入静水后按能力可以带同伴一起翻转，再按一次恢复。"],
 	["轻点能力切换隐没。隐没时走得慢，能穿过薄墙和单向板，也能避开扫视。","隐没时会看清隐桥。穿过墙后先恢复实体，才能踩下让同伴通行的踏板。"],
 	["靠近断线按能力，在四格内描出临时桥面。四秒内踩上去，这条线就会留下。","白始终保持实体。它还可以给隐没的同伴描边，让其他人借力。"],
-	["在圆环旁按能力系线，再按松开。离锚点太远时，绳子会自行断开。","站稳后线会变成桥。遇到高桩，向前荡出，在绳子趋平时放手保留速度。"]
+	["起跳后按能力抓住高桩。顺势向前荡，在空中按跳跃换到下一环。","荡过最低点再按能力，借上升的速度飞出。站在岸边系低环可为同伴架桥。"]
 ]
 # Symbol, name, rule, cooperation or recovery cue. Only placed components appear here.
 const ITEMS := [
@@ -80,6 +80,7 @@ var play_time := 0.0
 var paused := false
 var previous_age := 0.0
 
+var memory_stage := preload("res://scripts/art/archive/memory_stage.gd").new()
 var diagram_paused := [false,false,false]
 var diagram_time := [0.0,0.0,0.0]
 # Stable track IDs survive changes to the order of the sleeves.
@@ -440,7 +441,7 @@ func draw(g) -> void:
 	Atlas.binding(g,frame,badge,tab,page)
 	var center := frame.position+Vector2(199,193)
 	var origin := frame.position
-	Atlas.print_sky(g,center,badge,play_time,page+37*tab)
+	if tab!=2: Atlas.print_sky(g,center,badge,play_time,page+37*tab)
 	if tab==0 and page==6:
 		Grey.draw(g,6,center+Vector2(0,sin(play_time*TAU/4.3)*5),0.93)
 	elif tab==0:
@@ -448,7 +449,7 @@ func draw(g) -> void:
 	elif tab==1:
 		FieldDiagram.draw(g,key,center,play_time)
 	else:
-		Atlas.memory(g,center,g.game.illustration(memory),play_time,badge,true,data.has_section_key("marks",str(memory)))
+		memory_stage.draw(g,origin,memory,first,play_time,badge,seen,data.has_section_key("marks",str(memory)))
 	Ink.text(g,origin+Vector2(25,39),label,18,ink,true,206)
 	Ink.text(g,origin+Vector2(240,37),"FIG.   %02d" % (page+1),15,Color(ink,0.78),false,133,HORIZONTAL_ALIGNMENT_RIGHT)
 	Ink.center(g,origin+Vector2(196,339),stat,16,ink,false,360)

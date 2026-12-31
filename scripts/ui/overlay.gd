@@ -188,6 +188,7 @@ func input_mode_changed() -> void:
 	wheel.cancel()
 	if fighting():
 		var b=game.chapter.trail.battle
+		b.view.controls.mode="keys"
 		for id in [-1,"mouse1","mouse2","mouse3"]:b.held.erase(id)
 		b.keys.clear()
 	keyboard_menu=keys_only()
@@ -1206,36 +1207,7 @@ func _process(dt: float) -> void:
 					widgets.clear()
 					game.settings.save_progress()
 					game.chapter.trail.battle.dirty=false
-		var model:=-1
-		var turn:=0.0
-		var seconds:=elapsed
-		if screen=="chapter" and game.chapter.mode=="trail" and game.chapter.trail.panel=="battle":
-			var b=game.chapter.trail.battle
-			if b.page in ["camp","win","loss","help","refund","abandon"]:
-				model=b.hero
-				turn=b.turn
-			elif b.page in ["fight","pause"] and b.arena.boss and b.arena.enemies:
-				model=6+b.arena.zone
-				seconds=b.arena.time
-		if fighting() and DisplayServer.get_name()!="headless":
-			if not miniature:
-				miniature=preload("res://scripts/ui/expedition_press.gd").new()
-				miniature.small=true
-				add_child(miniature)
-			var actor=game.chapter.trail.battle.arena
-			var tilt:float=0.0 if SettingsManager.reduced_motion else (0.32 if actor.spring>0 else 0.14)*actor.face
-			miniature.pose(actor.hero,0,tilt-0.258)
-		elif miniature:
-			miniature.queue_free()
-			miniature=null
-		if model>=0 and DisplayServer.get_name()!="headless":
-			if not relief:
-				relief=preload("res://scripts/ui/expedition_press.gd").new()
-				add_child(relief)
-			relief.pose(model,0.0 if SettingsManager.reduced_motion else seconds,turn)
-		elif relief:
-			relief.queue_free()
-			relief=null
+		preload("res://scripts/ui/expedition/presentation.gd").update(self)
 		if screen=="book" and guide.tab==5:
 			guide.exhibition.update(self,guide,dt)
 		elif portrait:

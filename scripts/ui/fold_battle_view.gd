@@ -2,52 +2,13 @@ extends RefCounted
 const Relief=preload("res://scripts/art/fold_relief.gd")
 const Print=preload("res://scripts/art/story_print.gd")
 const PALETTE=[Color("e1553e"),Color("efb734"),Color("438bbd"),Color("9363ad"),Color("a8a299"),Color("d57b28")]
-const KEYMAP={KEY_A:0,KEY_LEFT:0,KEY_D:1,KEY_RIGHT:1,KEY_W:2,KEY_SPACE:2,KEY_UP:2,KEY_S:3,KEY_DOWN:3}
-const PAD={JOY_BUTTON_DPAD_LEFT:0,JOY_BUTTON_DPAD_RIGHT:1,JOY_BUTTON_A:2,JOY_BUTTON_DPAD_DOWN:3,JOY_BUTTON_B:3}
-var buttons:Array=[]
+const Gate=preload("res://scripts/art/fold_gate.gd")
+var controls:=preload("res://scripts/ui/expedition/controls.gd").new()
+var buttons:Array[Rect2]:
+	get:return controls.buttons
 
 func input(ui,b,e:InputEvent) -> bool:
-	var id:Variant
-	var act:=-1
-	var pause:=false
-	if e is InputEventKey:
-		if e.echo:return true
-		var key:int=e.keycode if e.keycode else e.physical_keycode
-		id="key"+str(key)
-		act=KEYMAP.get(key,-1)
-		pause=e.pressed and e.keycode in [KEY_ESCAPE,KEY_P,KEY_ENTER]
-	elif e is InputEventJoypadButton:
-		id="joy"+str(e.button_index)
-		act=PAD.get(e.button_index,-1)
-		pause=e.button_index==JOY_BUTTON_START and e.pressed
-	elif e is InputEventJoypadMotion:
-		if e.axis==JOY_AXIS_LEFT_X:
-			if absf(e.axis_value)<0.32:b.held.erase("axis")
-			else:b.held["axis"]=int(e.axis_value>0)
-		return true
-	elif e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion:
-		id=e.index if e is InputEventScreenTouch or e is InputEventScreenDrag else -1
-		if e is InputEventMouseMotion:return true
-		if e is InputEventMouseButton:id="mouse"+str(e.button_index)
-		var pos:Vector2=ui.to_local(e.position)
-		if e is InputEventScreenDrag or e is InputEventMouseMotion or e.is_pressed():
-			for k in buttons.size():
-				if buttons[k].has_point(pos):act=k
-			pause=e.is_pressed() and ui.widgets.get("sheet_0",Rect2()).has_point(pos)
-		if e is InputEventMouseButton and e.pressed and not pause:
-			if e.button_index!=MOUSE_BUTTON_LEFT or act<0:
-				act={MOUSE_BUTTON_LEFT:2,MOUSE_BUTTON_RIGHT:3}.get(e.button_index,-1)
-		if e is InputEventScreenTouch and e.canceled:act=-1
-	else:return false
-	if pause:
-		ui.game.chapter.trail.leave(ui,ui.game.chapter)
-		return true
-	if not (e is InputEventScreenDrag or e is InputEventMouseMotion) and not e.is_pressed():act=-1
-	if act<0:b.held.erase(id)
-	else:
-		if b.held.get(id,-1)!=act:b.keys[act]=true
-		b.held[id]=act
-	return true
+	return controls.input(ui,b,e)
 
 func draw(ui,a,b,foot:Rect2) -> void:
 	var r:Rect2=a.body
@@ -70,21 +31,7 @@ func draw(ui,a,b,foot:Rect2) -> void:
 	Ink.text(ui,head,label,26,Ink.PAPER,true,w-196)
 	if b.page=="fight":
 		stage(ui,r,b.arena,b)
-		buttons.clear()
-		var bw:=minf(194,(w-212)/4)
-		for i in 4:
-			var x:=foot.position.x+i*bw if i<2 else foot.end.x-(i-1)*bw
-			var box:=Rect2(Vector2(x,foot.position.y-9),Vector2(bw-8,84))
-			buttons.append(box)
-			var on:bool=i in b.held.values()
-			ui.facet(box,Ink.GOLD if on else Color("343c4c"),on)
-			var text:String=["左  A","右  D","跳跃  空格","下穿  S"][i]
-			if ui.touch():text=["左","右","跳跃","下穿"][i]
-			elif not ui.keys_only() and i>=2:text=["跳  空格 / 左键","落  S / 右键"][i-2]
-			Ink.center(ui,box.get_center(),text,22,Print.BLACK if on else Ink.PAPER,true,bw-18)
-		var label_center:String="踩头回弹" if b.arena.combo<2 else "连踩 × %d"%b.arena.combo
-		Ink.center(ui,foot.get_center()-Vector2(0,18),label_center,22,Ink.GOLD,true,w-4*bw-12)
-		Ink.center(ui,foot.get_center()+Vector2(0,15),"余跳 %d   /   +%d"%[b.arena.jumps+int(b.arena.ground),b.arena.style],18,Ink.PAPER,true,w-4*bw-12)
+		controls.draw(ui,b,foot)
 		return
 	if b.page=="tree":
 		var color:Color=PALETTE[b.branch]
@@ -126,7 +73,7 @@ func draw(ui,a,b,foot:Rect2) -> void:
 			lines=["修补    %d 张    /    回复 %d 点生命"%[5-2*int(b.has(37)),4+2*int(b.has(33))],"限购一份    %d 张    /    %s"%[9-2*int(b.has(37)),b.GIFTS[b.gift(3)]],b.EFFECT[b.gift(3)],"买下回响后直接前往下一房。"]
 		"help":
 			title="操作与目标"
-			lines=["A D 移动，空格二段跳，S 下穿或急落。","从上方踩中金边，按住跳键高弹。","手柄方向移动，A 跳，B 下穿，开始键暂停。","躲开红弹和尖刺，踩头后可再次空中跳跃。","鼠标左键跳，右键下穿。Esc 暂停。" if not ui.keys_only() else "Esc 暂停。返回营地后从本房起点继续。"]
+			lines=[controls.hint(ui),"从上方踩中金边，按住跳键高弹。","手柄沿用跳跃和能力键，开始键暂停。","躲开红弹和尖刺，踩头后可再次空中跳跃。","鼠标左键跳，右键下穿。Esc 暂停。" if not ui.keys_only() else "Esc 暂停。返回营地后从本房起点继续。"]
 		"pause":
 			title="暂停    /    "+b.SIGN[b.hero]
 			lines=["继续保留当前战况，回营后从本房重来。"]
@@ -246,15 +193,8 @@ func stage(ui,r:Rect2,m,b) -> void:
 		for j in 5:
 			var at:=Vector2(m.hazard-40+16*j,356)
 			ui.draw_colored_polygon([at,at+Vector2(8,-18 if m.unsafe else -6),at+Vector2(16,0)],red if m.unsafe else (gold if m.sealed else Ink.MINT))
-	var ready:bool=m.collected and m.enemies.is_empty()
-	ui.draw_rect(Rect2(982,278,60,78),dark)
-	ui.draw_rect(Rect2(991,286,42,70),Ink.MINT if ready else Color("717584"))
-	Ink.center(ui,Vector2(1012,318),"出" if ready else "封",22,dark,true,38)
-	if not m.collected:
-		var loc:Vector2=m.stamp+Vector2(0,3*sin(t*3))
-		ui.draw_circle(loc,22,dark)
-		ui.draw_circle(loc,19,gold)
-		Ink.center(ui,loc,"印",21,dark,true,38)
+	Gate.exit_fold(ui,Vector2(1011,356),1.0 if SettingsManager.reduced_motion and m.door>0 else m.door,t,not m.collected,m.enemies.size())
+	if not m.collected:Gate.mark(ui,m.stamp,t)
 	for e in m.enemies:
 		var c:Vector2=e.pos
 		var size:=35 if e.kind>=4 else 19

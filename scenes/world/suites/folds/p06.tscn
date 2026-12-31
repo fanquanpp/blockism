@@ -149,3 +149,59 @@ kind = "door"
 width = 0.39
 height = 10
 circuit = "tide"
+
+[node name="arc_0" type="Node3D" parent="."]
+position = Vector3(8, 4.7, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_1" type="Node3D" parent="."]
+position = Vector3(13, 5.5, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_2" type="Node3D" parent="."]
+position = Vector3(18, 6.5, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_3" type="Node3D" parent="."]
+position = Vector3(45, 4.4, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_4" type="Node3D" parent="."]
+position = Vector3(50, 5.7, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_5" type="Node3D" parent="."]
+position = Vector3(55, 7, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_6" type="Node3D" parent="."]
+position = Vector3(60, 6.2, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_7" type="Node3D" parent="."]
+position = Vector3(65, 5.3, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5

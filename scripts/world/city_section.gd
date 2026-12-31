@@ -18,6 +18,8 @@ var zones: Array[CityPiece] = []
 var paint_layers := [[],[],[]]
 var circuits := {}
 var buses := {}
+var anchors: Array[CityPiece] = []
+var barriers: Array[CityPiece] = []
 var by_kind := {}
 var landings: Array[CityPiece] = []
 var mistakes := 0
@@ -33,6 +35,8 @@ func unload() -> void:
 	zones.clear()
 	landings.clear()
 	buses.clear()
+	anchors.clear()
+	barriers.clear()
 	by_kind.clear()
 	circuits.clear()
 	paint_layers = [[],[],[]]
@@ -42,6 +46,8 @@ func index_pieces() -> void:
 	for child in get_children():
 		if child is CityPiece:
 			pieces.append(child)
+			if child.kind in ["rope","knot","swing"]: anchors.append(child)
+			if child.kind in ["wall","door"]: barriers.append(child)
 			if child.kind in ["thin","floor"]: landings.append(child)
 			if not by_kind.has(child.kind): by_kind[child.kind] = []
 			by_kind[child.kind].append(child)

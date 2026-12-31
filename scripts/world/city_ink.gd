@@ -227,10 +227,17 @@ func draw_breeze() -> void:
 		q.x += 6*sin(a+visual_time*0.36)
 		breeze.draw_colored_polygon(PackedVector2Array([q+Vector2(-drift,0),q+Vector2(0,-1.7),q+Vector2(drift,0),q+Vector2(0,1.7)]),Color(PAPER,0.20+0.14*sin(a+visual_time)))
 
+var preview_anchor: CityPiece
+
 func _draw() -> void:
 	if not game or not game.running or not game.section:
 		return
 	var started := Time.get_ticks_usec() if game.samples else 0
+	preview_anchor = null
+	var tether := game.abilities
+	var lead := game.roster.leader()
+	if lead and lead.index==5 and (not tether.owner or (tether.anchor.kind=="swing" and not tether.owner.is_on_floor())):
+		preview_anchor = tether.target(lead,tether.owner!=null)
 	var near := game.nearby()
 	if not high and quality>0:
 		if veil_alpha<1.0:
@@ -512,6 +519,12 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 					var seam := mid+Vector2(0,h)
 					var shine := 0.3 if quiet else 0.35+0.12*sin(game.city_time*2)
 					draw_line(mid,seam,Color(c,shine*0.37),w+12)
+					for rib in 5:
+						var a := mid.lerp(seam,rib/5.0)
+						var b := mid.lerp(seam,(rib+1)/5.0)
+						var wing := Vector2(w*0.48*(1 if rib%2 else -1),0)
+						draw_colored_polygon([a-wing,a+wing,b-wing],Color(PAPER,shine*0.5))
+						draw_line(a+wing,b-wing,Color(c,0.74),1.7,true)
 					draw_line(mid,seam,Color(PAPER,shine),1.6)
 					for side in [-1,1]:
 						var shoe := seam+Vector2(side*w*0.5,0)
@@ -519,7 +532,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				signage(mid+Vector2(0,h-64),item.kind,c)
 				if item.kind=="door":
 					var j := 0
-					for source in item.get_parent().pieces:
+					for source in item.get_parent().buses.get(item.circuit,[]):
 						if source==item or source.circuit!=item.circuit or source.kind not in ["pad","pigment","gravity","trace","cinder","negative","keys","catch","ghost","chime","stamp","scale","bellows","relay"]:
 							continue
 						var icon_at := mid+Vector2(0,h-119-j*42)
@@ -579,7 +592,7 @@ func paint(item: CityPiece, at: Vector2, idx: int) -> void:
 				lock.y -= 33
 				draw_line(mid,lock,c,2.5,true)
 			var linked := game.abilities.anchor==item
-			var can_link := item.kind!="gravity" and game.roster.leader().index==5 and (not game.abilities.owner or (game.abilities.anchor.kind=="swing" and not game.abilities.owner.is_on_floor())) and game.abilities.target(game.roster.leader(),game.abilities.owner!=null)==item
+			var can_link := item==preview_anchor
 			signage(lock,item.kind,c)
 			if linked or item.lit or item.occupants:
 				draw_arc(lock,25,0,TAU,36,Ink.MINT,2,true)

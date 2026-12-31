@@ -11,6 +11,8 @@ var ink:=ShaderMaterial.new()
 var paper:=ShaderMaterial.new()
 var shapes:Array[Mesh]=[]
 var small:=false
+var compact:=false
+static var shared_shapes:Array[Mesh]=[]
 var role:=-1
 var last:=Vector3.INF
 var camera:=Camera3D.new()
@@ -19,7 +21,7 @@ func _ready() -> void:
 	own_world_3d=true
 	transparent_bg=true
 	render_target_update_mode=UPDATE_DISABLED
-	msaa_3d=Viewport.MSAA_2X
+	msaa_3d=Viewport.MSAA_DISABLED if compact else Viewport.MSAA_2X
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=3.12
 	camera.position.z=5
@@ -28,11 +30,13 @@ func _ready() -> void:
 	add_child(stage)
 	stage.add_child(fold)
 	stage.add_child(actor)
-	var src:=PLATES.instantiate()
-	for id in NAMES:
-		var part:=src.find_child(id,true,false) as MeshInstance3D
-		shapes.append(part.mesh)
-	src.free()
+	if shared_shapes.is_empty():
+		var src:=PLATES.instantiate()
+		for id in NAMES:
+			var part:=src.find_child(id,true,false) as MeshInstance3D
+			shared_shapes.append(part.mesh)
+		src.free()
+	shapes=shared_shapes
 	ink.shader=preload("res://shaders/portrait_stock.gdshader")
 	paper.shader=preload("res://shaders/expedition_paper.gdshader")
 	for material in [ink,paper]:material.set_shader_parameter("fibres",STOCK)
@@ -46,7 +50,7 @@ func pose(index:int,t:float,turn:float) -> void:
 	if role==index and last.is_equal_approx(angle):return
 	if role!=index:
 		role=index
-		size=Vector2i(192,192) if boss or small else Vector2i(512,512)
+		size=(Vector2i(128,128) if compact else Vector2i(192,192)) if boss or small else (Vector2i(320,320) if compact else Vector2i(512,512))
 		actor.visible=not boss
 		fold.mesh=shapes[index]
 		var color:=Color("d13b25")

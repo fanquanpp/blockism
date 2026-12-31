@@ -7,7 +7,7 @@
 script = ExtResource("root")
 length = 77.0
 cast = PackedInt32Array(0, 5)
-hint = "红冲刺点火。橙踩稳火线去牵引下一座渡台，松线后再抓高桩。"
+hint = "红点火。橙从火线上抓环接渡台，过岸后从高桩荡向刻印。"
 landmark = "灯芯"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -91,9 +91,9 @@ height = 10
 circuit = "fire"
 
 [node name="12_knot" type="Node3D" parent="."]
-position = Vector3(24, 2.9, 0)
+position = Vector3(24, 4.35, 0)
 script = ExtResource("piece")
-kind = "knot"
+kind = "swing"
 width = 0.55
 height = 0.5
 circuit = "ferry"
@@ -143,3 +143,31 @@ script = ExtResource("piece")
 kind = "veil"
 width = 10
 height = 5.4
+
+[node name="arc_0" type="Node3D" parent="."]
+position = Vector3(28.7, 6, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_1" type="Node3D" parent="."]
+position = Vector3(33, 5.4, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_3" type="Node3D" parent="."]
+position = Vector3(51.1, 6.2, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_4" type="Node3D" parent="."]
+position = Vector3(56.2, 6.5, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5

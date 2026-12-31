@@ -199,34 +199,3 @@ static func run_arc(u: float) -> Vector2:
 	var first := minf(u/0.39,1)
 	var second := maxf(0,(u-0.39)/0.61)
 	return Vector2(x,44-59*first-22*second-24*4*first*(1-first)-58*4*second*(1-second))
-
-static func memory(g: Node2D, center: Vector2, strip: CitySection, time: float, dye: Color, seen: bool, marked: bool) -> void:
-	g.draw_set_transform(center)
-	if not seen:
-		for i in 3:
-			var v := 0.5+0.5*sin(time*TAU/4.3+i)
-			Ink.stamp(g,"mark",Vector2((i-1)*59,-17+v*9),47,Color(PAPER,0.21+v*0.39))
-	else:
-		var scale_x := 321.0/strip.length
-		var crest := Vector2.ZERO
-		for item in strip.pieces:
-			var x := -161+maxf(0,item.base.x)*scale_x
-			var w := minf(item.width+minf(item.base.x,0),strip.length-maxf(0,item.base.x))*scale_x
-			var y := 46-item.base.y*14
-			if w<0:
-				continue
-			match item.kind:
-				"floor","thin","trace","lift","memory","pigment","timed","mover":
-					g.draw_rect(Rect2(x,y,w,8 if item.kind=="floor" else 3),dye)
-					g.draw_line(Vector2(x,y),Vector2(x+w,y),PAPER,2)
-					if item.kind=="floor":
-						g.draw_line(Vector2(x+3,y+8),Vector2(x+3,65),Color(dye,0.42),3)
-				"keys","gravity","pad","water","rope","swing","knot","ghost","stamp","scale","relay","bellows","chime":
-					Ink.stamp(g,item.kind,Vector2(x+w/2,y-14),19,PAPER)
-				"mark":
-					crest = Vector2(x+w/2,y-19)
-		var v := sin(time*TAU/4.3)
-		Ink.stamp(g,"mark",crest+Vector2(0,v*5),35,Ink.GOLD if marked else Color(PAPER,0.6))
-		for j in strip.cast.size():
-			Ink.actor(g,strip.cast[j],Vector2((j-(strip.cast.size()-1)*0.5)*52,91),36)
-	g.draw_set_transform(Vector2.ZERO)

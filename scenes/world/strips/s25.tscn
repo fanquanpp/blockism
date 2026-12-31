@@ -92,3 +92,31 @@ script = ExtResource("piece")
 kind = "mark"
 width = 0.44
 height = 0.6
+
+[node name="arc_0" type="Node3D" parent="."]
+position = Vector3(8, 4.7, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_1" type="Node3D" parent="."]
+position = Vector3(13, 5.6, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_2" type="Node3D" parent="."]
+position = Vector3(18, 5, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_3" type="Node3D" parent="."]
+position = Vector3(22, 6.4, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5

@@ -14,6 +14,9 @@ func brush() -> float:
 	return Geometries.get_def(4).ability.brush_reach + (2.0 if game.expedition.has(Effects.Id.INK) else 0.0)
 
 var radius := 0.0
+const Pendulum=preload("res://scripts/entities/player/swing/pendulum.gd")
+var pumped := false
+var catch_buffer := 0.0
 var glide := 0.0
 var chorus := 0.0
 var violet_path: Array[Vector3] = []
@@ -242,7 +245,7 @@ func cast_outline(p: Player) -> bool:
 func cast_tether(p: Player) -> void:
 	if owner:
 		if anchor.kind=="swing" and not p.is_on_floor():
-			glide = p.def.ability.glide_seconds
+			glide = p.def.ability.glide_seconds + (0.22 if pumped else 0.0)
 		if game.expedition.has(Effects.Id.FIX_LINE):
 			fix_line(10 if game.expedition.linked(Effects.Link.LONG_BRIDGE) else 4)
 		unbind()
@@ -254,6 +257,8 @@ func cast_tether(p: Player) -> void:
 	owner = p
 	anchor.sparked = game.city_time
 	radius = p.position.distance_to(anchor.midpoint())
+	pumped = anchor.kind=="swing" and not p.is_on_floor()
+	if pumped: radius = maxf(1.65,radius-0.85)
 	if anchor.kind == "rope":
 		game.helpers.note("bridge")
 		var left := minf(p.position.x, anchor.midpoint().x)
@@ -261,7 +266,7 @@ func cast_tether(p: Player) -> void:
 		line.set_solid(p.is_on_floor() and not p.hidden_body() and line.width>0.01)
 		for mate in game.players:
 			line.update_passage(mate)
-	if anchor.kind == "knot":
+	if anchor.kind=="knot" or (anchor.kind=="swing" and anchor.circuit):
 		game.section.seal(anchor.circuit)
 	Sfx.play("bridge_on")
 
@@ -342,6 +347,8 @@ func unbind() -> void:
 		line = null
 	owner = null
 	anchor = null
+	catch_buffer = 0.0
+	pumped = false
 
 func platform(x: float, y: float, w: float) -> CityPiece:
 	var piece := CityPiece.new()
@@ -382,7 +389,7 @@ func target(p: Player, transfer := false) -> CityPiece:
 	var best := INF
 	var axis := game.helpers.controller(p).move_axis()
 	var dir := signf(axis) if absf(axis)>0.12 else p.facing
-	for item in game.section.pieces:
+	for item in game.section.anchors:
 		if item==anchor or item.kind not in ["rope","knot","swing"]: continue
 		var delta := item.midpoint()-p.position
 		var d := delta.length()
@@ -392,9 +399,11 @@ func target(p: Player, transfer := false) -> CityPiece:
 			if delta.y<0.25 or d<1.0: continue
 			if anchor and (item.midpoint().x-anchor.midpoint().x)*dir<0.1: continue
 			if delta.x*dir< -0.5: d+=reach()
+		if item.kind=="swing" and p.is_on_floor() and not item.circuit: d+=reach()
+		elif item.kind!="swing" and not p.is_on_floor(): d+=reach()
 		if d>=best: continue
 		var blocked := false
-		for gate in game.section.pieces:
+		for gate in game.section.barriers:
 			if not gate.enabled or gate.kind not in ["wall","door"]: continue
 			var rect := AABB(gate.global_position-Vector3(0,gate.height,0),Vector3(gate.width,gate.height,1))
 			if rect.intersects_segment(p.position,item.midpoint())!=null:
@@ -408,7 +417,12 @@ func target(p: Player, transfer := false) -> CityPiece:
 func transfer_to_next(p: Player) -> bool:
 	if p!=owner or not anchor or anchor.kind!="swing" or p.is_on_floor(): return false
 	var next := target(p,true)
-	if not next: return false
+	if not next:
+		catch_buffer = 0.14
+		return false
+	catch_buffer = 0.0
+	pumped = true
+	if next.circuit: game.section.seal(next.circuit)
 	anchor = next
 	if game.duet.active: game.duet.marks.transfer = true
 	anchor.sparked = game.city_time
@@ -422,6 +436,7 @@ func swing(p: Player, v: Vector2, dt: float) -> Vector2:
 	if p.index!=5: return v
 	if p.is_on_floor():
 		glide = 0
+		catch_buffer = 0
 		return v
 	if p!=owner or not anchor or anchor.kind!="swing":
 		if glide>0:
@@ -430,15 +445,9 @@ func swing(p: Player, v: Vector2, dt: float) -> Vector2:
 			if carry*p.input_x>=0 and absf(carry)>absf(v.x):
 				v.x = move_toward(carry,v.x,dt*110)
 		return v
+	if catch_buffer>0:
+		var remaining := catch_buffer-dt
+		if not transfer_to_next(p): catch_buffer = maxf(0,remaining)
 	var d := p.position-anchor.midpoint()
-	var radial := Vector2(d.x,-d.y)
-	var n := radial.normalized()
-	var tangent := Vector2(n.y,-n.x)
 	var vel := Vector2(p.velocity.x*Geometries.UNIT_PX,v.y)
-	# Pump along the tangent. A slack line can pull only when taut.
-	var force := p.input_x*940.0*clampf(tangent.x,0.14,1.0)
-	vel += tangent*force*dt
-	if radial.length()>=radius-0.08:
-		var correction := minf(440,maxf(0,radial.length()-radius)*Geometries.UNIT_PX*minf(16,1.0/maxf(dt,0.001)))
-		vel -= n*maxf(0,vel.dot(n)+correction)
-	return vel.limit_length(1220)
+	return Pendulum.advance(Vector2(d.x,-d.y),radius,vel,p.input_x,dt,pumped)

@@ -145,6 +145,7 @@ func labels() -> Array:
 func gift(i:int) -> int:return (roll(33,12)+run.rerolls*3+i*5)%12
 
 func enter() -> void:
+	view.controls.reset()
 	clear_input()
 	page="fight"
 	run.phase=page

@@ -27,6 +27,7 @@ var idle:=0.0
 var spoke:=false
 var stamp:Vector2
 var collected:bool
+var door:=0.0
 var finished:bool
 var ground:bool
 var jumps:int
@@ -101,6 +102,7 @@ func begin(b) -> void:
 	inv=0.55+2*int(has(22))+gifts[9]
 	collected=boss
 	finished=false
+	door=0
 	shots=[]
 	fx=[]
 	enemies=[]
@@ -300,8 +302,10 @@ func step(dt:float,held:Array,pressed:Dictionary) -> void:
 		if e.hp<=0 or frost>0:continue
 		var body:=35 if e.kind>=4 else 19
 		if absf(e.pos.x-center.x)<body+13 and absf(e.pos.y-center.y)<body+14:hurt(1)
-	if enemies and collected and not enemies.any(func(e):return e.hp>0) and until<time:say("react",2)
-	enemies=enemies.filter(func(e):return e.hp>0)
+	var had_enemies:=not enemies.is_empty()
+	for j in range(enemies.size()-1,-1,-1):
+		if enemies[j].hp<=0:enemies.remove_at(j)
+	if had_enemies and collected and enemies.is_empty() and until<time:say("react",2)
 	for j in range(shots.size()-1,-1,-1):
 		var s:Dictionary=shots[j]
 		if frost<=0:s.pos+=s.vel*dt*(1.0-0.17*int(has(16))-0.12*int(hero==2))
@@ -310,7 +314,10 @@ func step(dt:float,held:Array,pressed:Dictionary) -> void:
 			hurt(1)
 			remove=true
 		if remove:shots.remove_at(j)
-	if enemies.is_empty() and collected and p.x>975 and p.y>300:finished=true
+	if enemies.is_empty() and collected:
+		if door==0:cue="lamp"
+		door=minf(1.0,door+dt*3.5)
+		if door>=0.65 and p.x>975 and p.y>300:finished=true
 
 func think(dt:float,e:Dictionary,center:Vector2) -> void:
 	var frenzy:bool=e.kind>=4 and e.hp*2<=e.maxhp

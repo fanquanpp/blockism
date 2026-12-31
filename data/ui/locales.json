@@ -1,4 +1,13 @@
 {
+ "橙跳起抓高环，空中按跳跃换钩。要让白过河，就站在岸边系低环，换白过桥踩板。": ["Jump and hook high rings. Jump in midair to switch. On shore, hook the low ring so White can cross to the pad.", "空中で高い輪をつかみ、ジャンプで次の輪へ。岸で低い輪にかけ、白に橋を渡らせて板を踏む。"],
+ "钩锁摆荡": ["Swing", "振り子"],
+ "井口通行 / 下穿": ["Passage / Drop", "井戸 / 降下"],
+ "起跳后按能力抓住高桩。顺势向前荡，在空中按跳跃换到下一环。": ["Jump and use Skill to hook a high ring. Lean forward and press Jump in the air to switch rings.", "跳んで能力で高い輪をつかむ。前に振り、空中でジャンプを押すと次の輪へ移る。"],
+ "荡过最低点再按能力，借上升的速度飞出。站在岸边系低环可为同伴架桥。": ["Use Skill again on the upswing to launch. Hook a low ring from shore to make a bridge.", "上がり際に能力で放すと飛び出す。岸から低い輪にかければ橋になる。"],
+ "橙抓住第一环，车台就会靠岸。黄和红压秤，红再借黄起跳。": ["Hook the first ring to bring the cart in. Weigh it down together and bounce Red off Yellow.", "最初の輪で台を寄せる。黄と赤で量り、黄の上から赤が跳ぶ。"],
+ "橙荡出时车台一同靠岸。紫上岸后隐没，在第二道灯后现身。": ["Swing to bring the cart in. Hide Violet until the second light.", "橙が振れると台が寄る。紫は二つ目の灯りまで隠れる。"],
+ "红点火。橙从火线上抓环接渡台，过岸后从高桩荡向刻印。": ["Light the line with Red. Hook the ferry ring and swing from the high post to the seal.", "赤が点火。橙は輪で渡しを呼び、高い輪から刻印へ。"],
+ "橙抓环放下浮桥，白去远岸描边。橙从高桩换钩，越过城墙。": ["Hook the bridge ring, then trace the far bank with White. Chain the high rings over the wall.", "輪で橋を下ろし、白が対岸をなぞる。橙は輪を渡って壁を越す。"],
  "桌面输入": ["Desktop input", "デスクトップ入力"],
  "纯键盘": ["Keyboard only", "キーボードのみ"],
  "键鼠": ["Keys + mouse", "キーボードとマウス"],

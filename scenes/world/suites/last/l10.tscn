@@ -7,7 +7,7 @@
 script = ExtResource("root")
 length = 70.0
 cast = PackedInt32Array(5, 3)
-hint = "橙拉回车台。紫上岸后隐没穿过巡查，在第二道灯后现身。"
+hint = "橙荡出时车台一同靠岸。紫上岸后隐没，在第二道灯后现身。"
 landmark = "夜班列车"
 
 [node name="01_floor" type="Node3D" parent="."]
@@ -67,9 +67,9 @@ width = 4.5
 height = 0.55
 
 [node name="09_knot" type="Node3D" parent="."]
-position = Vector3(8.6, 3, 0)
+position = Vector3(8.6, 4.35, 0)
 script = ExtResource("piece")
-kind = "knot"
+kind = "swing"
 width = 0.55
 height = 0.5
 circuit = "rail"
@@ -164,3 +164,45 @@ width = 0.39
 height = 10
 circuit = "base"
 instruction = "紫在站台上隐没，落到底层再现身。"
+
+[node name="arc_0" type="Node3D" parent="."]
+position = Vector3(13.4, 5.8, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_1" type="Node3D" parent="."]
+position = Vector3(17, 5.1, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_2" type="Node3D" parent="."]
+position = Vector3(34, 4.3, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_3" type="Node3D" parent="."]
+position = Vector3(38, 5.6, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_4" type="Node3D" parent="."]
+position = Vector3(42.5, 6.4, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_5" type="Node3D" parent="."]
+position = Vector3(47, 7, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5

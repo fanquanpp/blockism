@@ -168,3 +168,52 @@ kind = "door"
 width = 0.39
 height = 10
 circuit = "bells"
+
+[node name="arc_0" type="Node3D" parent="."]
+position = Vector3(8, 4.4, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_1" type="Node3D" parent="."]
+position = Vector3(12.7, 5.5, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_2" type="Node3D" parent="."]
+position = Vector3(17.5, 4.9, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_3" type="Node3D" parent="."]
+position = Vector3(22, 5.8, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_4" type="Node3D" parent="."]
+position = Vector3(30, 5.1, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_5" type="Node3D" parent="."]
+position = Vector3(35, 6.8, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5
+
+[node name="arc_6" type="Node3D" parent="."]
+position = Vector3(40, 7.2, 0)
+script = ExtResource("piece")
+kind = "swing"
+width = 0.55
+height = 0.5

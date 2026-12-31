@@ -206,16 +206,24 @@ mark(51.9,4.7)
 part('chime',58,.8,2.3,2,'light',4,note='E5')
 ledge(63.3,67,.95,'timed',period=4)
 lock(70.8,'light')
+post('swing',20, 5)
+post('swing',25, 5.7)
+post('swing',30, 6.7)
+post('swing',35, 5.6)
+post('swing',40, 5)
+post('swing',47.6, 6.7)
+post('swing',52.4, 9)
+post('swing',57.2, 7.3)
 done('0 m6.7 b13 5 m6.65 j9.6 d15 m18.7 4 m11.4 d15.7 m16.8 d20.1 m33.5 a m40.3 d44.3 m47.5 d52 m54.35 d59 m61.4 sync d65.25 d69.4 m71.3 d75.7 end')
 
 
 
 # 06. Work the axle from opposite ends, then return to orange for the swing.
 suite(30,'放线轮','那根线越过城墙，弯向了地底。','橙松开第一只扣子，听见底下的齿轮还在转。',[5,4],83,
-      '橙牵回浮桥，白去远岸把断面描实。再让橙松开旧扣子，到高桩下系线。')
+      '橙抓环放下浮桥，白去远岸描边。橙从高桩换钩，越过城墙。')
 land((0,7,0),(15,23,0),(30,37,0),(42.6,48,-.38),(50,54,.8),
      (56,60,2.2),(62,66,3.2),(68,72,1.6),(74,83,0))
-post('knot',8.5,2.5,'axle')
+post('swing',8.5,4.35,'axle')
 roll(13,17,.55,-3.85,0,'axle',1.6)
 lock(16.4,'axle')
 sheet(23,30,0,'sleeve')
@@ -226,6 +234,12 @@ lock(52.8,'bolt','橙在落脚的低台上二段跳，踩亮橙色搭扣。')
 ledge(66.4,69.4,4.35)
 mark(67.8,5.12)
 part('ice',74.2,0,4.8,.2)
+post('swing',13.1, 5.5)
+post('swing',44, 5.4)
+post('swing',49, 6)
+post('swing',59, 4.8)
+post('swing',63.6, 5.8)
+post('swing',68, 7.3)
 done('5 m5.4 a wait120 4 m3.7 j6.65 d11.4 m12.55 d16.5 m22.6 a m26.7 5 a m6.5 d11 m12.4 d16.5 m24.6 j28.5 m36.2 a swing m46.1 d45.5 m47.36 d51.7 m53.35 d58 m59.3 d63.5 m65.4 d70.3 m71.45 d76 end')
 
 # 07. Red must land on the spring, then strike both the high and the low register.
